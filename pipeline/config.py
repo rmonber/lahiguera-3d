@@ -17,4 +17,10 @@ MUNICIPIO = r"(LA\s?HIGUERA|HIGUERA DE ARJONA)\b"
 CATASTRO_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/23/ES.SDGC.bu.atom_23.xml"
 WCS = "https://servicios.idee.es/wcs-inspire/mdt"
 WCS_COVERAGE = "Elevacion25830_5"
-OVERPASS = "https://overpass-api.de/api/interpreter"
+# Se prueban en orden: el principal a veces devuelve 502 o no responde.
+OVERPASS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+]
+# Último recurso: API principal de OSM (pensada para editar; solo para esta zona pequeña).
+OSM_API = "https://api.openstreetmap.org/api/0.6/map.json"

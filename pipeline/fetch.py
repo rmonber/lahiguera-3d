@@ -69,10 +69,39 @@ def osm():
         x - h, y - h, x + h, y + h)
     bb = f"{s},{w},{n},{e}"
     q = f'[out:json][timeout:60];(way["highway"]({bb});node["natural"="tree"]({bb}););out geom;'
-    r = S.post(c.OVERPASS, data={"data": q}, timeout=120)
+    for url in c.OVERPASS:
+        try:
+            r = S.post(url, data={"data": q}, timeout=90)
+            r.raise_for_status()
+            data = r.json()
+            # Un fallo de Overpass puede llegar con HTTP 200, "remark" y datos a medias.
+            if data.get("remark") or not data.get("elements"):
+                raise ValueError(data.get("remark") or "respuesta vacía")
+        except (requests.RequestException, ValueError) as err:
+            print(f"Overpass no disponible ({url}): {err}")
+            continue
+        dst.write_text(json.dumps(data), encoding="utf-8")
+        print("OSM OK:", url, data.get("osm3s", {}).get("timestamp_osm_base"))
+        return
+    data = osm_api(f"{w},{s},{e},{n}")
+    dst.write_text(json.dumps(data), encoding="utf-8")
+    print("OSM OK: API de OpenStreetMap")
+
+
+def osm_api(bbox):
+    """Misma zona desde la API de OSM, con la forma que da Overpass con "out geom"."""
+    r = S.get(c.OSM_API, params={"bbox": bbox}, timeout=120)
     r.raise_for_status()
-    dst.write_text(json.dumps(r.json()), encoding="utf-8")
-    print("OSM OK")
+    els = r.json()["elements"]
+    nodes = {el["id"]: el for el in els if el["type"] == "node"}
+    out = [el for el in nodes.values() if el.get("tags", {}).get("natural") == "tree"]
+    for el in els:
+        if el["type"] == "way" and "highway" in el.get("tags", {}):
+            geom = [{"lat": nodes[i]["lat"], "lon": nodes[i]["lon"]} for i in el["nodes"] if i in nodes]
+            out.append({"type": "way", "id": el["id"], "tags": el["tags"], "geometry": geom})
+    if not out:
+        sys.exit("OSM: la API no devolvió calles en la zona")
+    return {"elements": out}
 
 
 if __name__ == "__main__":
