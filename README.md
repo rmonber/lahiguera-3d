@@ -15,6 +15,10 @@ pip install -r requirements.txt
 python fetch.py   # Catastro + MDT05 + OSM -> raw/
 python bake.py    # raw/ -> web/public/data/town.bin
 
+# Datos reales en contenedor (sin instalar nada)
+docker build -t lahiguera-pipeline pipeline
+docker run --rm -v "$PWD":/p -w /p/pipeline lahiguera-pipeline sh -c "python fetch.py && python bake.py"
+
 # Producción
 cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
 ```
