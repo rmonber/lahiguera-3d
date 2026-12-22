@@ -5,7 +5,8 @@
 - `npm run check` y `npm run build` sin errores; capturas en escritorio y móvil con la consola limpia (`tools/screenshot.mjs`).
 - Capturas sin GPU: no miden fps.
 
-## Pendiente antes de publicar el repositorio
-- Elegir licencia y añadir `LICENSE`, guía de contribución y comprobación automática de los pull requests.
+## Repositorio público
+- Guía de contribución y comprobación automática de los pull requests: hechas.
+- Pendiente: elegir licencia y añadir `LICENSE`.
 
 ## Siguiente: Fase 1 (datos reales)
