@@ -6,6 +6,7 @@ const FLOOR = 3;
 const WALLS = ['#f6f2e8', '#fbf9f3', '#f1eadb', '#f7f4ee', '#ead9b8', '#e3c9a0'];
 const PLINTH = ['#8d8378', '#a8694a', '#b9a88c', '#6f7d86'];
 const ROOFS = ['#a9623f', '#b57049', '#99583a', '#b98058'];
+const TERRACES = ['#b9927a', '#c3ad98', '#a98a76', '#bdb3a6'];
 
 /** Ruido determinista: el pueblo sale idéntico en cada carga. */
 const rnd = (i: number, k = 0) => {
@@ -61,11 +62,12 @@ function roof(ms: Mesher, b: Building, y: number, id: number) {
   const P = (i: number, h = y) => [r[(i % 4) * 2], h, r[(i % 4) * 2 + 1]];
   const len = (i: number) => Math.hypot(P(i + 1)[0] - P(i)[0], P(i + 1)[2] - P(i)[2]);
   const area = Math.abs(THREE.ShapeUtils.area(toV2(r)));
-  ms.color(area > 400 ? '#a39c92' : pick(ROOFS, id, 3));
-  if (b.rings.length === 1 && r.length === 8 && area < 400) {
+  const flat = b.eave > 0 && b.rise === 0; // azotea medida
+  ms.color(area > 400 ? '#a39c92' : flat ? pick(TERRACES, id, 3) : pick(ROOFS, id, 3));
+  if (!flat && b.rings.length === 1 && r.length === 8 && area < 400) {
     // Cuadrilátero: dos aguas con cumbrera paralela al lado largo.
     const k = len(0) + len(2) >= len(1) + len(3) ? 0 : 1;
-    const rise = Math.min(2.2, ((len(k + 1) + len(k + 3)) / 4) * 0.35);
+    const rise = b.rise || Math.min(2.2, ((len(k + 1) + len(k + 3)) / 4) * 0.35);
     const mid = (a: number[], c: number[]) => [(a[0] + c[0]) / 2, y + rise, (a[2] + c[2]) / 2];
     const [p0, p1, p2, p3] = [P(k), P(k + 1), P(k + 2), P(k + 3)];
     const m0 = mid(p3, p0), m1 = mid(p1, p2);
@@ -100,7 +102,8 @@ export function buildTown(t: Town) {
         const h = t.height(r[i], r[i + 1]);
         sum += h; cnt++; low = Math.min(low, h);
       }
-    const g = sum / cnt, bot = low - 0.5, top = g + b.floors * FLOOR;
+    const g = sum / cnt, bot = low - 0.5, top = g + (b.eave || b.floors * FLOOR);
+    const floorH = b.eave ? Math.min(Math.max(b.eave / b.floors, 2.4), 3.8) : FLOOR;
     let k = 0;
     for (const r of b.rings)
       for (let i = 0; i < r.length; i += 2, k++) {
@@ -129,7 +132,7 @@ export function buildTown(t: Town) {
             const seed = id * 31 + k * 7 + f * 3 + s;
             if ((f === 0 && s === doorSlot) || rnd(seed, 5) < 0.15) continue;
             const w = (s + 0.5) / slots, e = a[0] + dx * w, n = a[1] + dy * w;
-            const y = g + f * FLOOR + 1.7;
+            const y = g + f * floorH + 1.7;
             if (y - 0.6 < t.height(e, n) + 0.95 || y + 0.7 > top) continue;
             frames.add(e, y, n, nx, ny, 1.1, 1.4, 0.05);
             (rnd(seed, 6) < 0.35 ? lit : dark).add(e, y, n, nx, ny, 0.9, 1.2, 0.08);
@@ -218,7 +221,9 @@ export function buildTrees(t: Town) {
     new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshLambertMaterial({ color: '#5d7441', flatShading: true }), n);
   const o = new THREE.Object3D();
   for (let i = 0; i < n; i++) {
-    const e = t.trees[i * 2], m = t.trees[i * 2 + 1], s = 0.8 + rnd(i, 1) * 0.5, y = t.height(e, m);
+    const e = t.trees[i * 2], m = t.trees[i * 2 + 1], y = t.height(e, m);
+    // El modelo base mide 5 m.
+    const s = t.treeH[i] ? t.treeH[i] / 5 : 0.8 + rnd(i, 1) * 0.5;
     o.scale.setScalar(s);
     o.rotation.y = rnd(i, 2) * 6;
     o.position.set(e, y + 1.2 * s, -m); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix);

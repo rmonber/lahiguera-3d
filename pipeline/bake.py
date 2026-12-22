@@ -16,6 +16,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 
 import config as c
+import lidar
 
 SCALE = 0.05
 WIDTHS = {"primary": 8, "secondary": 7.5, "tertiary": 7, "residential": 5.5, "living_street": 5,
@@ -146,6 +147,24 @@ def main():
     h, alt, n = terrain(o)
     roads, trees = read_osm(o)
 
+    eave = rise = np.zeros(len(parts))
+    tree_h = []
+    if lidar.files():
+        pts = lidar.load(o)
+        ground = lidar.Ground(h, alt)
+        eave, rise = lidar.roofs(parts, pts[lidar.BUILDING], ground)
+        found = lidar.trees(parts, roads, pts[lidar.VEGETATION], ground)
+        ok = eave > 0
+        floors_h = np.array([f for _, f in parts])
+        for f in (1, 2, 3):
+            m = ok & (floors_h == f)
+            if m.any():
+                print(f"LiDAR {f} planta(s): alero mediano {np.median(eave[m]):.1f} m ({m.sum()} volúmenes)")
+        print(f"LiDAR: {ok.sum()}/{len(parts)} con altura, {(rise > 0).sum()} inclinados, {len(found)} árboles")
+        if found:  # sustituyen a los de OSM, que son muy pocos
+            trees = [(x, y) for x, y, _ in found]
+            tree_h = [z for _, _, z in found]
+
     tree = STRtree([p for p, _ in parts])
     rtree = STRtree([r[0] for r in roads]) if roads else None
     rings_per, ring_len, floors, doors, xy, neigh = [], [], [], [], [], []
@@ -182,6 +201,9 @@ def main():
         "roadName": np.array([names.index(r[2]) if r[2] else -1 for r in roads], "<i2"),
         "roadXY": q16([pt[:2] for r in roads for pt in r[0].coords]),
         "trees": q16(trees),
+        "treeH": np.array([min(round(z * 10), 255) for z in tree_h], "u1"),
+        "bEave": np.array([min(round(z * 10), 255) for z in eave], "u1"),  # decímetros; 0 = sin dato
+        "bRise": np.array([round(z * 10) for z in rise], "u1"),
     }
     index, blob = {}, b""
     for k, a in sections.items():

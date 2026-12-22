@@ -2,6 +2,8 @@
 export interface Building {
   rings: Float32Array[]; // [e0,n0,e1,n1,...]; exterior CCW, huecos CW
   floors: number;
+  eave: number; // altura de fachada medida con LiDAR (m); 0 = sin dato
+  rise: number; // desnivel del tejado (m); 0 = plano
   door: number; // índice global de arista dentro del edificio, -1 si no tiene
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
@@ -14,6 +16,7 @@ export class Town {
   buildings: Building[] = [];
   roads: Road[] = [];
   trees: Float32Array;
+  treeH: Float32Array; // altura de cada árbol (m); vacío si no vienen del LiDAR
   heights: Float32Array;
   n: number; step: number; half: number; demo: boolean;
   private cells = new Map<number, Building[]>();
@@ -38,6 +41,10 @@ export class Town {
     this.half = ((m.n - 1) * m.step) / 2;
     this.heights = metres('terrain');
     this.trees = metres('trees');
+    // Secciones opcionales: no existen si se horneó sin LiDAR.
+    const dm = (k: string) => (m.sections[k] ? Float32Array.from(sec(k), (v) => v / 10) : new Float32Array());
+    this.treeH = dm('treeH');
+    const eaves = dm('bEave'), rises = dm('bRise');
 
     const [bRings, ringLen, bFloors, bDoor, edgeN] =
       ['bRings', 'ringLen', 'bFloors', 'bDoor', 'edgeN'].map(sec);
@@ -49,7 +56,7 @@ export class Town {
         rings.push(bXY.subarray(v * 2, (v + ringLen[r]) * 2));
         v += ringLen[r];
       }
-      const bd = { rings, floors: bFloors[b], door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
+      const bd = { rings, floors: bFloors[b], eave: eaves[b] || 0, rise: rises[b] || 0, door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
       this.buildings.push(bd);
       this.index(bd);
     }

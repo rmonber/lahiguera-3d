@@ -16,7 +16,10 @@
 - Overpass caído el 22-12: la descarga usó la API de OSM como último recurso.
 - `web/public/data/town.bin` es ya el pueblo real.
 
-## Siguiente: Fase 2 (LiDAR)
-- 3ª cobertura publicada (vuelo 2024, NPC01, 5 ptos/m²). Descarga manual (reCAPTCHA) en el CNIG, serie `LIDA3`, ~232 MB:
-  `PNOA-2024-AND-{412,413}-{4203,4204}-H30-NPC01.laz` -> `pipeline/raw/lidar/`
-- Pendiente: recibir los ficheros; alturas por edificio, tejados, árboles; añadir atribución PNOA-LiDAR en el pie.
+## Fase 2 (LiDAR) — hecha, pendiente del visto bueno
+- PNOA-LiDAR 3ª cobertura (2024), 4 ficheros en `pipeline/raw/lidar/` (descarga manual).
+- 2.288 de 2.499 volúmenes con altura medida; alero mediano 3,5 / 5,9 / 8,0 m en 1 / 2 / 3 plantas.
+- Azoteas planas y tejados inclinados según el desnivel medido (cumbrera: la del lado largo).
+- 641 árboles (vegetación alta a menos de 10 m de una calle con nombre). `town.bin` 269 KB (119 KB con gzip).
+
+## Siguiente: Fase 3 (rendimiento)

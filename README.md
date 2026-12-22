@@ -32,6 +32,7 @@ cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
 | `pipeline/config.py` | Centro, radio y URLs |
 | `pipeline/fetch.py` | Descarga; omite lo que ya esté en `raw/` |
 | `pipeline/bake.py` | Recentra, limpia, detecta medianeras y puertas, y exporta el binario |
+| `pipeline/lidar.py` | Alturas, tejados y árboles desde PNOA-LiDAR (opcional) |
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
@@ -49,12 +50,17 @@ cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
 2. Iglesia, ayuntamiento y plaza modelados a mano.
 3. Notas de corrección desde dentro del paseo.
 
+## LiDAR (opcional)
+La descarga es manual: en el [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/lidar-tercera-cobertura)
+baja `PNOA-2024-AND-{412,413}-{4203,4204}-H30-NPC01.laz` (~232 MB) a `pipeline/raw/lidar/` y ejecuta `bake.py`.
+Sin esos ficheros se usan las plantas del Catastro x 3 m y los árboles de OpenStreetMap.
+
 ## Atribución (no la quites del pie)
 
-Dirección General del Catastro · MDT05 CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL)
+Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL)
 
 ## Licencia
 
 Código y modelos propios: [PolyForm Noncommercial 1.0.0](LICENSE.md). Puedes usarlo, probarlo, modificarlo y compartirlo **sin fines comerciales**, conservando la licencia y el aviso de autoría. Para un uso comercial hace falta permiso del autor.
 
-La licencia no cubre los datos ni las bibliotecas de terceros, que mantienen sus propias condiciones: Catastro, MDT05 del IGN (CC BY 4.0) y OpenStreetMap (ODbL, que sí permite uso comercial de sus datos).
+La licencia no cubre los datos ni las bibliotecas de terceros, que mantienen sus propias condiciones: Catastro, MDT05 y PNOA-LiDAR del IGN (CC BY 4.0) y OpenStreetMap (ODbL, que sí permite uso comercial de sus datos).
