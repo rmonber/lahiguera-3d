@@ -1,0 +1,12 @@
+# Entorno de desarrollo: `docker compose up` y abre http://<tu-ip>:8130
+name: lahiguera-3d
+services:
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    volumes: ["./web:/app"]
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --port 4321"
+    ports: ["${PORT:-8130}:4321"]
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.5

@@ -1,0 +1,19 @@
+{
+  "name": "lahiguera-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host",
+    "build": "astro build",
+    "preview": "astro preview --host",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "astro": "^7.5.3",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2"
+  }
+}

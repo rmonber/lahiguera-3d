@@ -1,0 +1,202 @@
+"""raw/* -> web/public/data/town.bin (binario compacto en coordenadas locales).
+
+Formato: 'LHG1' | uint32 longitud JSON | JSON (relleno a 4 bytes) | secciones.
+Coordenadas y alturas: int16 * SCALE metros. x = este, y = norte.
+"""
+import argparse
+import json
+import struct
+
+import numpy as np
+import rasterio
+from lxml import etree
+from pyproj import Transformer
+from shapely import STRtree, make_valid
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry.polygon import orient
+
+import config as c
+
+SCALE = 0.05
+WIDTHS = {"primary": 8, "secondary": 7.5, "tertiary": 7, "residential": 5.5, "living_street": 5,
+          "unclassified": 5, "service": 3.5, "pedestrian": 5, "track": 3, "footway": 2,
+          "path": 1.5, "steps": 2}
+
+
+def local(el):
+    return etree.QName(el).localname if isinstance(el.tag, str) else ""
+
+
+def ring(el):
+    for d in el.iter():
+        if local(d) == "posList":
+            a = np.array(d.text.split(), float).reshape(-1, 2)
+            return a[:, ::-1] if a[0, 0] > 1e6 else a  # por si viniera norte,este
+    return None
+
+
+def read_parts():
+    parts = []
+    for _, el in etree.iterparse(str(c.RAW / "buildingpart.gml"), events=("end",)):
+        if local(el) != "BuildingPart":
+            continue
+        floors, polys = 0, []
+        for d in el.iter():
+            n = local(d)
+            if n == "numberOfFloorsAboveGround" and (d.text or "").strip():
+                floors = int(float(d.text))
+            elif n in ("PolygonPatch", "Polygon"):
+                ext, holes = None, []
+                for r in d:
+                    if local(r) == "exterior":
+                        ext = ring(r)
+                    elif local(r) == "interior":
+                        holes.append(ring(r))
+                if ext is not None and len(ext) >= 4:
+                    polys.append(Polygon(ext, [h for h in holes if h is not None and len(h) >= 4]))
+        el.clear()
+        if floors < 1:  # patios y sótanos
+            continue
+        for p in polys:
+            p = make_valid(p).simplify(0.2)
+            for g in getattr(p, "geoms", [p]):
+                if g.geom_type == "Polygon" and g.area > 4:
+                    parts.append((orient(g), min(floors, 20)))
+    if not parts:
+        raise SystemExit("No hay BuildingPart con plantas sobre rasante")
+    return parts
+
+
+def recenter(parts):
+    """Mean-shift: sube hasta la zona más densa y evita los cortijos dispersos."""
+    pts = np.array([p.centroid.coords[0] for p, _ in parts])
+    o = np.array(c.SEED)
+    for _ in range(40):
+        near = pts[np.hypot(*(pts - o).T) < c.RADIUS]
+        if not len(near):
+            raise SystemExit("No hay edificios cerca de SEED; corrígelo en config.py")
+        new = near.mean(0)
+        if np.hypot(*(new - o)) < 0.5:
+            break
+        o = new
+    return np.round(o)
+
+
+def terrain(o):
+    n = int(2 * c.HALF / c.STEP) + 1
+    e = o[0] - c.HALF + np.arange(n) * c.STEP
+    m = o[1] - c.HALF + np.arange(n) * c.STEP
+    with rasterio.open(c.RAW / "mdt05.tif") as ds:
+        z = ds.read(1).astype(float)
+        if ds.nodata is not None:
+            z[z == ds.nodata] = np.nan
+        z[(z < -50) | (z > 4000)] = np.nan
+        inv = ~ds.transform
+        col = inv.a * e + inv.c - 0.5
+        row = inv.e * m + inv.f - 0.5
+    if col.min() < 0 or row.min() < 0 or col.max() > z.shape[1] - 1 or row.max() > z.shape[0] - 1:
+        raise SystemExit("El MDT no cubre el área: ajusta SEED, borra raw/mdt05.tif y repite fetch.py")
+    c0 = np.minimum(col.astype(int), z.shape[1] - 2)
+    r0 = np.minimum(row.astype(int), z.shape[0] - 2)
+    fc, fr = (col - c0)[None, :], (row - r0)[:, None]
+    g = lambda dr, dc: z[np.ix_(r0 + dr, c0 + dc)]
+    h = (g(0, 0) * (1 - fr) + g(1, 0) * fr) * (1 - fc) + (g(0, 1) * (1 - fr) + g(1, 1) * fr) * fc
+    if np.isnan(h).any():
+        h = np.where(np.isnan(h), np.nanmedian(h), h)
+    alt = float(h[n // 2, n // 2])
+    return h - alt, alt, n  # filas de sur a norte
+
+
+def read_osm(o):
+    data = json.loads((c.RAW / "osm.json").read_text(encoding="utf-8"))
+    tr = Transformer.from_crs(4326, 25830, always_xy=True)
+    area = box(-c.HALF, -c.HALF, c.HALF, c.HALF)
+    roads, trees = [], []
+    for el in data["elements"]:
+        tags = el.get("tags", {})
+        if el["type"] == "way" and tags.get("highway") in WIDTHS and len(el.get("geometry", [])) > 1:
+            x, y = tr.transform([p["lon"] for p in el["geometry"]], [p["lat"] for p in el["geometry"]])
+            g = LineString(np.c_[x, y] - o).intersection(area)
+            for l in getattr(g, "geoms", [g]):
+                if l.geom_type == "LineString" and l.length > 1:
+                    roads.append((l, WIDTHS[tags["highway"]], tags.get("name", "")))
+        elif el["type"] == "node" and tags.get("natural") == "tree":
+            x, y = tr.transform(el["lon"], el["lat"])
+            if area.contains(Point(x - o[0], y - o[1])):
+                trees.append((x - o[0], y - o[1]))
+    return roads, trees
+
+
+def edges(poly):
+    for r in (poly.exterior, *poly.interiors):
+        a = np.array(r.coords)
+        yield from zip(a[:-1], a[1:])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--demo", action="store_true", help="marca los datos como sintéticos")
+    args = ap.parse_args()
+
+    raw = read_parts()
+    o = recenter(raw)
+    from shapely.affinity import translate
+    parts = [(translate(p, -o[0], -o[1]), f) for p, f in raw]
+    parts = [(p, f) for p, f in parts if p.centroid.distance(Point(0, 0)) < c.RADIUS]
+    h, alt, n = terrain(o)
+    roads, trees = read_osm(o)
+
+    tree = STRtree([p for p, _ in parts])
+    rtree = STRtree([r[0] for r in roads]) if roads else None
+    rings_per, ring_len, floors, doors, xy, neigh = [], [], [], [], [], []
+    for i, (p, f) in enumerate(parts):
+        rs = [np.array(r.coords)[:-1] for r in (p.exterior, *p.interiors)]
+        rings_per.append(len(rs))
+        floors.append(f)
+        for r in rs:
+            ring_len.append(len(r))
+            xy.extend(r)
+        best, door = 12.0, -1  # puerta: arista libre más próxima a una calle
+        for k, (a, b) in enumerate(edges(p)):
+            d = b - a
+            L = float(np.hypot(*d))
+            mid = (a + b) / 2
+            q = Point(mid + np.array([d[1], -d[0]]) / max(L, 1e-6) * 0.5)  # hacia fuera
+            nb = max((parts[j][1] for j in tree.query(q, "within") if j != i), default=0)
+            neigh.append(min(nb, 255))
+            if nb == 0 and L > 2 and rtree is not None:
+                dist = roads[rtree.nearest(Point(mid))][0].distance(Point(mid))
+                if dist < best:
+                    best, door = dist, k
+        doors.append(door)
+
+    names = sorted({r[2] for r in roads if r[2]})
+    q16 = lambda a: np.round(np.asarray(a, float).reshape(-1) / SCALE).astype("<i2")
+    sections = {
+        "terrain": q16(h),
+        "bRings": np.array(rings_per, "u1"), "ringLen": np.array(ring_len, "<u2"),
+        "bFloors": np.array(floors, "u1"), "bDoor": np.array(doors, "<i2"),
+        "bXY": q16(xy), "edgeN": np.array(neigh, "u1"),
+        "roadLen": np.array([len(r[0].coords) for r in roads], "<u2"),
+        "roadW": np.array([round(r[1] * 10) for r in roads], "u1"),
+        "roadName": np.array([names.index(r[2]) if r[2] else -1 for r in roads], "<i2"),
+        "roadXY": q16([pt[:2] for r in roads for pt in r[0].coords]),
+        "trees": q16(trees),
+    }
+    index, blob = {}, b""
+    for k, a in sections.items():
+        index[k] = [len(blob), int(a.size), a.dtype.str.lstrip("<|")]
+        blob += a.tobytes()
+        blob += b"\0" * (-len(blob) % 4)
+    meta = json.dumps({"origin": o.tolist(), "alt": alt, "n": n, "step": c.STEP, "scale": SCALE,
+                       "demo": args.demo, "names": names, "sections": index},
+                      ensure_ascii=False, separators=(",", ":")).encode()
+    meta += b" " * (-len(meta) % 4)
+    c.OUT.parent.mkdir(parents=True, exist_ok=True)
+    c.OUT.write_bytes(b"LHG1" + struct.pack("<I", len(meta)) + meta + blob)
+    print(f"{len(parts)} volúmenes, {len(roads)} viales, {len(trees)} árboles, "
+          f"centro {o}, cota {alt:.0f} m -> {c.OUT.stat().st_size / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main()

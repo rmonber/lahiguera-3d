@@ -1,0 +1,6 @@
+numpy
+requests
+shapely>=2
+pyproj
+rasterio
+lxml

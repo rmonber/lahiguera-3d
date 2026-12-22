@@ -1,0 +1,50 @@
+# Lahiguera 3D
+
+Paseo web en primera persona por el casco urbano, generado con datos abiertos.
+
+## Arranque
+
+```bash
+# Visor (incluye un pueblo ficticio de prueba)
+cd web && npm install && npm run dev
+
+# Datos reales de Lahiguera
+cd pipeline
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python fetch.py   # Catastro + MDT05 + OSM -> raw/
+python bake.py    # raw/ -> web/public/data/town.bin
+
+# Producción
+cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
+```
+
+`town.bin` se copia dentro de la imagen: ejecuta `bake.py` antes de `docker build`.
+
+## Estructura
+
+| Archivo | Qué hace |
+|---|---|
+| `pipeline/config.py` | Centro, radio y URLs |
+| `pipeline/fetch.py` | Descarga; omite lo que ya esté en `raw/` |
+| `pipeline/bake.py` | Recentra, limpia, detecta medianeras y puertas, y exporta el binario |
+| `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
+| `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
+| `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
+| `web/src/lib/controls.ts` | Teclado, ratón y táctil |
+
+## Qué es dato y qué es invención
+
+- **Dato:** planta de los edificios, número de plantas, relieve, calles y sus nombres.
+- **Aproximación:** 3 m por planta, tejados, colores, puertas y ventanas.
+- **Árboles:** solo los que estén cartografiados en OSM.
+
+## Siguientes pasos
+
+1. LiDAR PNOA (3ª cobertura): alturas reales, tejados y árboles.
+2. Iglesia, ayuntamiento y plaza modelados a mano.
+3. Notas de corrección desde dentro del paseo.
+
+## Atribución (no la quites del pie)
+
+Dirección General del Catastro · MDT05 CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL)

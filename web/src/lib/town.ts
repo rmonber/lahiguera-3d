@@ -1,0 +1,137 @@
+/** Decodifica town.bin y resuelve consultas espaciales (altura, colisión, calle). */
+export interface Building {
+  rings: Float32Array[]; // [e0,n0,e1,n1,...]; exterior CCW, huecos CW
+  floors: number;
+  door: number; // índice global de arista dentro del edificio, -1 si no tiene
+  neigh: Uint8Array; // plantas del volumen colindante por arista
+}
+export interface Road { pts: Float32Array; width: number; name: string }
+
+const TYPES = { i2: Int16Array, u2: Uint16Array, u1: Uint8Array } as const;
+const CELL = 20;
+
+export class Town {
+  buildings: Building[] = [];
+  roads: Road[] = [];
+  trees: Float32Array;
+  heights: Float32Array;
+  n: number; step: number; half: number; demo: boolean;
+  private cells = new Map<number, Building[]>();
+
+  static async load(url: string) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`No se pudo cargar ${url} (${r.status})`);
+    return new Town(await r.arrayBuffer());
+  }
+
+  constructor(buf: ArrayBuffer) {
+    const dv = new DataView(buf);
+    if (dv.getUint32(0, false) !== 0x4c484731) throw new Error('town.bin no válido');
+    const len = dv.getUint32(4, true);
+    const m = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len)));
+    const sec = (k: string) => {
+      const [off, count, t] = m.sections[k] as [number, number, keyof typeof TYPES];
+      return new TYPES[t](buf, 8 + len + off, count);
+    };
+    const metres = (k: string) => Float32Array.from(sec(k), (v) => v * m.scale);
+    this.n = m.n; this.step = m.step; this.demo = m.demo;
+    this.half = ((m.n - 1) * m.step) / 2;
+    this.heights = metres('terrain');
+    this.trees = metres('trees');
+
+    const [bRings, ringLen, bFloors, bDoor, edgeN] =
+      ['bRings', 'ringLen', 'bFloors', 'bDoor', 'edgeN'].map(sec);
+    const bXY = metres('bXY');
+    for (let b = 0, r = 0, v = 0; b < bRings.length; b++) {
+      const rings: Float32Array[] = [];
+      const v0 = v;
+      for (let k = 0; k < bRings[b]; k++, r++) {
+        rings.push(bXY.subarray(v * 2, (v + ringLen[r]) * 2));
+        v += ringLen[r];
+      }
+      const bd = { rings, floors: bFloors[b], door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
+      this.buildings.push(bd);
+      this.index(bd);
+    }
+    const [roadLen, roadW, roadName] = ['roadLen', 'roadW', 'roadName'].map(sec);
+    const roadXY = metres('roadXY');
+    for (let i = 0, p = 0; i < roadLen.length; i++) {
+      this.roads.push({
+        pts: roadXY.subarray(p * 2, (p + roadLen[i]) * 2), width: roadW[i] / 10,
+        name: roadName[i] < 0 ? '' : m.names[roadName[i]],
+      });
+      p += roadLen[i];
+    }
+  }
+
+  private key(e: number, n: number) {
+    return Math.floor(e / CELL) * 4096 + Math.floor(n / CELL);
+  }
+
+  private index(b: Building) {
+    const r = b.rings[0];
+    let a = Infinity, c = Infinity, d = -Infinity, f = -Infinity;
+    for (let i = 0; i < r.length; i += 2) {
+      a = Math.min(a, r[i]); d = Math.max(d, r[i]);
+      c = Math.min(c, r[i + 1]); f = Math.max(f, r[i + 1]);
+    }
+    for (let e = Math.floor((a - 1) / CELL); e <= Math.floor((d + 1) / CELL); e++)
+      for (let n = Math.floor((c - 1) / CELL); n <= Math.floor((f + 1) / CELL); n++) {
+        const k = e * 4096 + n;
+        (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(b);
+      }
+  }
+
+  /** Altura exacta sobre los mismos triángulos que dibuja la malla del terreno. */
+  height(e: number, n: number) {
+    const max = this.n - 1.0001;
+    const x = Math.min(Math.max((e + this.half) / this.step, 0), max);
+    const y = Math.min(Math.max((n + this.half) / this.step, 0), max);
+    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * this.n + i;
+    const H = this.heights, a = H[k], b = H[k + 1], c = H[k + this.n], d = H[k + this.n + 1];
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  }
+
+  blocked(e: number, n: number, rad = 0.35) {
+    if (Math.max(Math.abs(e), Math.abs(n)) > this.half - 10) return true;
+    for (const b of this.cells.get(this.key(e, n)) ?? []) {
+      let inside = false;
+      for (const r of b.rings)
+        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+          const ax = r[j], ay = r[j + 1], bx = r[i], by = r[i + 1];
+          if (by > n !== ay > n && e < ((ax - bx) * (n - by)) / (ay - by) + bx) inside = !inside;
+          if (segDist(e, n, ax, ay, bx, by) < rad) return true;
+        }
+      if (inside) return true;
+    }
+    return false;
+  }
+
+  street(e: number, n: number) {
+    let best = 15, name = '';
+    for (const r of this.roads) {
+      if (!r.name) continue;
+      for (let i = 2; i < r.pts.length; i += 2) {
+        const d = segDist(e, n, r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1]);
+        if (d < best) { best = d; name = r.name; }
+      }
+    }
+    return name;
+  }
+
+  /** Punto libre más cercano al centro. */
+  spawn(): [number, number] {
+    for (let r = 0; r < 200; r += 2)
+      for (let a = 0; a < 6.28; a += 0.4) {
+        const e = r * Math.cos(a), n = r * Math.sin(a);
+        if (!this.blocked(e, n, 1.5)) return [e, n];
+      }
+    return [0, 0];
+  }
+}
+
+function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const dx = bx - ax, dy = by - ay;
+  const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - ax - dx * t, py - ay - dy * t);
+}

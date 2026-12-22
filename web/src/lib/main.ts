@@ -1,0 +1,95 @@
+import * as THREE from 'three';
+import { buildTerrain, buildTown, buildTrees } from './build';
+import { Walker } from './controls';
+import { sun } from './sun';
+import { Town } from './town';
+
+const $ = (id: string) => document.getElementById(id)!;
+const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
+export async function start() {
+  const canvas = $('view') as HTMLCanvasElement;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const town = await Town.load('/data/town.bin');
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+  renderer.shadowMap.enabled = !touch;
+  const scene = new THREE.Scene();
+  const fog = (scene.fog = new THREE.Fog('#fff', 150, 900));
+  const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
+
+  const { group, litMat } = buildTown(town);
+  scene.add(group, buildTerrain(town, touch ? 2048 : 4096), buildTrees(town));
+
+  const hemi = new THREE.HemisphereLight();
+  const key = new THREE.DirectionalLight();
+  key.castShadow = !touch;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 500 });
+  key.shadow.normalBias = 0.15;
+  scene.add(hemi, key, key.target);
+
+  const walker = new Walker(cam, town, canvas);
+  const dir = new THREE.Vector3();
+  let real = true;
+
+  function light() {
+    const d = new Date();
+    if (!real) d.setUTCHours(11, 0, 0, 0);
+    const { alt, az } = sun(d);
+    const day = clamp((alt + 0.1) / 0.3); // 0 noche, 1 día
+    const warm = day * (1 - clamp(alt / 0.5));
+    const sky = mix('#0b1424', '#8fbbe0', day).lerp(new THREE.Color('#e8a878'), warm * 0.45);
+    scene.background = sky;
+    fog.color.copy(sky);
+    hemi.color.copy(mix('#5c7299', '#dcebff', day));
+    hemi.groundColor.copy(mix('#1a1d28', '#a08c68', day));
+    hemi.intensity = 0.55 + day * 1.15;
+    // De noche la luz principal hace de luna, desde un punto fijo.
+    const a = alt > -0.05 ? Math.max(alt, 0.06) : 0.9, z = alt > -0.05 ? az : 2.4;
+    dir.set(Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a));
+    key.color.copy(mix('#8fa8d8', '#fff3df', day).lerp(new THREE.Color('#ff9d5c'), warm * 0.6));
+    key.intensity = 0.35 + day * 2.2;
+    litMat.emissiveIntensity = (1 - day) * 1.4;
+  }
+  light();
+  setInterval(light, 30_000);
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight, false);
+    cam.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  $('aerial').onclick = () => (walker.aerial = !walker.aerial);
+  $('time').onclick = () => {
+    real = !real;
+    $('time').textContent = real ? 'Hora real' : 'Mediodía';
+    light();
+  };
+  $('help').textContent = touch
+    ? 'Izquierda: caminar. Derecha: mirar.'
+    : 'Clic para mirar, WASD para caminar, Mayús para correr, V para vista aérea.';
+  $('demo').hidden = !town.demo;
+  $('loading').remove();
+
+  let last = performance.now(), hud = 0;
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    walker.update(dt);
+    fog.far = walker.aerial ? 1600 : 900;
+    key.target.position.copy(cam.position);
+    key.position.copy(cam.position).addScaledVector(dir, 250);
+    if (now > hud) {
+      hud = now + 400;
+      $('street').textContent = town.street(walker.e, walker.n);
+    }
+    renderer.render(scene, cam);
+  });
+  if (import.meta.env.DEV) Object.assign(window, { walker, renderer, town });
+}
