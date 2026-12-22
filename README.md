@@ -48,3 +48,9 @@ cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
 ## Atribución (no la quites del pie)
 
 Dirección General del Catastro · MDT05 CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL)
+
+## Licencia
+
+Código y modelos propios: [PolyForm Noncommercial 1.0.0](LICENSE.md). Puedes usarlo, probarlo, modificarlo y compartirlo **sin fines comerciales**, conservando la licencia y el aviso de autoría. Para un uso comercial hace falta permiso del autor.
+
+La licencia no cubre los datos ni las bibliotecas de terceros, que mantienen sus propias condiciones: Catastro, MDT05 del IGN (CC BY 4.0) y OpenStreetMap (ODbL, que sí permite uso comercial de sus datos).

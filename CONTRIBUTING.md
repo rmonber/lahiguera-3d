@@ -13,3 +13,6 @@ Las mejoras son bienvenidas. Todo cambio entra por pull request y lo revisa el m
 - Fotos propias o con permiso, sin personas reconocibles ni matrículas.
 - No subas `pipeline/raw/`, claves ni datos personales.
 - Objetivo de rendimiento: 30 fps o más en un móvil de gama media y menos de 2 MB transferidos.
+
+## Licencia de las aportaciones
+Al enviar un pull request aceptas que tu aportación se publique con la misma licencia del proyecto ([PolyForm Noncommercial 1.0.0](LICENSE.md)) y confirmas que tienes derecho a aportarla.

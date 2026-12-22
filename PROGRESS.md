@@ -7,6 +7,6 @@
 
 ## Repositorio público
 - Guía de contribución y comprobación automática de los pull requests: hechas.
-- Pendiente: elegir licencia y añadir `LICENSE`.
+- Licencia: PolyForm Noncommercial 1.0.0 (`LICENSE.md`).
 
 ## Siguiente: Fase 1 (datos reales)
