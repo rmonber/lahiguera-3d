@@ -17,3 +17,6 @@
 - `web/public/data/town.bin` es ya el pueblo real.
 
 ## Siguiente: Fase 2 (LiDAR)
+- 3ª cobertura publicada (vuelo 2024, NPC01, 5 ptos/m²). Descarga manual (reCAPTCHA) en el CNIG, serie `LIDA3`, ~232 MB:
+  `PNOA-2024-AND-{412,413}-{4203,4204}-H30-NPC01.laz` -> `pipeline/raw/lidar/`
+- Pendiente: recibir los ficheros; alturas por edificio, tejados, árboles; añadir atribución PNOA-LiDAR en el pie.
