@@ -106,5 +106,8 @@ export async function start() {
       frames = 0; worst = 0; since = now;
     }
   });
-  if (import.meta.env.DEV) Object.assign(window, { walker, renderer, town });
+  if (import.meta.env.DEV) {
+    Object.assign(window, { walker, renderer, town });
+    import('./notes').then((m) => m.setupNotes({ town, walker, renderer, scene, cam }));
+  }
 }

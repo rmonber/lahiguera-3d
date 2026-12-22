@@ -6,6 +6,7 @@ Las mejoras son bienvenidas. Todo cambio entra por pull request y lo revisa el m
 2. Haz un fork y una rama; un pull request por tema.
 3. Antes de enviarlo, en `web/`: `npm ci && npm run check && npm run build`.
 4. Si cambia algo visible, adjunta capturas (escritorio y móvil).
+5. Actualiza en el mismo pull request los `.md` afectados (README, PROGRESS).
 
 ## Normas
 - No inventes datos ni fachadas: cada cosa del pueblo debe salir de una fuente abierta o de una foto real.

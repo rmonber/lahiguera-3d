@@ -9,6 +9,7 @@ Paseo web en primera persona por el casco urbano de Lahiguera (Jaén) con datos 
 - No desplegar ni cambiar infraestructura sin permiso del mantenedor.
 - No publicar nada en Internet sin permiso.
 - Commits pequeños y estado en PROGRESS.md.
+- Cada cambio actualiza en el mismo commit los `.md` afectados (README, PROGRESS, CLAUDE, CONTRIBUTING) y se sube a GitHub.
 - `pipeline/raw/`, `.venv` y `node_modules` fuera de git.
 - Conservar en el pie la atribución a Catastro, IGN y OpenStreetMap.
 - No usar `npm audit fix --force` (bajaría Astro a la 5).

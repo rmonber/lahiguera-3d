@@ -5,8 +5,10 @@ Paseo web en primera persona por el casco urbano, generado con datos abiertos.
 ## Arranque
 
 ```bash
-# Visor (incluye un pueblo ficticio de prueba)
+# Visor (town.bin ya trae Lahiguera)
 cd web && npm install && npm run dev
+# o en contenedor, sin instalar nada: http://localhost:8130
+docker compose up
 
 # Datos reales de Lahiguera
 cd pipeline
@@ -37,18 +39,34 @@ cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil |
+| `web/src/lib/main.ts` | Arranque, luz según la hora y bucle de dibujo |
+| `web/src/lib/notes.ts`, `web/notas-plugin.mjs` | Notas de corrección (solo desarrollo) |
+| `tools/*.mjs` | Capturas, medición y prueba de las notas con Playwright |
 
 ## Qué es dato y qué es invención
 
 - **Dato:** planta de los edificios, número de plantas, relieve, calles y sus nombres.
-- **Aproximación:** 3 m por planta, tejados, colores, puertas y ventanas.
-- **Árboles:** solo los que estén cartografiados en OSM.
+- **Medido con LiDAR (2024):** altura de fachada, azotea o tejado inclinado y árboles.
+- **Aproximación:** forma de los tejados (dos aguas o plano), colores, puertas y ventanas. Donde no hay LiDAR, 3 m por planta.
 
-## Siguientes pasos
+## Controles
 
-1. LiDAR PNOA (3ª cobertura): alturas reales, tejados y árboles.
-2. Iglesia, ayuntamiento y plaza modelados a mano.
-3. Notas de corrección desde dentro del paseo.
+- **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea.
+- **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar.
+
+## Rendimiento
+
+Añade `?fps` a la dirección para ver el contador. Medido en diciembre de 2026: 257 KB de descarga total y
+60-105 fps en un Pixel 9a. Escritorio sin medir.
+
+## Estado y siguientes pasos
+
+El detalle está en [PROGRESS.md](PROGRESS.md). Queda modelar la iglesia, el ayuntamiento y la plaza a partir de
+fotos, y publicar la web. Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Notas de corrección (solo en desarrollo)
+Con `docker compose up`, pulsa **N** (o el botón «Nota») mirando lo que esté mal y escríbelo. Se guardan posición,
+orientación, edificio, captura y texto en `web/notas/` (fuera de git). La versión de producción no lo incluye.
 
 ## LiDAR (opcional)
 La descarga es manual: en el [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/lidar-tercera-cobertura)

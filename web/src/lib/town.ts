@@ -19,6 +19,7 @@ export class Town {
   treeH: Float32Array; // altura de cada árbol (m); vacío si no vienen del LiDAR
   heights: Float32Array;
   n: number; step: number; half: number; demo: boolean;
+  origin: [number, number]; // EPSG:25830 del punto (0, 0)
   private cells = new Map<number, Building[]>();
 
   static async load(url: string) {
@@ -37,7 +38,7 @@ export class Town {
       return new TYPES[t](buf, 8 + len + off, count);
     };
     const metres = (k: string) => Float32Array.from(sec(k), (v) => v * m.scale);
-    this.n = m.n; this.step = m.step; this.demo = m.demo;
+    this.n = m.n; this.step = m.step; this.demo = m.demo; this.origin = m.origin;
     this.half = ((m.n - 1) * m.step) / 2;
     this.heights = metres('terrain');
     this.trees = metres('trees');

@@ -16,13 +16,22 @@
 - Overpass caído el 22-12: la descarga usó la API de OSM como último recurso.
 - `web/public/data/town.bin` es ya el pueblo real.
 
-## Fase 2 (LiDAR) — hecha, pendiente del visto bueno
+## Fase 2 (LiDAR) — hecha
 - PNOA-LiDAR 3ª cobertura (2024), 4 ficheros en `pipeline/raw/lidar/` (descarga manual).
 - 2.288 de 2.499 volúmenes con altura medida; alero mediano 3,5 / 5,9 / 8,0 m en 1 / 2 / 3 plantas.
 - Azoteas planas y tejados inclinados según el desnivel medido (cumbrera: la del lado largo).
 - 641 árboles (vegetación alta a menos de 10 m de una calle con nombre). `town.bin` 269 KB (119 KB con gzip).
 
-## Siguiente: Fase 3 (rendimiento)
+## Fase 3 (rendimiento) — hecha en móvil
 - Medido (build de producción, 22-12): descarga total 257 KB (objetivo < 2 MB); 8 llamadas y 344 mil triángulos en móvil, 11 y 455 mil en escritorio.
 - Contador opcional con `?fps`; medición con `tools/medir.mjs`. Contenedor de pruebas `lahiguera-3d-prueba` en :8131 (solo LAN).
 - Pixel 9a (22-12, probado por el mantenedor): 60-105 fps a pie, 91 en vista aérea, peor fotograma 25 ms. No hace falta optimizar. Escritorio sin medir.
+
+## Fase 5 (notas de corrección) — hecha, adelantada
+- En desarrollo (:8130): tecla N o botón «Nota». Marca en amarillo el edificio que se mira y guarda posición,
+  orientación, edificio, captura y texto en `web/notas/` (fuera de git). Producción no lo incluye.
+- Prueba: `tools/notas-test.mjs`.
+
+## Pendiente
+- Fase 4: iglesia, ayuntamiento y plaza (esperando las fotos).
+- Fase 6: despliegue en Internet (proponer subdominio y proxy, sin aplicar).
