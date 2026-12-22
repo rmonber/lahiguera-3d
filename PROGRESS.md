@@ -25,4 +25,4 @@
 ## Siguiente: Fase 3 (rendimiento)
 - Medido (build de producción, 22-12): descarga total 257 KB (objetivo < 2 MB); 8 llamadas y 344 mil triángulos en móvil, 11 y 455 mil en escritorio.
 - Contador opcional con `?fps`; medición con `tools/medir.mjs`. Contenedor de pruebas `lahiguera-3d-prueba` en :8131 (solo LAN).
-- Pendiente: fps en el Pixel 9a y en escritorio (los prueba el mantenedor). No optimizar si cumplen.
+- Pixel 9a (22-12, probado por el mantenedor): 60-105 fps a pie, 91 en vista aérea, peor fotograma 25 ms. No hace falta optimizar. Escritorio sin medir.
