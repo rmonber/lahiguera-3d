@@ -119,14 +119,21 @@ export class Town {
     return name;
   }
 
-  /** Punto libre más cercano al centro. */
-  spawn(): [number, number] {
-    for (let r = 0; r < 200; r += 2)
-      for (let a = 0; a < 6.28; a += 0.4) {
-        const e = r * Math.cos(a), n = r * Math.sin(a);
-        if (!this.blocked(e, n, 1.5)) return [e, n];
+  /** Salida: el punto de calle con nombre más cercano al centro, mirando a lo largo de ella. */
+  spawn(): [e: number, n: number, yaw: number] {
+    let best: [number, number, number] = [0, 0, 0], dist = Infinity;
+    for (const r of this.roads) {
+      if (!r.name) continue;
+      for (let i = 2; i < r.pts.length; i += 2) {
+        const [ax, ay, bx, by] = r.pts.subarray(i - 2, i + 2);
+        const dx = bx - ax, dy = by - ay, steps = Math.ceil(Math.hypot(dx, dy) / 2);
+        for (let k = 0; k <= steps; k++) {
+          const t = steps ? k / steps : 0, e = ax + dx * t, n = ay + dy * t, d = Math.hypot(e, n);
+          if (d < dist && !this.blocked(e, n, 1.5)) { dist = d; best = [e, n, Math.atan2(-dx, dy)]; }
+        }
       }
-    return [0, 0];
+    }
+    return best;
   }
 }
 

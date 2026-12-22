@@ -12,7 +12,7 @@ export class Walker {
   private y = 0;
 
   constructor(private cam: PerspectiveCamera, private town: Town, el: HTMLElement) {
-    [this.e, this.n] = town.spawn();
+    [this.e, this.n, this.yaw] = town.spawn();
     this.y = town.height(this.e, this.n);
     cam.rotation.order = 'YXZ';
     addEventListener('keydown', (ev) => {
@@ -88,6 +88,7 @@ export class Walker {
         const e = this.e + r * Math.cos(a), n = this.n + r * Math.sin(a);
         if (!this.town.blocked(e, n)) return [e, n];
       }
-    return this.town.spawn();
+    const [e, n] = this.town.spawn();
+    return [e, n];
   }
 }
