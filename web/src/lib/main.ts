@@ -77,8 +77,17 @@ export async function start() {
   $('demo').hidden = !town.demo;
   $('loading').remove();
 
+  // Contador para pruebas de rendimiento: solo con ?fps en la dirección.
+  const stats = new URLSearchParams(location.search).has('fps') ? $('stats') : null;
+  if (stats) stats.hidden = false;
+  let frames = 0, worst = 0, since = performance.now();
+
   let last = performance.now(), hud = 0;
   renderer.setAnimationLoop((now) => {
+    if (stats) {
+      frames++;
+      worst = Math.max(worst, now - last);
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     walker.update(dt);
@@ -90,6 +99,12 @@ export async function start() {
       $('street').textContent = town.street(walker.e, walker.n);
     }
     renderer.render(scene, cam);
+    if (stats && now - since >= 1000) {
+      const { calls, triangles } = renderer.info.render;
+      stats.textContent = `${Math.round((frames * 1000) / (now - since))} fps · peor ${Math.round(worst)} ms · ` +
+        `${calls} llamadas · ${Math.round(triangles / 1000)} mil triángulos`;
+      frames = 0; worst = 0; since = now;
+    }
   });
   if (import.meta.env.DEV) Object.assign(window, { walker, renderer, town });
 }

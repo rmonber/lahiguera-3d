@@ -23,3 +23,6 @@
 - 641 árboles (vegetación alta a menos de 10 m de una calle con nombre). `town.bin` 269 KB (119 KB con gzip).
 
 ## Siguiente: Fase 3 (rendimiento)
+- Medido (build de producción, 22-12): descarga total 257 KB (objetivo < 2 MB); 8 llamadas y 344 mil triángulos en móvil, 11 y 455 mil en escritorio.
+- Contador opcional con `?fps`; medición con `tools/medir.mjs`. Contenedor de pruebas `lahiguera-3d-prueba` en :8131 (solo LAN).
+- Pendiente: fps en el Pixel 9a y en escritorio (los prueba el mantenedor). No optimizar si cumplen.
