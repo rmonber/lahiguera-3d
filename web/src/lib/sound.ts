@@ -88,6 +88,39 @@ export function setupSound(walker: Walker, town: Town) {
     if (wet) grain('highpass', 2600, peak * 0.55, 0.2, 0.01); // chapoteo
   }
 
+  let motor: { osc: OscillatorNode; filter: BiquadFilterNode; gain: GainNode; lfo: OscillatorNode; depth: GainNode } | null = null;
+  let ticks = 0;
+  /** Motor del ciclomotor o del todoterreno, y la carraca de la bici. */
+  function engine(rain: number) {
+    const c = ctx!, t = c.currentTime, v = Math.abs(walker.speed), ride = walker.aerial ? null : walker.ride;
+    if (ride === 'bici' && Math.floor(walker.travel * 3) !== ticks) {
+      ticks = Math.floor(walker.travel * 3);
+      grain('highpass', 4500, 0.06, 0.015);
+      if (rain) grain('highpass', 2600, 0.05, 0.1);
+    }
+    const on = ride === 'variant' || ride === 'santana';
+    if (!motor) {
+      if (!on) return;
+      const osc = c.createOscillator(), filter = c.createBiquadFilter(), gain = c.createGain();
+      const lfo = c.createOscillator(), depth = c.createGain();
+      osc.type = 'sawtooth';
+      filter.type = 'lowpass';
+      gain.gain.value = 0;
+      lfo.type = 'square';
+      lfo.connect(depth).connect(gain.gain); // el petardeo
+      osc.connect(filter).connect(gain).connect(master);
+      osc.start();
+      lfo.start();
+      motor = { osc, filter, gain, lfo, depth };
+    }
+    const two = ride === 'variant', level = !on ? 0 : two ? 0.07 : 0.16;
+    motor.osc.frequency.setTargetAtTime(two ? 62 + v * 11 : 34 + (v % 6) * 4 + v * 1.5, t, 0.08);
+    motor.filter.frequency.setTargetAtTime(two ? 900 + v * 90 : 220 + v * 20, t, 0.1);
+    motor.lfo.frequency.setTargetAtTime(two ? 17 + v * 3 : 12 + v * 1.2, t, 0.1);
+    motor.gain.gain.setTargetAtTime(level, t, 0.1);
+    motor.depth.gain.setTargetAtTime(level * 0.6, t, 0.1);
+  }
+
   function ring(strikes: number) {
     if (!ctx) return;
     for (let i = 0; i < strikes; i++) {
@@ -123,7 +156,8 @@ export function setupSound(walker: Walker, town: Town) {
 
     // Un golpe por cada medio ciclo del paso, y uno más fuerte al caer de un salto.
     const half = Math.floor(walker.stride / Math.PI), up = walker.air > 0;
-    if (!walker.aerial && !walker.editing) {
+    engine(rain);
+    if (!walker.aerial && !walker.editing && !walker.ride) {
       if (wasUp && !up) step(0.5, rain > 0);
       else if (!up && half !== foot && walker.gait > 0.2) step(0.16 + 0.1 * Math.min(1, walker.gait - 0.2), rain > 0);
     }

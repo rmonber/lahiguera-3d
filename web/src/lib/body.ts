@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { Walker } from './controls';
 import { prefs } from './prefs';
+import { VEHICLES } from './vehicles';
 
 type V = [number, number, number];
 
@@ -43,9 +44,12 @@ export function buildBody() {
   const belt = new THREE.MeshLambertMaterial({ color: '#2a2421' });
 
   const root = new THREE.Group();
+  root.rotation.order = 'YXZ';
+  // De cintura para arriba gira sobre la cadera (para inclinarse sobre el manillar).
+  const waist = group(root, 0, 0.91, 0), upper = group(waist, 0, -0.91, 0);
 
   // Tronco: cadera, camiseta y cuello.
-  const torso = group(root, 0, 0, 0);
+  const torso = group(upper, 0, 0, 0);
   add(torso, turned([[0, 0.82], [0.1, 0.845], [0.145, 0.91], [0.132, 1.0]]), pants, [0, 0, 0], [1.12, 1, 0.74]);
   add(torso, turned([[0.131, 0.985], [0.131, 1.015]]), belt, [0, 0, 0], [1.13, 1, 0.75]);
   const chest = group(torso, 0, 0, 0);
@@ -54,7 +58,7 @@ export function buildBody() {
   for (const side of [-1, 1]) add(chest, ball(0.062), shirt, [side * 0.163, 1.375, 0], [1.05, 0.85, 0.95]);
 
   // Cabeza: cuello, cara y pelo. En primera persona solo da sombra.
-  const head = group(root, 0, 0, 0);
+  const head = group(upper, 0, 0, 0);
   add(head, new THREE.CylinderGeometry(0.047, 0.055, 0.11, 16), skin, [0, 1.505, 0]);
   add(head, ball(0.11), skin, [0, 1.65, 0], [0.92, 1.08, 0.98]);
   for (const side of [-1, 1]) {
@@ -92,7 +96,7 @@ export function buildBody() {
     add(foot, pill(0.052, 0.13), shoes, [0, -0.005, -0.045], [1.05, 1, 0.8]).rotation.x = Math.PI / 2;
     add(foot, pill(0.054, 0.135), sole, [0, -0.033, -0.047], [1.08, 1, 0.3]).rotation.x = Math.PI / 2;
 
-    const shoulder = group(root, side * 0.208, 1.362, 0);
+    const shoulder = group(upper, side * 0.208, 1.362, 0);
     limb(shoulder, skin, 0.29, 0.048, 0.042);
     limb(shoulder, shirt, 0.15, 0.054, 0.052); // manga corta
     const elbow = group(shoulder, 0, -0.29, 0);
@@ -149,12 +153,43 @@ export function buildBody() {
   dress();
 
   let t = 0, outside: boolean | null = null;
+  /** Postura al volante: las piernas buscan los pies (pedales o estriberas) y los brazos, el manillar. */
+  function sit(w: Walker, ride: (typeof VEHICLES)[keyof typeof VEHICLES]) {
+    torso.position.z = 0;
+    torso.rotation.y = 0;
+    for (const l of limbs) {
+      let [footY, footZ] = ride.feet;
+      if (w.ride === 'bici') {
+        const a = w.pedal + (l.side > 0 ? Math.PI : 0);
+        footY += Math.cos(a) * 0.16; footZ += Math.sin(a) * 0.16;
+      }
+      // Dos huesos de 43 cm: ángulos de cadera y rodilla para que el pie llegue a su sitio.
+      const down = ride.seat[1] - footY - 0.05, ahead = -footZ;
+      const d = Math.min(0.855, Math.hypot(down, ahead)), bend = Math.acos(d / 0.86);
+      l.hip.position.z = 0;
+      l.hip.rotation.x = Math.atan2(ahead, down) + bend;
+      l.knee.rotation.x = -2 * bend;
+      l.foot.rotation.x = -(l.hip.rotation.x + l.knee.rotation.x);
+      l.shoulder.position.z = 0;
+      l.shoulder.rotation.set(ride.arm[0] + l.side * w.steer * 0.12, 0, -l.side * 0.03);
+      l.elbow.rotation.x = ride.arm[1];
+    }
+  }
   function update(w: Walker, dt: number) {
     const seen = prefs.third || w.editing;
     // Muy pegada a una pared, la cámara quedaría dentro del personaje.
     root.visible = w.editing || (!w.aerial && !(prefs.third && w.distance < 0.7));
-    root.position.set(w.e, w.feet, -w.n);
-    root.rotation.y = w.yaw;
+    const ride = w.ride && !w.editing ? VEHICLES[w.ride] : null;
+    if (ride) {
+      // Sentado en su puesto, mirando hacia donde va el vehículo.
+      const [x, up, z] = ride.seat, c = Math.cos(w.heading), s = Math.sin(w.heading);
+      root.position.set(w.e + c * x + s * z, w.feet + up - 0.91 - z * Math.sin(w.tilt), -(w.n + s * x - c * z));
+      root.rotation.set(w.tilt, w.heading, w.roll);
+    } else {
+      root.position.set(w.e, w.feet, -w.n);
+      root.rotation.set(0, w.yaw, 0);
+    }
+    waist.rotation.x = ride ? ride.lean : 0;
     if (seen !== outside) {
       outside = seen;
       for (const [mesh, m] of headParts) mesh.material = seen ? m : ghost;
@@ -163,7 +198,8 @@ export function buildBody() {
       chest.scale.y = seen ? 1 : 0.94;
       chest.position.y = seen ? 0 : 0.06;
     }
-    tag.visible = seen && !!written;
+    tag.visible = seen && !!written && !ride;
+    if (ride) return sit(w, ride);
     t += dt;
     const g = w.gait; // 0 parado, 1 andando, >1 corriendo
     const up = Math.min(1, w.air * 3); // en el aire se encogen las piernas

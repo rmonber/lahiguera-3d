@@ -15,6 +15,7 @@ import { moon, sun } from './sun';
 import { setupWeather } from './weather';
 import { Town } from './town';
 import { setupUI } from './ui';
+import { buildVehicles, setupGarage } from './vehicles';
 
 const $ = (id: string) => document.getElementById(id)!;
 const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
@@ -63,10 +64,13 @@ export async function start() {
   const walker = new Walker(cam, town, canvas);
   const body = buildBody();
   scene.add(body.group);
+  const vehicles = buildVehicles();
+  scene.add(vehicles.group);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch);
   let mode = 0, night = 0, fade = 0;
   const sound = setupSound(walker, town);
+  const garage = setupGarage(walker, ui.toast);
   const heavens = buildSky(touch);
   scene.add(heavens.group);
   const weather = setupWeather(() => light());
@@ -185,7 +189,7 @@ export async function start() {
   };
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
-    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, T 3ª persona, V aérea, M mapa, B calles, P foto, Esc menú.';
+    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, E vehículo, T 3ª persona, V aérea, M mapa, B calles, P foto, Esc menú.';
   $('demo').hidden = !town.demo;
   $('jump').hidden = !touch;
   $('loading').remove();
@@ -213,6 +217,9 @@ export async function start() {
     life.update(dt, walker.e, walker.n, night, weather.now.rain, weather.now.wind, canvas.height);
     frame();
     body.update(walker, dt);
+    vehicles.update(walker);
+    garage();
+    if (touch) $('jump').hidden = !!walker.ride;
     // La niebla, la lluvia y la nieve acortan la vista (desde el aire, menos).
     const clear = walker.aerial ? 1600 : 900;
     const far = Math.round(clear - fade * (clear - (walker.aerial ? 450 : 80)));
@@ -235,13 +242,13 @@ export async function start() {
       $('mutebtn').textContent = speaker;
       $('mutebtn').setAttribute('aria-label', prefs.sound ? 'Silenciar' : 'Activar el sonido');
     }
-    $('cross').hidden = !prefs.cross || prefs.third || walker.aerial || walker.editing;
+    $('cross').hidden = !prefs.cross || prefs.third || !!walker.ride || walker.aerial || walker.editing;
     const label = prefs.third ? '1ª persona' : '3ª persona';
     if ($('view3').textContent !== label) $('view3').textContent = label;
     const sky = walker.aerial ? 'Volver a pie' : 'Vista aérea';
     if ($('aerial').textContent !== sky) $('aerial').textContent = sky;
     // Las sombras solo cambian si el paseante se mueve, gira o su cuerpo aún está en movimiento.
-    const pose = `${prefs.third} ${walker.editing} ${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
+    const pose = `${prefs.third} ${walker.editing} ${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial} ${walker.ride} ${walker.steer.toFixed(2)}`;
     if (pose !== shadowPose || walker.gait > 0.01) {
       shadowPose = pose;
       renderer.shadowMap.needsUpdate = true;

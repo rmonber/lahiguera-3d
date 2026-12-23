@@ -23,6 +23,7 @@ const title = 'Lahiguera en 3D';
       <button id="aerial" type="button">Vista aérea</button>
       <button id="time" type="button">Hora real</button>
       <button id="view3" type="button">3ª persona</button>
+      <button id="ridebtn" type="button">Vehículo</button>
       <button id="streets" type="button">Calles</button>
       <button id="share" type="button">Compartir</button>
       <button id="mutebtn" type="button" aria-label="Silenciar">🔊</button>
@@ -68,8 +69,8 @@ const title = 'Lahiguera en 3D';
         </details>
         <details>
           <summary>Controles</summary>
-          <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · T 3ª persona · V vista aérea · M mapa · B buscar calle · P modo foto (Intro dispara) · Esc menú.</p>
-          <p><b>Móvil:</b> pulgar izquierdo camina (a fondo, corre) · pulgar derecho mira · botón Saltar · toca el minimapa para abrirlo.</p>
+          <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · E vehículo (subir y bajar) · T 3ª persona · V vista aérea · M mapa · B buscar calle · P modo foto (Intro dispara) · Esc menú.</p>
+          <p><b>Móvil:</b> pulgar izquierdo camina (a fondo, corre) · pulgar derecho mira · botón Saltar · botón Vehículo (al volante, adelante acelera, atrás frena y a los lados tuerce) · toca el minimapa para abrirlo.</p>
         </details>
         <details>
           <summary>Información</summary>
@@ -82,6 +83,13 @@ const title = 'Lahiguera en 3D';
           <p><a href="https://github.com/rmonber/lahiguera-3d" target="_blank" rel="noopener">Código en GitHub</a> (licencia PolyForm Noncommercial).</p>
         </details>
       </div>
+    </dialog>
+    <dialog id="garage" aria-label="Elegir vehículo">
+      <p>¿En qué quieres ir?</p>
+      <button type="button" data-ride="bici">Bicicleta</button>
+      <button type="button" data-ride="variant">Derbi Variant</button>
+      <button type="button" data-ride="santana">Santana (todoterreno)</button>
+      <form method="dialog"><button>A pie</button></form>
     </dialog>
     <dialog id="wardrobe" aria-label="Mi personaje">
       <div class="panel">
@@ -210,6 +218,7 @@ const title = 'Lahiguera en 3D';
   #intro h2 { font-size: 13px; margin: 14px 0 4px; color: #ffd28a; text-transform: uppercase; letter-spacing: 0.05em; }
   #intro a { color: #ffd28a; }
   #introgo { background: #ffd28a; color: #1f2933; font-weight: 700; }
+  #garage[open] { width: min(92vw, 320px); }
   #wardrobe[open] { width: 340px; margin: auto 16px auto auto; grid-template-rows: minmax(0, 1fr) auto; }
   #wardrobe::backdrop { background: transparent; }
   #wardrobe p { font-size: 14px; }

@@ -291,5 +291,5 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
     c.drawImage(base, -(walker.e + town.half) * scale, -(town.half - walker.n) * scale);
     arrow(c, size, walker.e, walker.n, side);
   }
-  return { update };
+  return { update, toast };
 }
