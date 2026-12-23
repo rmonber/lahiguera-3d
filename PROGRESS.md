@@ -46,3 +46,9 @@
 - Junto a las fachadas se resbala en cualquier ángulo (antes casi se atascaba): `tools/andar-test.mjs`.
 - Ratón sin aceleración del sistema y sin saltos sueltos; joystick visible en táctil.
 - Deriva a la derecha avisada por el mantenedor en PC: con teclado no se reproduce (0 m en 6 s); pendiente de confirmar si era el ratón.
+
+## Cuerpo, mapa, calles, compartir y ambiente (23-12, en desarrollo, sin publicar)
+- Cuerpo en primera persona animado al andar y correr (`tools/cuerpo-test.mjs`).
+- Minimapa y plano con salto, buscador de calles y enlace `?p=este,norte,giro,inclinación,aérea`.
+- Farolas de noche, aceras y 17.113 árboles del campo medidos con LiDAR (`town.bin`: 352 KB, 181 KB con gzip).
+- Probado en navegador sin GPU (`tools/mejoras-test.mjs`). Imagen de ensayo: 325 KB de descarga; a pie 94 llamadas y 731 mil triángulos en PC, 46 y 456 mil en móvil. Faltan los fps con estas mejoras en el PC y el Pixel 9a.

@@ -18,6 +18,8 @@ export class Town {
   trees: Float32Array;
   treeH: Float32Array; // altura de cada árbol (m); vacío si no vienen del LiDAR
   heights: Float32Array;
+  olives: Float32Array; // árboles del campo, medidos con LiDAR
+  oliveH: Float32Array;
   n: number; step: number; half: number; demo: boolean;
   origin: [number, number]; // EPSG:25830 del punto (0, 0)
   private cells = new Map<number, Building[]>();
@@ -45,6 +47,8 @@ export class Town {
     // Secciones opcionales: no existen si se horneó sin LiDAR.
     const dm = (k: string) => (m.sections[k] ? Float32Array.from(sec(k), (v) => v / 10) : new Float32Array());
     this.treeH = dm('treeH');
+    this.olives = m.sections.olives ? metres('olives') : new Float32Array();
+    this.oliveH = dm('oliveH');
     const eaves = dm('bEave'), rises = dm('bRise');
 
     const [bRings, ringLen, bFloors, bDoor, edgeN] =

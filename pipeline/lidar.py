@@ -11,7 +11,7 @@ from shapely import STRtree
 
 import config as c
 
-VEGETATION, BUILDING = 5, 6  # clases ASPRS: vegetación alta y edificio
+MEDIUM, VEGETATION, BUILDING = 4, 5, 6  # clases ASPRS: vegetación media, alta y edificio
 MIN_PTS = 8
 FLAT = 0.7        # m: con menos desnivel, el tejado se considera plano
 MAX_RISE = 3.0
@@ -25,7 +25,7 @@ def files():
 
 def load(o):
     """Puntos de vegetación alta y edificio dentro del área, en coordenadas locales."""
-    out = {VEGETATION: [], BUILDING: []}
+    out = {MEDIUM: [], VEGETATION: [], BUILDING: []}
     for f in files():
         with laspy.open(f) as r:
             for chunk in r.chunk_iterator(2_000_000):
@@ -107,4 +107,44 @@ def trees(parts, roads, pts, ground):
     for t in sorted(f[near].tolist(), key=lambda t: -t[2]):  # sin copas encimadas
         if all((t[0] - k[0]) ** 2 + (t[1] - k[1]) ** 2 > 9 for k in keep):
             keep.append(t)
+    return keep
+
+
+def olives(parts, roads, pts, ground):
+    """(x, y, altura) de los árboles del campo (casi todos olivos): los que trees() deja fuera."""
+    if not len(pts):
+        return []
+    height = pts[:, 2] - ground(pts[:, 0], pts[:, 1])
+    sel = (height > 1.2) & (height < 9)
+    pts, height = pts[sel], height[sel]
+    size = int(2 * c.HALF)
+    col, row = (pts[:, 0] + c.HALF).astype(int), (pts[:, 1] + c.HALF).astype(int)
+    top, count = np.zeros((size, size)), np.zeros((size, size))
+    np.maximum.at(top, (row, col), height)
+    np.add.at(count, (row, col), 1)
+    found = []
+    for j, i in zip(*np.nonzero(top)):
+        win = (slice(max(j - 3, 0), j + 4), slice(max(i - 3, 0), i + 4))
+        if top[j, i] >= top[win].max() and count[win].sum() >= 10:
+            found.append((i - c.HALF + 0.5, j - c.HALF + 0.5, top[j, i]))
+    if not found:
+        return []
+    f = np.array(found)
+    p = shapely.points(f[:, :2])
+    out = np.ones(len(f), bool)
+    out[STRtree([g for g, _ in parts]).query(p, "dwithin", 3.0)[0]] = False
+    if roads:
+        lines = [r[0] for r in roads]
+        out[STRtree(lines).query(p, "dwithin", 5.0)[0]] = False
+        named = [r[0] for r in roads if r[2]]
+        if named:  # estos ya salen como árboles de calle
+            out[STRtree(named).query(p, "dwithin", TREE_NEAR)[0]] = False
+    keep, cells = [], {}
+    for x, y, z in sorted(f[out].tolist(), key=lambda t: -t[2]):  # una copa cada 5 m como mucho
+        i, j = int(x // 5), int(y // 5)
+        if any((x - a) ** 2 + (y - b) ** 2 < 25
+               for di in (-1, 0, 1) for dj in (-1, 0, 1) for a, b in cells.get((i + di, j + dj), ())):
+            continue
+        cells.setdefault((i, j), []).append((x, y))
+        keep.append((x, y, z))
     return keep

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
+import { buildAmbient } from './ambient';
 import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
 import { sun } from './sun';
 import { Town } from './town';
+import { setupUI } from './ui';
 
 const $ = (id: string) => document.getElementById(id)!;
 const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
@@ -24,6 +26,9 @@ export async function start() {
   const { group, litMat } = buildTown(town);
   scene.add(group, buildTerrain(town, touch ? 2048 : 4096), buildTrees(town));
 
+  const ambient = buildAmbient(town, touch);
+  scene.add(ambient.group);
+
   const hemi = new THREE.HemisphereLight();
   const key = new THREE.DirectionalLight();
   key.castShadow = !touch;
@@ -36,6 +41,7 @@ export async function start() {
   const body = buildBody();
   scene.add(body.group);
   const dir = new THREE.Vector3();
+  const ui = setupUI(town, walker, touch);
   let real = true;
 
   function light() {
@@ -56,6 +62,7 @@ export async function start() {
     key.color.copy(mix('#8fa8d8', '#fff3df', day).lerp(new THREE.Color('#ff9d5c'), warm * 0.6));
     key.intensity = 0.35 + day * 2.2;
     litMat.emissiveIntensity = (1 - day) * 1.4;
+    ambient.night(1 - day);
   }
   light();
   setInterval(light, 30_000);
@@ -76,7 +83,7 @@ export async function start() {
   };
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
-    : 'Clic para mirar, WASD para caminar, Mayús para correr, V para vista aérea.';
+    : 'Clic para mirar, WASD caminar, Mayús correr, V vista aérea, M mapa, B buscar calle.';
   $('demo').hidden = !town.demo;
   $('loading').remove();
 
@@ -102,6 +109,7 @@ export async function start() {
       hud = now + 400;
       $('street').textContent = town.street(walker.e, walker.n);
     }
+    ui.update();
     renderer.render(scene, cam);
     if (stats && now - since >= 1000) {
       const { calls, triangles } = renderer.info.render;

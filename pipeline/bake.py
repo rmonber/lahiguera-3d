@@ -149,11 +149,14 @@ def main():
 
     eave = rise = np.zeros(len(parts))
     tree_h = []
+    olives = []
     if lidar.files():
         pts = lidar.load(o)
         ground = lidar.Ground(h, alt)
         eave, rise = lidar.roofs(parts, pts[lidar.BUILDING], ground)
         found = lidar.trees(parts, roads, pts[lidar.VEGETATION], ground)
+        veg = np.concatenate([pts[lidar.MEDIUM], pts[lidar.VEGETATION]])
+        olives = lidar.olives(parts, roads, veg, ground)
         ok = eave > 0
         floors_h = np.array([f for _, f in parts])
         for f in (1, 2, 3):
@@ -202,6 +205,8 @@ def main():
         "roadXY": q16([pt[:2] for r in roads for pt in r[0].coords]),
         "trees": q16(trees),
         "treeH": np.array([min(round(z * 10), 255) for z in tree_h], "u1"),
+        "olives": q16([(x, y) for x, y, _ in olives]),
+        "oliveH": np.array([min(round(z * 10), 255) for _, _, z in olives], "u1"),
         "bEave": np.array([min(round(z * 10), 255) for z in eave], "u1"),  # decímetros; 0 = sin dato
         "bRise": np.array([round(z * 10) for z in rise], "u1"),
     }
@@ -216,7 +221,7 @@ def main():
     meta += b" " * (-len(meta) % 4)
     c.OUT.parent.mkdir(parents=True, exist_ok=True)
     c.OUT.write_bytes(b"LHG1" + struct.pack("<I", len(meta)) + meta + blob)
-    print(f"{len(parts)} volúmenes, {len(roads)} viales, {len(trees)} árboles, "
+    print(f"{len(parts)} volúmenes, {len(roads)} viales, {len(trees)} árboles, {len(olives)} olivos, "
           f"centro {o}, cota {alt:.0f} m -> {c.OUT.stat().st_size / 1024:.0f} KB")
 
 
