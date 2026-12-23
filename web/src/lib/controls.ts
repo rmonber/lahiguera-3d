@@ -165,18 +165,33 @@ export class Walker {
   private drive(dt: number, sx: number, sy: number, boost: boolean) {
     const v = VEHICLES[this.ride!];
     const off = this.town.surface(this.e, this.n) === 'tierra' && this.ride !== 'santana' ? 0.65 : 1;
+    // Las dos ruedas no tienen marcha atrás: atrás solo frena.
+    const two = this.ride !== 'santana';
     const want = sy > 0.05 ? sy * (boost ? v.boost : v.max) * off
-      : sy < -0.05 ? (this.speed > 0.3 ? 0 : sy * 2) : 0;
+      : sy < -0.05 ? (two || this.speed > 0.3 ? 0 : sy * 2) : 0;
     const braking = sy < -0.05 && this.speed > 0.3;
     const rate = (braking ? 10 : Math.abs(sy) > 0.05 ? v.acc : 1.5) * dt;
     this.speed += Math.max(-rate, Math.min(rate, want - this.speed));
     this.steer += (sx - this.steer) * Math.min(1, dt * 6);
 
-    // Parado no se tuerce; marcha atrás, al revés.
-    const turn = -this.steer * v.turn * dt * Math.max(-1, Math.min(1, this.speed / 2.5));
-    if (turn && this.fits(this.ride!, this.e, this.n, this.heading + turn)) {
-      this.heading += turn;
-      this.yaw += turn;
+    // El todoterreno parado no tuerce (y marcha atrás, al revés). Las dos ruedas sí, empujando con los pies:
+    // como no tienen marcha atrás, es la forma de salir de una pared.
+    const grip = Math.max(-1, Math.min(1, this.speed / 2.5));
+    const turn = -this.steer * v.turn * dt * (two ? Math.max(0.4, grip) : grip);
+    if (turn) {
+      const h = this.heading + turn;
+      let e = this.e, n = this.n;
+      if (two) // al girar junto a una fachada, se aparta lo justo
+        for (const k of [v.half, 0, -v.half]) {
+          const he = -Math.sin(h) * k, hn = Math.cos(h) * k;
+          const [pe, pn] = this.town.slide(e + he, n + hn, v.rad);
+          e = pe - he; n = pn - hn;
+        }
+      if (this.fits(this.ride!, e, n, h)) {
+        this.e = e; this.n = n;
+        this.heading = h;
+        this.yaw += turn;
+      }
     }
     const fe = -Math.sin(this.heading), fn = Math.cos(this.heading);
     const d = this.speed * dt, e0 = this.e, n0 = this.n;

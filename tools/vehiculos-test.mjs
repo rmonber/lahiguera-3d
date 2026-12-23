@@ -37,8 +37,21 @@ for (const id of ['bici', 'variant', 'santana']) {
   console.log(id, 'gira', (c.h - b.h).toFixed(2), 'rad');
   await run(['KeyS'], 5);
   const d = await state();
-  console.log(id, 'frena y va marcha atrás:', d.v.toFixed(1), 'm/s');
-  if (d.v >= 0) console.log(id, '(contra una pared)');
+  console.log(id, 'tras frenar y seguir atrás:', d.v.toFixed(1), 'm/s');
+  if (id !== 'santana' && d.v !== 0) fail(`${id}: no debe ir marcha atrás`);
+  if (id === 'santana' && d.v >= 0) console.log(id, '(contra una pared)');
+  if (id !== 'santana') {
+    // Contra una pared, sin marcha atrás: girando tiene que poder salir.
+    await run(['KeyW'], 12);
+    const p0 = await state();
+    await run(['KeyW', 'KeyD'], 10);
+    const p1 = await state();
+    await run(['KeyW'], 2);
+    const p2 = await state();
+    const moved = Math.max(Math.hypot(p1.e - p0.e, p1.n - p0.n), Math.hypot(p2.e - p0.e, p2.n - p0.n));
+    console.log(id, 'sale de la pared:', moved.toFixed(1), 'm, giro', (p1.h - p0.h).toFixed(1), 'rad');
+    if (moved < 2) fail(`${id}: se queda atascado`);
+  }
   await run([], 0.1);
   await page.evaluate(() => { window.walker.pitch = -0.6; });
   await page.waitForTimeout(2500);

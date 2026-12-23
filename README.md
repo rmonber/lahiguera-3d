@@ -80,7 +80,7 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
   B para buscar una calle, Espacio para saltar,
   T para la tercera persona, E para subir a un vehículo o bajar y Esc para el menú.
 - **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botones «Saltar» y «Vehículo».
-- **Al volante:** adelante acelera, atrás frena y da marcha atrás, a los lados tuerce y Mayús corre más.
+- **Al volante:** adelante acelera, atrás frena (solo el todoterreno da marcha atrás), a los lados tuerce y Mayús corre más.
 - **Mapa:** toca un punto para ir allí; rueda, pellizco o +/− para acercar y arrastra para moverte. **Compartir:** copia un enlace que abre la web donde estás.
 
 ## Rendimiento

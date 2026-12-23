@@ -105,5 +105,6 @@
 ## Vehículos (23-12, publicado)
 - Bicicleta, ciclomotor tipo Derbi Variant y todoterreno tipo Santana (tecla E o botón «Vehículo»), con su
   conducción, postura del personaje en 1ª y 3ª persona y sonido de motor o carraca.
-- Probado con `tools/vehiculos-test.mjs`: avanzan, giran, frenan, marcha atrás y no atraviesan paredes; 0 errores.
+- Probado con `tools/vehiculos-test.mjs`: avanzan, giran, frenan y no atraviesan paredes; 0 errores.
+- Bici y ciclomotor sin marcha atrás (parados se giran empujando); solo el todoterreno la tiene.
 - Sin probar: el tacto al conducir, el sonido del motor y los fps en móvil y ordenador con todo lo nuevo.
