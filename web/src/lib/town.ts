@@ -8,6 +8,9 @@ export interface Building {
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
 export interface Road { pts: Float32Array; width: number; name: string }
+export type Surface = 'asfalto' | 'acera' | 'tierra';
+/** Camino o senda de tierra: town.bin solo guarda el ancho, y 3 m y 1,5 m son los de `track` y `path` en bake.py. */
+export const isDirt = (r: Road) => r.width === 3 || r.width === 1.5;
 
 const TYPES = { i2: Int16Array, u2: Uint16Array, u1: Uint8Array } as const;
 const CELL = 20;
@@ -134,6 +137,32 @@ export class Town {
             }
           }
     return [e, n];
+  }
+
+  /** Qué se pisa, con las mismas medidas con las que se pinta el suelo. */
+  surface(e: number, n: number): Surface {
+    let paved = false, dirt = false;
+    for (const r of this.roads) {
+      const half = r.width / 2;
+      for (let i = 2; i < r.pts.length; i += 2) {
+        const d = segDist(e, n, r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1]);
+        if (d <= half) {
+          if (!isDirt(r)) return 'asfalto';
+          dirt = true;
+        } else if (!isDirt(r) && d <= half + 0.95) paved = true;
+      }
+    }
+    if (paved) return 'acera';
+    if (dirt) return 'tierra';
+    // El suelo está pavimentado hasta 4,5 m de las casas.
+    for (let de = -CELL; de <= CELL; de += CELL)
+      for (let dn = -CELL; dn <= CELL; dn += CELL)
+        for (const b of this.cells.get(this.key(e + de, n + dn)) ?? []) {
+          const r = b.rings[0];
+          for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+            if (segDist(e, n, r[j], r[j + 1], r[i], r[i + 1]) <= 4.5) return 'acera';
+        }
+    return 'tierra';
   }
 
   street(e: number, n: number) {

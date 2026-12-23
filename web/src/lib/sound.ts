@@ -1,11 +1,13 @@
 /** Sonido ambiente sintetizado (sin ficheros): pasos, pájaros, grillos y campanadas a las horas. Es ambiente, no dato. */
 import type { Walker } from './controls';
 import { prefs } from './prefs';
+import type { Surface, Town } from './town';
 
-export function setupSound(walker: Walker) {
+export function setupSound(walker: Walker, town: Town) {
   let ctx: AudioContext | null = null;
   let master: GainNode, meter: AnalyserNode, noise: AudioBuffer, pour: GainNode;
   let foot = 0, wasUp = false, bird = 0, cricket = 0;
+  let ground: Surface = 'acera';
   let hour = new Date().getHours();
 
   function start() {
@@ -56,15 +58,34 @@ export function setupSound(walker: Walker) {
     osc.stop(at + length);
   }
 
-  function step(peak: number) {
-    const c = ctx!, src = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain(), t = c.currentTime;
+  /** Trozo de ruido filtrado que se apaga: la base de todas las pisadas. */
+  function grain(type: BiquadFilterType, freq: number, peak: number, length: number, delay = 0) {
+    const c = ctx!, src = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain();
+    const t = c.currentTime + delay;
     src.buffer = noise;
-    filter.type = 'lowpass';
-    filter.frequency.value = 500 + Math.random() * 300;
+    filter.type = type;
+    filter.frequency.value = freq * (0.85 + Math.random() * 0.3); // ninguna pisada suena igual
     gain.gain.setValueAtTime(peak, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
     src.connect(filter).connect(gain).connect(master);
-    src.start(t, Math.random() * 0.8, 0.12);
+    src.start(t, Math.random() * 0.7, length + 0.02);
+  }
+
+  function step(peak: number, wet: boolean) {
+    ground = town.surface(walker.e, walker.n);
+    if (ground === 'asfalto') { // golpe sordo
+      grain('lowpass', 550, peak * 1.2, 0.09);
+      grain('bandpass', 1300, peak * 0.25, 0.03);
+    } else if (ground === 'acera') { // suela contra losa: tacón y punta, más seco y agudo
+      grain('lowpass', 380, peak, 0.06);
+      grain('bandpass', 2400, peak * 0.9, 0.035);
+      grain('bandpass', 1900, peak * 0.45, 0.03, 0.055);
+    } else { // tierra y piedrecillas que crujen
+      grain('lowpass', 300, peak * 0.9, 0.1);
+      for (let i = 0; i < 6; i++)
+        grain('bandpass', 2000 + Math.random() * 3000, peak * (0.2 + Math.random() * 0.4), 0.025, Math.random() * 0.13);
+    }
+    if (wet) grain('highpass', 2600, peak * 0.55, 0.2, 0.01); // chapoteo
   }
 
   function ring(strikes: number) {
@@ -103,15 +124,15 @@ export function setupSound(walker: Walker) {
     // Un golpe por cada medio ciclo del paso, y uno más fuerte al caer de un salto.
     const half = Math.floor(walker.stride / Math.PI), up = walker.air > 0;
     if (!walker.aerial && !walker.editing) {
-      if (wasUp && !up) step(0.5);
-      else if (!up && half !== foot && walker.gait > 0.2) step(0.16 + 0.1 * Math.min(1, walker.gait - 0.2));
+      if (wasUp && !up) step(0.5, rain > 0);
+      else if (!up && half !== foot && walker.gait > 0.2) step(0.16 + 0.1 * Math.min(1, walker.gait - 0.2), rain > 0);
     }
     foot = half;
     wasUp = up;
 
     const t = ctx.currentTime;
     if (night < 0.5 && !rain && t > bird) {
-      bird = t + 2 + Math.random() * 6;
+      bird = t + (ground === 'tierra' ? 1 + Math.random() * 3 : 2 + Math.random() * 7);
       const base = 2400 + Math.random() * 1600, pan = Math.random() * 1.6 - 0.8;
       for (let i = 2 + Math.floor(Math.random() * 4); i > 0; i--)
         tone(base * (1 + Math.random() * 0.3), base * (0.8 + Math.random() * 0.6), t + i * 0.13, 0.09, 0.035, pan);
@@ -122,5 +143,5 @@ export function setupSound(walker: Walker) {
     }
   }
 
-  return { apply, update, ring, thunder, probe: () => ({ ctx, meter, gain: ctx ? master.gain.value : 0 }) };
+  return { apply, update, ring, thunder, get ground() { return ground; }, probe: () => ({ ctx, meter, gain: ctx ? master.gain.value : 0 }) };
 }

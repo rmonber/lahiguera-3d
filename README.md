@@ -49,7 +49,7 @@ El cielo (`sky.ts`, `sun.ts`) pone el Sol, la Luna con su fase y las estrellas d
 (comprobado con `web/test/astro.mjs` contra NASA JPL Horizons), y `weather.ts` trae el tiempo de Open-Meteo
 (o el elegido en el menú). `pipeline/stars.py` genera el catálogo.
 
-Además: sonido ambiente sintetizado (`sound.ts`, con campanadas a las horas; es ambiente, no dato), modo foto
+Además: sonido ambiente sintetizado (`sound.ts`: pisadas según se pise calzada, acera o tierra, mojadas si llueve, y campanadas a las horas; es ambiente, no dato), modo foto
 (`photo.ts`, tecla P) e instalación como app con uso sin cobertura (`pwa.ts`, `public/sw.js`, `manifest.json`).
 En móvil, hora, calles y compartir están dentro del menú.
 

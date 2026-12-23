@@ -1,7 +1,7 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
 import { byTile, TILE } from './tiles';
-import type { Building, Town } from './town';
+import { isDirt, type Building, type Town } from './town';
 
 const FLOOR = 3;
 const WALLS = ['#f6f2e8', '#fbf9f3', '#f1eadb', '#f7f4ee', '#ead9b8', '#e3c9a0'];
@@ -227,9 +227,11 @@ function groundTexture(t: Town, size: number) {
   c.beginPath();
   for (const b of t.buildings) { path(b.rings[0]); c.closePath(); }
   c.stroke(); c.fill();
-  for (const [extra, color] of [[1.8, '#c3bcae'], [0, '#8b8881']] as const) {
+  // Primero los caminos de tierra; el asfalto y su borde claro van encima.
+  for (const [dirt, extra, color] of [[true, 0, '#94774f'], [false, 1.8, '#c3bcae'], [false, 0, '#8b8881']] as const) {
     c.strokeStyle = color;
     for (const r of t.roads) {
+      if (isDirt(r) !== dirt) continue;
       c.lineWidth = (r.width + extra) * s;
       c.beginPath(); path(r.pts); c.stroke();
     }

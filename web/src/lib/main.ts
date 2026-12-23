@@ -63,7 +63,7 @@ export async function start() {
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch);
   let mode = 0, night = 0, fade = 0;
-  const sound = setupSound(walker);
+  const sound = setupSound(walker, town);
   const heavens = buildSky(touch);
   scene.add(heavens.group);
   const weather = setupWeather(() => light());

@@ -1,7 +1,7 @@
 /** Ambiente: olivos (posiciones del LiDAR), aceras y farolas (colocadas solas a lo largo de las calles). */
 import * as THREE from 'three';
 import { byTile } from './tiles';
-import type { Road, Town } from './town';
+import { isDirt, type Road, type Town } from './town';
 
 /** Puntos cada `gap` metros de una calle, con la dirección del tramo. */
 function* along(r: Road, gap: number) {
@@ -37,7 +37,7 @@ function sidewalks(t: Town) {
     for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(v[i][0], v[i][1], -v[i][2]); col.push(c.r, c.g, c.b); }
   };
   for (const r of t.roads) {
-    if (!r.name) continue;
+    if (!r.name || isDirt(r)) continue;
     for (const side of [1, -1]) {
       let prev: number[][] | null = null;
       for (const p of along(r, 2)) {
@@ -77,7 +77,7 @@ function sidewalks(t: Town) {
 function lamps(t: Town) {
   const spots: [number, number, number, number][] = []; // este, norte, y hacia la calle
   for (const r of t.roads) {
-    if (!r.name) continue;
+    if (!r.name || isDirt(r)) continue;
     let side = 1;
     for (const p of along(r, 24)) {
       side = -side;
