@@ -44,7 +44,7 @@ export async function start() {
   const fog = (scene.fog = new THREE.Fog('#fff', 150, 900));
   const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
 
-  const { group, litMat } = buildTown(town);
+  const { group, litMat, detail } = buildTown(town);
   scene.add(group, buildTerrain(town, touch ? 2048 : 4096), buildTrees(town));
 
   const ambient = buildAmbient(town, touch);
@@ -225,6 +225,7 @@ export async function start() {
       $('street').textContent = town.street(walker.e, walker.n);
     }
     ui.update();
+    detail(walker.e, walker.n, walker.aerial);
     const speaker = prefs.sound ? '🔊' : '🔇';
     if ($('mutebtn').textContent !== speaker) {
       $('mutebtn').textContent = speaker;

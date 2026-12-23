@@ -1,5 +1,6 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
+import { BLINDS, DOORS, FRAMES, GATES, facadeDetail } from './facades';
 import { byTile, TILE } from './tiles';
 import { isDirt, type Building, type Town } from './town';
 
@@ -42,17 +43,23 @@ class Mesher {
 /** Matrices de paneles verticales (ventanas y puertas) para InstancedMesh. */
 class Panels {
   m: THREE.Matrix4[] = [];
-  add(e: number, y: number, n: number, nx: number, ny: number, w: number, h: number, off: number) {
+  c: (string | undefined)[] = [];
+  add(e: number, y: number, n: number, nx: number, ny: number, w: number, h: number, off: number, color?: string) {
     const o = new THREE.Object3D();
     o.position.set(e + nx * off, y, -(n + ny * off));
     o.rotation.y = Math.atan2(nx, -ny);
     o.scale.set(w, h, 1);
     o.updateMatrix();
     this.m.push(o.matrix);
+    this.c.push(color);
   }
   mesh(mat: THREE.Material) {
     const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, this.m.length);
-    this.m.forEach((x, i) => im.setMatrixAt(i, x));
+    const c = new THREE.Color();
+    this.m.forEach((x, i) => {
+      im.setMatrixAt(i, x);
+      if (this.c[i]) im.setColorAt(i, c.set(this.c[i]!));
+    });
     im.computeBoundingSphere();
     return im;
   }
@@ -94,11 +101,22 @@ const toV2 = (r: Float32Array) =>
 export function buildTown(t: Town) {
   const group = new THREE.Group();
   const tiles = byTile(() => ({
-    ms: new Mesher(), lit: new Panels(), dark: new Panels(), frames: new Panels(), doors: new Panels(),
+    ms: new Mesher(), lit: new Panels(), dark: new Panels(), frames: new Panels(),
   }));
 
+  const detail = facadeDetail();
+  /** ¿Da la pared a una calle? Solo esas llevan rejas, balcones y demás. */
+  const faces = (e: number, n: number) => t.roads.some((r) => {
+    for (let i = 2; i < r.pts.length; i += 2) {
+      const ax = r.pts[i - 2], ay = r.pts[i - 1], dx = r.pts[i] - ax, dy = r.pts[i + 1] - ay;
+      const k = Math.min(1, Math.max(0, ((e - ax) * dx + (n - ay) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(e - ax - dx * k, n - ay - dy * k) < r.width / 2 + 5) return true;
+    }
+    return false;
+  });
+
   t.buildings.forEach((b, id) => {
-    const { ms, lit, dark, frames, doors } = tiles.at(b.rings[0][0], b.rings[0][1]);
+    const { ms, lit, dark, frames } = tiles.at(b.rings[0][0], b.rings[0][1]);
     let sum = 0, cnt = 0, low = Infinity;
     for (const r of b.rings)
       for (let i = 0; i < r.length; i += 2) {
@@ -117,28 +135,58 @@ export function buildTown(t: Town) {
         const nx = dy / L, ny = -dx / L, nb = b.neigh[k];
         ms.color(pick(WALLS, id, 1));
         ms.quad([a[0], bot, a[1]], [c[0], bot, c[1]], [c[0], top, c[1]], [a[0], top, a[1]]);
-        if (nb === 0 && rnd(id, 2) < 0.6) {
-          // Zócalo que acompaña la pendiente de la calle.
-          const q = (p: number[], h: number) => [p[0] + nx * 0.03, h, p[1] + ny * 0.03];
+        const street = nb === 0 && faces((a[0] + c[0]) / 2 + nx * 2, (a[1] + c[1]) / 2 + ny * 2);
+        const q = (p: number[], h: number, off: number) => [p[0] + nx * off, h, p[1] + ny * off];
+        if (nb === 0 && rnd(id, 2) < (street ? 0.85 : 0.5)) {
+          // Zócalo que acompaña la pendiente de la calle, con su remate.
+          const za = t.height(a[0], a[1]) + 0.9, zc = t.height(c[0], c[1]) + 0.9;
           ms.color(pick(PLINTH, id, 4));
-          ms.quad(q(a, bot), q(c, bot), q(c, t.height(c[0], c[1]) + 0.9), q(a, t.height(a[0], a[1]) + 0.9));
+          ms.quad(q(a, bot, 0.03), q(c, bot, 0.03), q(c, zc, 0.03), q(a, za, 0.03));
+          ms.color('#d9d2c3');
+          ms.quad(q(a, za, 0.04), q(c, zc, 0.04), q(c, zc + 0.07, 0.04), q(a, za + 0.07, 0.04));
+        }
+        if (street) {
+          // Alero: vuela un poco sobre la calle.
+          ms.color(pick(ROOFS, id, 7));
+          ms.quad(q(a, top - 0.06, 0.22), q(c, top - 0.06, 0.22), q(c, top + 0.05, 0.22), q(a, top + 0.05, 0.22));
+          ms.color('#b8ac98');
+          ms.quad(q(a, top - 0.06, 0), q(c, top - 0.06, 0), q(c, top - 0.06, 0.22), q(a, top - 0.06, 0.22));
         }
         const slots = Math.floor(L / 2.6);
         const doorSlot = k === b.door ? Math.floor(slots / 2) : -1;
+        const gateSlot = street && slots >= 2 && rnd(id, 8) < 0.3 ? (k === b.door ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
+        const color = pick(DOORS, id, 11), trim = pick(FRAMES, id, 12), shade = pick(BLINDS, id, 13);
         if (k === b.door) {
           const s = slots ? (doorSlot + 0.5) / slots : 0.5;
           const e = a[0] + dx * s, n = a[1] + dy * s, h = t.height(e, n);
-          if (h + 2.3 < top) doors.add(e, h + 1.1, n, nx, ny, 1.1, 2.2, 0.06);
+          if (h + 2.45 < top) {
+            frames.add(e, h + 1.17, n, nx, ny, 1.36, 2.36, 0.045, '#d3cbba'); // jambas de piedra
+            detail.add('door', e, h + 1.1, n, nx, ny, 0.065, 1.1, 2.2, color);
+          }
         }
         for (let f = nb; f < b.floors; f++)
           for (let s = 0; s < slots; s++) {
             const seed = id * 31 + k * 7 + f * 3 + s;
-            if ((f === 0 && s === doorSlot) || rnd(seed, 5) < 0.15) continue;
+            if (f === 0 && s === doorSlot) continue;
             const w = (s + 0.5) / slots, e = a[0] + dx * w, n = a[1] + dy * w;
-            const y = g + f * floorH + 1.7;
-            if (y - 0.6 < t.height(e, n) + 0.95 || y + 0.7 > top) continue;
-            frames.add(e, y, n, nx, ny, 1.1, 1.4, 0.05);
-            (rnd(seed, 6) < 0.35 ? lit : dark).add(e, y, n, nx, ny, 0.9, 1.2, 0.08);
+            const h = t.height(e, n), y = g + f * floorH + 1.7;
+            if (f === 0 && s === gateSlot && h + 2.5 < top) {
+              detail.add('gate', e, h + 1.15, n, nx, ny, 0.07, 2.2, 2.3, pick(GATES, id, 14));
+              continue;
+            }
+            if (rnd(seed, 5) < 0.15 || y - 0.6 < h + 0.95 || y + 0.7 > top) continue;
+            const balconied = street && f > nb && f > 0 && rnd(id + k, 15) < 0.55 && rnd(seed, 16) < 0.7;
+            const tall = balconied ? 0.75 : 0; // puerta de balcón: baja hasta el suelo
+            frames.add(e, y - tall / 2, n, nx, ny, 1.1, 1.4 + tall, 0.05, trim);
+            (rnd(seed, 6) < 0.35 ? lit : dark).add(e, y - tall / 2, n, nx, ny, 0.9, 1.2 + tall, 0.08);
+            if (!street) continue;
+            if (balconied) detail.add('balcony', e, y - 1.45, n, nx, ny, 0.02);
+            else {
+              detail.add('sill', e, y - 0.74, n, nx, ny, 0);
+              if (f === 0 && rnd(id, 17) < 0.8) detail.add('grille', e, y, n, nx, ny, 0);
+            }
+            if (rnd(seed, 18) < 0.6)
+              detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), shade);
           }
       }
     roof(ms, b, top, id);
@@ -147,13 +195,15 @@ export function buildTown(t: Town) {
   const litMat = new THREE.MeshLambertMaterial({ color: '#3a434a', emissive: '#ffb75e', emissiveIntensity: 0 });
   const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
   const flat = (color: string) => new THREE.MeshLambertMaterial({ color });
-  const frameMat = flat('#d8d0c2'), darkMat = flat('#3a434a'), doorMat = flat('#5a3823');
+  const frameMat = flat('#ffffff'), darkMat = flat('#3a434a');
   for (const p of tiles.all()) {
     group.add(p.ms.mesh(solid));
-    for (const [panels, mat] of [[p.frames, frameMat], [p.dark, darkMat], [p.lit, litMat], [p.doors, doorMat]] as const)
+    for (const [panels, mat] of [[p.frames, frameMat], [p.dark, darkMat], [p.lit, litMat]] as const)
       if (panels.m.length) group.add(panels.mesh(mat));
   }
-  return { group, litMat };
+  const near = detail.build();
+  group.add(near.group);
+  return { group, litMat, detail: near.update };
 }
 
 export function buildTerrain(t: Town, texSize: number) {

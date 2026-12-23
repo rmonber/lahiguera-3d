@@ -93,3 +93,7 @@
 - Calzada, acera y tierra suenan distinto; con lluvia chapotean. Más pájaros en el campo que entre casas.
 - Los caminos y sendas de OSM se pintan ahora de tierra (antes, asfalto) y no llevan aceras ni farolas.
 - Probado con `web/test/suelo.mjs` y `tools/suelo-test.mjs`. Falta juzgar de oído cómo suenan.
+
+## Fachadas con más vida (23-12, en desarrollo)
+- Rejas, balcones, persianas, alféizares, zócalos con remate, alero, puertas de colores y portones. Todo aproximado.
+- Solo en paredes que dan a calle; lo menudo, a menos de 110 m y nunca desde el aire. `tools/calle-test.mjs`.

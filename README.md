@@ -41,6 +41,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
+| `web/src/lib/facades.ts`, `geo.ts` | Rejas, balcones, persianas, puertas y portones (lo menudo, solo de cerca) |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil |
 | `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
 | `web/src/lib/wardrobe.ts` | Nombre y aspecto del personaje (Menú → Mi personaje) |
@@ -65,7 +66,7 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 
 - **Dato:** planta de los edificios, número de plantas, relieve, calles y sus nombres.
 - **Medido con LiDAR (2024):** altura de fachada, azotea o tejado inclinado, árboles y olivares.
-- **Aproximación:** forma de los tejados (dos aguas o plano), colores, puertas y ventanas. Donde no hay LiDAR, 3 m por planta.
+- **Aproximación:** forma de los tejados (dos aguas o plano), colores, puertas, ventanas, rejas, balcones, persianas y zócalos. Donde no hay LiDAR, 3 m por planta.
 - **Ambiente, no es dato:** aceras y farolas se colocan solas a lo largo de las calles con nombre; la especie
   de los árboles del campo (olivo) se da por supuesta.
 
