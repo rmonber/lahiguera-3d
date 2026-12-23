@@ -9,3 +9,4 @@ tools/node_modules/
 tools/out/
 web/notas/
 DESPLIEGUE.local.md
+web/src/privado/

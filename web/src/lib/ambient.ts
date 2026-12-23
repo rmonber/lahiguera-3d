@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { byTile } from './tiles';
 import { isDirt, type Road, type Town } from './town';
+import { delante } from './locales';
 
 /** Puntos cada `gap` metros de una calle, con la dirección del tramo. */
 export function* along(r: Road, gap: number) {
@@ -83,7 +84,7 @@ function lamps(t: Town) {
       side = -side;
       for (const off of [r.width / 2 + 0.6, r.width / 2 + 0.2]) {
         const e = p.e - p.uy * off * side, n = p.n + p.ux * off * side;
-        if (t.blocked(e, n, 0.2) || onRoad(t, r, e, n) || spots.some(([a, b]) => Math.hypot(a - e, b - n) < 12)) continue;
+        if (delante(e, n) || t.blocked(e, n, 0.2) || onRoad(t, r, e, n) || spots.some(([a, b]) => Math.hypot(a - e, b - n) < 12)) continue;
         spots.push([e, n, p.uy * side, -p.ux * side]);
         break;
       }

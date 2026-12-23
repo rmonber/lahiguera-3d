@@ -5,6 +5,7 @@ import { merge } from './geo';
 import { prefs } from './prefs';
 import { byTile } from './tiles';
 import { isDirt, type Town } from './town';
+import { delante } from './locales';
 
 const rnd = (i: number, k = 0) => {
   const s = Math.sin(i * 91.7 + k * 217.3) * 24634.6345;
@@ -45,7 +46,7 @@ function parked(t: Town) {
       // Las cuatro esquinas y el centro, libres de fachadas; lejos de otros coches, de cruces y de la salida.
       const corners = [[0, 0], [1.9, 0.82], [1.9, -0.82], [-1.9, 0.82], [-1.9, -0.82]]
         .map(([f, s]) => [e + p.ux * f - p.uy * s, n + p.uy * f + p.ux * s]);
-      if (corners.some(([a, b]) => t.blocked(a, b, 0.15) || onRoad(t, r, a, b))) continue;
+      if (delante(e, n) || corners.some(([a, b]) => t.blocked(a, b, 0.15) || onRoad(t, r, a, b))) continue;
       if (Math.hypot(e - se, n - sn) < 9 || spots.some((s) => Math.hypot(s.e - e, s.n - n) < 6.5)) continue;
       // Aparcado en el sentido de su lado.
       spots.push({ e, n, yaw: Math.atan2(-p.ux * -side, p.uy * -side), i });

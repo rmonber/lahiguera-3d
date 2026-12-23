@@ -1,6 +1,7 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
 import { BLINDS, DOORS, FRAMES, GATES, facadeDetail } from './facades';
+import { LOCALES } from './locales';
 import { byTile, TILE } from './tiles';
 import { isDirt, type Building, type Town } from './town';
 
@@ -65,7 +66,8 @@ class Panels {
   }
 }
 
-function roof(ms: Mesher, b: Building, y: number, id: number) {
+/** `eaveEdge`: arista que debe quedar con alero (si no, la cumbrera va paralela al lado largo). */
+function roof(ms: Mesher, b: Building, y: number, id: number, eaveEdge?: number) {
   const r = b.rings[0];
   const P = (i: number, h = y) => [r[(i % 4) * 2], h, r[(i % 4) * 2 + 1]];
   const len = (i: number) => Math.hypot(P(i + 1)[0] - P(i)[0], P(i + 1)[2] - P(i)[2]);
@@ -74,7 +76,7 @@ function roof(ms: Mesher, b: Building, y: number, id: number) {
   ms.color(area > 400 ? '#a39c92' : flat ? pick(TERRACES, id, 3) : pick(ROOFS, id, 3));
   if (!flat && b.rings.length === 1 && r.length === 8 && area < 400) {
     // Cuadrilátero: dos aguas con cumbrera paralela al lado largo.
-    const k = len(0) + len(2) >= len(1) + len(3) ? 0 : 1;
+    const k = eaveEdge !== undefined ? eaveEdge % 2 : len(0) + len(2) >= len(1) + len(3) ? 0 : 1;
     const rise = b.rise || Math.min(2.2, ((len(k + 1) + len(k + 3)) / 4) * 0.35);
     const mid = (a: number[], c: number[]) => [(a[0] + c[0]) / 2, y + rise, (a[2] + c[2]) / 2];
     const [p0, p1, p2, p3] = [P(k), P(k + 1), P(k + 2), P(k + 3)];
@@ -125,13 +127,19 @@ export function buildTown(t: Town) {
       }
     const g = sum / cnt, bot = low - 0.5, top = g + (b.eave || b.floors * FLOOR);
     const floorH = b.eave ? Math.min(Math.max(b.eave / b.floors, 2.4), 3.8) : FLOOR;
-    let k = 0;
+    let k = 0, eaveEdge: number | undefined;
     for (const r of b.rings)
       for (let i = 0; i < r.length; i += 2, k++) {
         const j = (i + 2) % r.length;
         const a = [r[i], r[i + 1]], c = [r[j], r[j + 1]];
         const dx = c[0] - a[0], dy = c[1] - a[1], L = Math.hypot(dx, dy);
         if (L < 0.05) continue;
+        const local = LOCALES.find((f) => Math.hypot(f.at[0] - (a[0] + c[0]) / 2, f.at[1] - (a[1] + c[1]) / 2) < 1);
+        if (local) {
+          eaveEdge = k;
+          group.add(local.build({ a: [a[0], a[1]], c: [c[0], c[1]], bot, top, height: (e, n) => t.height(e, n) }));
+          continue;
+        }
         const nx = dy / L, ny = -dx / L, nb = b.neigh[k];
         ms.color(pick(WALLS, id, 1));
         ms.quad([a[0], bot, a[1]], [c[0], bot, c[1]], [c[0], top, c[1]], [a[0], top, a[1]]);
@@ -189,7 +197,7 @@ export function buildTown(t: Town) {
               detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), shade);
           }
       }
-    roof(ms, b, top, id);
+    roof(ms, b, top, id, eaveEdge);
   });
 
   const litMat = new THREE.MeshLambertMaterial({ color: '#3a434a', emissive: '#ffb75e', emissiveIntensity: 0 });
