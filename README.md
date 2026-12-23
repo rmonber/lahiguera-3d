@@ -60,7 +60,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 ## Rendimiento
 
 Añade `?fps` a la dirección para ver el contador. Medido en diciembre de 2026: 257 KB de descarga total y
-60-105 fps en un Pixel 9a. Escritorio sin medir.
+60-105 fps en un Pixel 9a y 60 fps fijos en ordenador.
 
 ## Estado y siguientes pasos
 

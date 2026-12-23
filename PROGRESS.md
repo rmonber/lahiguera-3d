@@ -25,7 +25,7 @@
 ## Fase 3 (rendimiento) — hecha en móvil
 - Medido (build de producción, 22-12): descarga total 257 KB (objetivo < 2 MB); 8 llamadas y 344 mil triángulos en móvil, 11 y 455 mil en escritorio.
 - Contador opcional con `?fps`; medición con `tools/medir.mjs`. Producción en :8131 (`compose.prod.yaml`).
-- Pixel 9a (22-12, probado por el mantenedor): 60-105 fps a pie, 91 en vista aérea, peor fotograma 25 ms. No hace falta optimizar. Escritorio sin medir.
+- Pixel 9a (22-12, probado por el mantenedor): 60-105 fps a pie, 91 en vista aérea, peor fotograma 25 ms. No hace falta optimizar. Escritorio (23-12, probado por el mantenedor): 60 fps fijos a pie y en vista aérea, peor fotograma 17 ms.
 
 ## Fase 5 (notas de corrección) — hecha, adelantada
 - En desarrollo (:8130): tecla N o botón «Nota». Marca en amarillo el edificio que se mira y guarda posición,
