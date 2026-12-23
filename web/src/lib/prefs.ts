@@ -8,6 +8,13 @@ export const prefs = {
   sens: 1,
   fov: 70,
   quality: 'media' as 'baja' | 'media' | 'alta',
+  name: '',
+  style: 'corto',
+  skin: '#c99476',
+  hair: '#3b2a1e',
+  shirt: '#3f6f8f',
+  pants: '#2f3d57',
+  shoes: '#2b2320',
 };
 
 const KEY = 'lahiguera-ajustes';

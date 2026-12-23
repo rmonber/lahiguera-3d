@@ -65,3 +65,8 @@
 - Cruceta en primera persona; tercera persona (T o botón) con cámara que se acerca ante las fachadas.
 - Menú con Esc o botón: ajustes (guardados en el navegador), controles e información.
 - Probado con `tools/menu-test.mjs`. Sin probar: el Esc con el ratón capturado (el navegador sin pantalla no lo captura).
+
+## Personaje y vestuario (23-12, en desarrollo, sin publicar)
+- Figura rehecha: torso con forma, hombros unidos a los brazos, cara, manos y zapatillas.
+- Menú → Mi personaje: nombre, peinado y colores de piel, pelo y ropa; se guarda solo en el navegador (no hay
+  multijugador: el nombre no lo ve nadie más). Probado con `tools/personaje-test.mjs`.

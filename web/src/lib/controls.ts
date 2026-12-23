@@ -26,6 +26,21 @@ export class Walker {
   private move = { x: 0, y: 0, v: 0 }; // dirección y velocidad suavizadas
   private reach = 0; // distancia de la cámara en tercera persona
   get distance() { return this.reach; }
+  editing = false; // en el vestuario, la cámara mira al personaje de frente
+  private front(): void {
+    // Delante del personaje; si ahí hay una fachada, desde el lado más despejado.
+    const want = innerWidth < innerHeight ? 3.6 : 2.5;
+    let best = 0, angle = this.yaw;
+    for (const turn of [0, 0.6, -0.6, 1.3, -1.3, Math.PI]) {
+      const a = this.yaw + turn;
+      let free = 0;
+      while (free < want && !this.town.blocked(this.e - Math.sin(a) * (free + 0.15), this.n + Math.cos(a) * (free + 0.15), 0.15)) free += 0.15;
+      if (free > best + 0.3) { best = free; angle = a; }
+      if (best >= want) break;
+    }
+    this.cam.position.set(this.e - Math.sin(angle) * best, this.y + 1.15, -(this.n + Math.cos(angle) * best));
+    this.cam.rotation.set(0, angle + Math.PI, 0);
+  }
   private joy = document.getElementById('joy')!;
 
   constructor(private cam: PerspectiveCamera, private town: Town, el: HTMLElement) {
@@ -112,6 +127,10 @@ export class Walker {
   }
 
   update(dt: number) {
+    if (this.editing) {
+      this.gait = this.air = this.rise = 0;
+      return this.front();
+    }
     const k = (...c: string[]) => (c.some((x) => this.keys.has(x)) ? 1 : 0);
     let sx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.stick.x;
     let sy = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - this.stick.y;

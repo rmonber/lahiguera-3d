@@ -5,6 +5,7 @@ import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
 import { setupMenu } from './menu';
 import { prefs, save } from './prefs';
+import { setupWardrobe } from './wardrobe';
 import { sun } from './sun';
 import { Town } from './town';
 import { setupUI } from './ui';
@@ -90,7 +91,20 @@ export async function start() {
     stats = $('stats').hidden ? null : $('stats');
   }
   apply();
-  setupMenu(walker, canvas, apply);
+  const wardrobe = setupWardrobe(walker, body.dress);
+  setupMenu(walker, canvas, apply, wardrobe);
+  // En el vestuario se desplaza el encuadre para que el panel no tape al personaje.
+  let shifted = false;
+  function frame() {
+    if (walker.editing) {
+      const tall = innerWidth < innerHeight;
+      cam.setViewOffset(innerWidth, innerHeight, tall ? 0 : 180, tall ? innerHeight * 0.27 : 0, innerWidth, innerHeight);
+      shifted = true;
+    } else if (shifted) {
+      cam.clearViewOffset();
+      shifted = false;
+    }
+  }
   $('view3').onclick = (ev) => { (ev.currentTarget as HTMLElement).blur(); prefs.third = !prefs.third; save(); };
 
   $('aerial').onclick = () => (walker.aerial = !walker.aerial);
@@ -118,6 +132,7 @@ export async function start() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     walker.update(dt);
+    frame();
     body.update(walker, dt);
     const far = walker.aerial ? 1600 : 900;
     if (fog.far !== far) {
@@ -132,11 +147,11 @@ export async function start() {
       $('street').textContent = town.street(walker.e, walker.n);
     }
     ui.update();
-    $('cross').hidden = !prefs.cross || prefs.third || walker.aerial;
+    $('cross').hidden = !prefs.cross || prefs.third || walker.aerial || walker.editing;
     const label = prefs.third ? '1ª persona' : '3ª persona';
     if ($('view3').textContent !== label) $('view3').textContent = label;
     // Las sombras solo cambian si el paseante se mueve, gira o su cuerpo aún está en movimiento.
-    const pose = `${prefs.third} ${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
+    const pose = `${prefs.third} ${walker.editing} ${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
     if (pose !== shadowPose || walker.gait > 0.01) {
       shadowPose = pose;
       renderer.shadowMap.needsUpdate = true;

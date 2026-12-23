@@ -29,6 +29,7 @@ const title = 'Lahiguera en 3D';
     <dialog id="menu" aria-label="Menú">
       <form method="dialog"><button autofocus>Seguir paseando</button></form>
       <div class="panel">
+        <button id="dressbtn" type="button">Mi personaje</button>
         <details open>
           <summary>Ajustes</summary>
           <label>Tercera persona <input type="checkbox" data-pref="third" /></label>
@@ -56,6 +57,21 @@ const title = 'Lahiguera en 3D';
           <p><a href="https://github.com/rmonber/lahiguera-3d" target="_blank" rel="noopener">Código en GitHub</a> (licencia PolyForm Noncommercial).</p>
         </details>
       </div>
+    </dialog>
+    <dialog id="wardrobe" aria-label="Mi personaje">
+      <div class="panel">
+        <label>Nombre <input id="pname" type="text" maxlength="18" placeholder="Tu nombre" autocomplete="off" /></label>
+        <label>Peinado
+          <select id="pstyle"><option value="corto">Corto</option><option value="largo">Largo</option><option value="coleta">Coleta</option><option value="calvo">Sin pelo</option><option value="gorra">Gorra</option></select>
+        </label>
+        <p>Piel</p><div class="swatches" data-colors="skin" aria-label="Piel"></div>
+        <p>Pelo</p><div class="swatches" data-colors="hair" aria-label="Pelo"></div>
+        <p>Camiseta</p><div class="swatches" data-colors="shirt" aria-label="Camiseta"></div>
+        <p>Pantalón</p><div class="swatches" data-colors="pants" aria-label="Pantalón"></div>
+        <p>Zapatillas</p><div class="swatches" data-colors="shoes" aria-label="Zapatillas"></div>
+        <p>Se guarda solo en este navegador.</p>
+      </div>
+      <form method="dialog"><button>Listo</button></form>
     </dialog>
     <p id="toast" role="status" hidden></p>
     <dialog id="mapdlg" aria-label="Mapa del pueblo">
@@ -136,5 +152,15 @@ const title = 'Lahiguera en 3D';
   label input[type="checkbox"] { width: 22px; height: 22px; }
   label input[type="range"] { width: 45%; }
   select { min-height: 32px; font: inherit; }
+  #dressbtn { width: 100%; background: #3e4c59; }
+  #wardrobe[open] { width: 340px; margin: auto 16px auto auto; grid-template-rows: minmax(0, 1fr) auto; }
+  #wardrobe::backdrop { background: transparent; }
+  #wardrobe p { font-size: 14px; }
+  #wardrobe .panel { display: grid; gap: 6px; }
+  #pname { width: 60%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; font: inherit; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches button { width: 36px; min-height: 36px; padding: 0; border: 2px solid #fff4; border-radius: 50%; }
+  .swatches button[aria-pressed="true"] { border: 3px solid #ffd28a; }
+  @media (max-aspect-ratio: 1/1) { #wardrobe[open] { width: 100vw; max-width: none; height: 54dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; } }
   [hidden] { display: none; }
 </style>

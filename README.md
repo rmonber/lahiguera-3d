@@ -43,6 +43,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil |
 | `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
+| `web/src/lib/wardrobe.ts` | Nombre y aspecto del personaje (Menú → Mi personaje) |
 | `web/src/lib/menu.ts`, `prefs.ts` | Menú de ajustes e información; preferencias guardadas en el navegador |
 | `web/src/lib/ambient.ts` | Olivos, aceras y farolas |
 | `web/src/lib/ui.ts` | Minimapa, buscador de calles y enlace para compartir |

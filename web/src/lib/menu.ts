@@ -4,7 +4,7 @@ import { prefs, save } from './prefs';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-export function setupMenu(walker: Walker, canvas: HTMLElement, apply: () => void) {
+export function setupMenu(walker: Walker, canvas: HTMLElement, apply: () => void, wardrobe: () => void) {
   const dlg = $<HTMLDialogElement>('menu');
   const inputs = [...dlg.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-pref]')];
 
@@ -29,6 +29,7 @@ export function setupMenu(walker: Walker, canvas: HTMLElement, apply: () => void
       apply();
     };
 
+  $('dressbtn').onclick = () => { dlg.close(); wardrobe(); };
   $('menubtn').onclick = (ev) => { (ev.currentTarget as HTMLElement).blur(); open(); };
   dlg.addEventListener('keydown', (ev) => ev.stopPropagation());
   addEventListener('keydown', (ev) => {
