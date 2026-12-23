@@ -60,3 +60,8 @@
 - Salto (Espacio o botón, unos 60 cm). Mapa con zoom, arrastre y nombres de calle.
 - Faltan los fps en equipos reales. Ojo: un terreno sin vértices pasa la comprobación de tipos y de consola;
   mirar siempre las capturas.
+
+## Cruceta, tercera persona y menú (23-12, en desarrollo, sin publicar)
+- Cruceta en primera persona; tercera persona (T o botón) con cámara que se acerca ante las fachadas.
+- Menú con Esc o botón: ajustes (guardados en el navegador), controles e información.
+- Probado con `tools/menu-test.mjs`. Sin probar: el Esc con el ratón capturado (el navegador sin pantalla no lo captura).

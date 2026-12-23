@@ -60,6 +60,7 @@ function outline(t: Town, b: Building) {
 
 export function setupNotes({ town, walker, renderer, scene, cam }: Ctx) {
   const dlg = document.createElement('dialog');
+  dlg.id = 'nota';
   dlg.innerHTML = `<form method="dialog">
     <p id="nota-donde"></p>
     <textarea rows="4" placeholder="¿Qué hay que corregir?" aria-label="Texto de la nota" required></textarea>
@@ -67,10 +68,10 @@ export function setupNotes({ town, walker, renderer, scene, cam }: Ctx) {
     <div><button value="no" formnovalidate>Cancelar</button> <button value="si">Guardar</button></div>
   </form>`;
   const css = document.createElement('style');
-  css.textContent = `dialog { margin: auto; width: min(92vw, 420px); border: 0; border-radius: 10px; padding: 16px;
-    background: #1f2933; color: #fff; } dialog::backdrop { background: #0004; }
-    dialog textarea { width: 100%; margin: 10px 0; padding: 8px; font: inherit; }
-    dialog div { display: flex; justify-content: flex-end; gap: 8px; } dialog button { background: #3e4c59; }`;
+  css.textContent = `#nota { margin: auto; width: min(92vw, 420px); border: 0; border-radius: 10px; padding: 16px;
+    background: #1f2933; color: #fff; } #nota::backdrop { background: #0004; }
+    #nota textarea { width: 100%; margin: 10px 0; padding: 8px; font: inherit; }
+    #nota div { display: flex; justify-content: flex-end; gap: 8px; } #nota button { background: #3e4c59; }`;
   const open = document.createElement('button');
   open.type = 'button';
   open.textContent = 'Nota (N)';

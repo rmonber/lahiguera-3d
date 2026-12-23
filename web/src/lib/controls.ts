@@ -1,7 +1,9 @@
 /** Primera persona: WASD + ratón en escritorio; joystick izquierdo + arrastre derecho en táctil. */
 import type { PerspectiveCamera } from 'three';
+import { prefs, save } from './prefs';
 import type { Town } from './town';
 
+const BACK = 3.2; // m
 const EYE = 1.68, WALK = 3, RUN = 7;
 const JUMP = 3.4, GRAVITY = 9.8; // salto de unos 60 cm
 
@@ -22,7 +24,8 @@ export class Walker {
     if (!this.aerial && this.air === 0) this.rise = JUMP;
   }
   private move = { x: 0, y: 0, v: 0 }; // dirección y velocidad suavizadas
-  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private reach = 0; // distancia de la cámara en tercera persona
+  get distance() { return this.reach; }
   private joy = document.getElementById('joy')!;
 
   constructor(private cam: PerspectiveCamera, private town: Town, el: HTMLElement) {
@@ -38,6 +41,7 @@ export class Walker {
       }
       this.keys.add(ev.code);
       if (ev.code === 'KeyV' && !ev.repeat) this.aerial = !this.aerial;
+      if (ev.code === 'KeyT' && !ev.repeat) { prefs.third = !prefs.third; save(); }
     });
     addEventListener('keyup', (ev) => this.keys.delete(ev.code));
     addEventListener('blur', () => this.keys.clear());
@@ -54,7 +58,7 @@ export class Walker {
       if (document.pointerLockElement === el) {
         // Algunos navegadores dan saltos enormes sueltos con el ratón capturado: se ignoran.
         if (Math.abs(ev.movementX) < 300 && Math.abs(ev.movementY) < 300)
-          this.turn(ev.movementX * 0.0022, ev.movementY * 0.0022);
+          this.turn(ev.movementX * 0.0022 * prefs.sens, ev.movementY * 0.0022 * prefs.sens);
       }
       else if (ev.pointerId === this.stick.id) {
         const dx = (ev.clientX - this.stick.x0) / 60, dy = (ev.clientY - this.stick.y0) / 60;
@@ -62,7 +66,7 @@ export class Walker {
         this.stick.x = dx / l; this.stick.y = dy / l;
         this.drawStick();
       } else if (ev.pointerId === this.look.id) {
-        this.turn((ev.clientX - this.look.x) * 0.005, (ev.clientY - this.look.y) * 0.005);
+        this.turn((ev.clientX - this.look.x) * 0.005 * prefs.sens, (ev.clientY - this.look.y) * 0.005 * prefs.sens);
         this.look.x = ev.clientX; this.look.y = ev.clientY;
       }
     });
@@ -153,9 +157,25 @@ export class Walker {
       if (this.air <= 0) this.air = this.rise = 0; // al suelo
     }
     this.stride += done * (this.gait > 1.5 ? 2.8 : 4);
-    const bob = this.calm || this.air ? 0 : Math.cos(this.stride * 2) * 0.022 * Math.min(1, this.gait);
+    const bob = !prefs.bob || prefs.third || this.air ? 0 : Math.cos(this.stride * 2) * 0.022 * Math.min(1, this.gait);
+    if (prefs.third) return this.follow(dt);
+    this.reach = 0;
     this.cam.position.set(this.e, this.y + this.air + EYE + bob, -this.n);
     this.cam.rotation.set(this.pitch, this.yaw, 0);
+  }
+
+  /** Tercera persona: la cámara va detrás y se acerca para no meterse en las casas. */
+  private follow(dt: number) {
+    const flat = Math.cos(this.pitch);
+    const fe = -Math.sin(this.yaw) * flat, fn = Math.cos(this.yaw) * flat, fy = Math.sin(this.pitch);
+    let free = 0;
+    while (free < BACK && !this.town.blocked(this.e - fe * (free + 0.15), this.n - fn * (free + 0.15), 0.2)) free += 0.15;
+    // Si hay pared se acerca de golpe; al apartarse de ella se aleja poco a poco.
+    this.reach = free < this.reach ? free : this.reach + (free - this.reach) * Math.min(1, dt * 5);
+    const e = this.e - fe * this.reach, n = this.n - fn * this.reach;
+    const y = this.y + this.air + 1.75 - fy * this.reach;
+    this.cam.position.set(e, Math.max(y, this.town.height(e, n) + 0.3), -n);
+    this.cam.rotation.set(this.pitch - 0.08, this.yaw, 0);
   }
 
   private free(): [number, number] {

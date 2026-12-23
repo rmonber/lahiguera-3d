@@ -3,6 +3,8 @@ import { buildAmbient } from './ambient';
 import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
+import { setupMenu } from './menu';
+import { prefs, save } from './prefs';
 import { sun } from './sun';
 import { Town } from './town';
 import { setupUI } from './ui';
@@ -17,8 +19,7 @@ export async function start() {
   const town = await Town.load('/data/town.bin');
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
-  renderer.shadowMap.enabled = !touch;
+  renderer.shadowMap.enabled = true; // se activan o no en la luz (ajustes)
   renderer.shadowMap.autoUpdate = false; // se recalculan solo cuando algo cambia
   const scene = new THREE.Scene();
   const fog = (scene.fog = new THREE.Fog('#fff', 150, 900));
@@ -32,7 +33,6 @@ export async function start() {
 
   const hemi = new THREE.HemisphereLight();
   const key = new THREE.DirectionalLight();
-  key.castShadow = !touch;
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 500 });
   key.shadow.normalBias = 0.15;
@@ -75,7 +75,23 @@ export async function start() {
     cam.updateProjectionMatrix();
   }
   addEventListener('resize', resize);
-  resize();
+
+  /** Aplica los ajustes del menú. */
+  const forced = new URLSearchParams(location.search).has('fps');
+  let stats: HTMLElement | null = null;
+  function apply() {
+    const top = { baja: 1, media: touch ? 1.5 : 2, alta: 3 }[prefs.quality] ?? 2;
+    renderer.setPixelRatio(prefs.quality === 'baja' ? Math.min(devicePixelRatio, top) * 0.75 : Math.min(devicePixelRatio, top));
+    key.castShadow = prefs.shadows;
+    renderer.shadowMap.needsUpdate = true;
+    cam.fov = prefs.fov;
+    resize();
+    $('stats').hidden = !(prefs.fps || forced);
+    stats = $('stats').hidden ? null : $('stats');
+  }
+  apply();
+  setupMenu(walker, canvas, apply);
+  $('view3').onclick = (ev) => { (ev.currentTarget as HTMLElement).blur(); prefs.third = !prefs.third; save(); };
 
   $('aerial').onclick = () => (walker.aerial = !walker.aerial);
   $('time').onclick = () => {
@@ -85,14 +101,12 @@ export async function start() {
   };
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
-    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, V vista aérea, M mapa, B buscar calle.';
+    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, T 3ª persona, V aérea, M mapa, B calles, Esc menú.';
   $('demo').hidden = !town.demo;
   $('jump').hidden = !touch;
   $('loading').remove();
 
-  // Contador para pruebas de rendimiento: solo con ?fps en la dirección.
-  const stats = new URLSearchParams(location.search).has('fps') ? $('stats') : null;
-  if (stats) stats.hidden = false;
+  // Contador de fps: con ?fps en la dirección o desde el menú.
   let frames = 0, worst = 0, since = performance.now();
 
   let last = performance.now(), hud = 0, shadowPose = '';
@@ -118,8 +132,11 @@ export async function start() {
       $('street').textContent = town.street(walker.e, walker.n);
     }
     ui.update();
+    $('cross').hidden = !prefs.cross || prefs.third || walker.aerial;
+    const label = prefs.third ? '1ª persona' : '3ª persona';
+    if ($('view3').textContent !== label) $('view3').textContent = label;
     // Las sombras solo cambian si el paseante se mueve, gira o su cuerpo aún está en movimiento.
-    const pose = `${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
+    const pose = `${prefs.third} ${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
     if (pose !== shadowPose || walker.gait > 0.01) {
       shadowPose = pose;
       renderer.shadowMap.needsUpdate = true;

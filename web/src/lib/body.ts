@@ -2,6 +2,7 @@
  *  Ejes propios: x = derecha, y = altura desde los pies, -z = delante. No tiene cabeza (ahí va la cámara). */
 import * as THREE from 'three';
 import type { Walker } from './controls';
+import { prefs } from './prefs';
 
 const mat = (color: string) => new THREE.MeshLambertMaterial({ color });
 
@@ -31,10 +32,13 @@ export function buildBody() {
   const chest = part(new THREE.CapsuleGeometry(0.13, 0.24, 4, 14), shirt, group, 0, 1.16, 0.25);
   chest.scale.set(1.25, 1, 0.65);
   part(new THREE.CylinderGeometry(0.15, 0.145, 0.14, 14), jeans, group, 0, 0.9, 0.15).scale.set(1.1, 1, 0.55);
-  // La cabeza no se dibuja, pero sí da sombra.
+  // En primera persona la cabeza no se dibuja (ahí va la cámara), pero sí da sombra.
   const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-  part(new THREE.SphereGeometry(0.11, 10, 8), ghost, group, 0, 1.66, 0.1);
-
+  const hair = mat('#3b2a1e');
+  const head = part(new THREE.SphereGeometry(0.115, 16, 12), ghost, group, 0, 1.66, 0.19);
+  const neck = part(new THREE.CylinderGeometry(0.045, 0.055, 0.14, 10), skin, group, 0, 1.52, 0.21);
+  const cap = part(new THREE.SphereGeometry(0.125, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), hair, group, 0, 1.675, 0.2);
+  cap.rotation.x = 0.55; // cae más por la nuca
   const limbs = [-1, 1].map((side) => {
     const hip = bone(group, jeans, 0.43, 0.075, 0.062, side * 0.095, 0.9, 0.14, false);
     const knee = bone(hip, jeans, 0.43, 0.062, 0.048, 0, -0.45, 0);
@@ -50,7 +54,13 @@ export function buildBody() {
 
   let t = 0;
   function update(w: Walker, dt: number) {
-    group.visible = !w.aerial;
+    const third = prefs.third;
+    // Muy pegada a una pared, la cámara quedaría dentro del personaje.
+    group.visible = !w.aerial && !(third && w.distance < 0.7);
+    head.material = third ? skin : ghost;
+    neck.visible = cap.visible = third;
+    chest.scale.y = third ? 1.25 : 1;
+    chest.position.y = third ? 1.2 : 1.16;
     group.position.set(w.e, w.feet, -w.n);
     group.rotation.y = w.yaw;
     t += dt;

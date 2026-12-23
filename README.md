@@ -42,7 +42,8 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil |
-| `web/src/lib/body.ts` | Cuerpo en primera persona (torso, brazos y piernas) |
+| `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
+| `web/src/lib/menu.ts`, `prefs.ts` | Menú de ajustes e información; preferencias guardadas en el navegador |
 | `web/src/lib/ambient.ts` | Olivos, aceras y farolas |
 | `web/src/lib/ui.ts` | Minimapa, buscador de calles y enlace para compartir |
 | `web/src/lib/main.ts` | Arranque, luz según la hora y bucle de dibujo |
@@ -60,7 +61,8 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 ## Controles
 
 - **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea, M para el mapa,
-  B para buscar una calle, Espacio para saltar.
+  B para buscar una calle, Espacio para saltar,
+  T para la tercera persona y Esc para el menú.
 - **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botón «Saltar».
 - **Mapa:** toca un punto para ir allí; rueda, pellizco o +/− para acercar y arrastra para moverte. **Compartir:** copia un enlace que abre la web donde estás.
 
