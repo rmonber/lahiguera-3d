@@ -34,9 +34,9 @@
 
 ## Pendiente
 - Fase 4: iglesia, ayuntamiento y plaza (esperando las fotos).
-- Fase 6: aplicar el despliegue (preparado, pendiente del OK del mantenedor).
 
-## Fase 6 (despliegue) — preparada, sin publicar
+## Fase 6 (despliegue) — hecha
+- Publicada el 23-12 en https://lahiguera-3d.rafamb.es (HTTPS con HSTS tras un proxy inverso).
 - `compose.prod.yaml`: imagen nginx de solo lectura, límite de memoria y comprobación de salud.
 - Cabeceras CSP, nosniff, Referrer-Policy y Permissions-Policy; CSS fuera del HTML.
-- Imagen construida y probada en la LAN (23-12): 0 errores en consola, 259 KB de descarga, POST rechazado (405).
+- Imagen probada en la LAN y en el dominio público: 0 errores en consola, 259 KB de descarga, POST rechazado (405).

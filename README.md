@@ -2,6 +2,8 @@
 
 Paseo web en primera persona por el casco urbano, generado con datos abiertos.
 
+**Pruébalo:** https://lahiguera-3d.rafamb.es
+
 ## Arranque
 
 ```bash
@@ -63,7 +65,7 @@ Añade `?fps` a la dirección para ver el contador. Medido en diciembre de 2026:
 ## Estado y siguientes pasos
 
 El detalle está en [PROGRESS.md](PROGRESS.md). Queda modelar la iglesia, el ayuntamiento y la plaza a partir de
-fotos, y publicar la web. Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+fotos. Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Notas de corrección (solo en desarrollo)
 Con `docker compose up`, pulsa **N** (o el botón «Nota») mirando lo que esté mal y escríbelo. Se guardan posición,
