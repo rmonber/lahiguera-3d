@@ -268,12 +268,30 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
     }
   }
 
-  // Quien abre un enlace compartido aparece en ese sitio.
+  // El último sitio se guarda en este navegador para seguir desde allí la próxima vez.
+  const PLACE = 'lahiguera-sitio';
+  let kept = '';
+  const keep = () => {
+    const now = [walker.e.toFixed(1), walker.n.toFixed(1), walker.yaw.toFixed(2), walker.pitch.toFixed(2)].join();
+    if (now === kept) return;
+    kept = now;
+    try { localStorage.setItem(PLACE, now); } catch { /* navegación privada */ }
+  };
+  try {
+    const last = localStorage.getItem(PLACE)?.split(',').map(Number);
+    if (last && last.length === 4 && last.every(Number.isFinite)) walker.goTo(last[0], last[1], last[2], last[3]);
+  } catch { /* sin almacenamiento: se empieza en la plaza */ }
+  setInterval(keep, 2000);
+  addEventListener('pagehide', keep);
+  document.addEventListener('visibilitychange', keep);
+
+  // Quien abre un enlace compartido aparece en ese sitio (y manda sobre el último guardado).
   const shared = new URLSearchParams(location.search).get('p')?.split(',').map(Number);
   if (shared && shared.length >= 4 && shared.every(Number.isFinite)) {
     const [se, sn, yaw, pitch, aerial] = shared;
     walker.goTo(se, sn, yaw, Math.max(-1.45, Math.min(1.45, pitch)));
     walker.aerial = aerial === 1;
+    history.replaceState(null, '', location.pathname); // al recargar se sigue desde donde se esté
   }
 
   for (const [id, action] of [['mapbtn', openMap], ['streets', openStreets], ['share', share]] as const)

@@ -119,3 +119,7 @@
   a toda la altura. Minimapa más grande en tablet.
 - `tools/responsive-test.mjs` (2 de PC, 4 de móvil y 2 de tablet): sin solapes ni botones fuera de la pantalla.
 - Sin probar en una tablet real ni en el móvil en horizontal.
+
+## Guardado en el dispositivo (23-12, en desarrollo)
+- Además de ajustes y personaje, se guardan la hora elegida y el último sitio y mirada (se aparece a pie).
+- Probado con `tools/guardado-test.mjs`.

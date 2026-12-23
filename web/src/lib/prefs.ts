@@ -12,6 +12,7 @@ export const prefs = {
   volume: 0.7,
   weather: 'real',
   season: 'real',
+  hour: 0, // botón de hora: real, mediodía, atardecer o noche
   name: '',
   welcomed: false, // ya ha pasado por la bienvenida
   style: 'corto',

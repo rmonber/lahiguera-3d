@@ -68,7 +68,8 @@ export async function start() {
   scene.add(vehicles.group);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch);
-  let mode = 0, night = 0, fade = 0;
+  let mode = MODES[prefs.hour] ? prefs.hour : 0, night = 0, fade = 0;
+  $('time').textContent = MODES[mode];
   const sound = setupSound(walker, town);
   const garage = setupGarage(walker, ui.toast);
   const heavens = buildSky(touch);
@@ -183,7 +184,8 @@ export async function start() {
 
   $('aerial').onclick = () => (walker.aerial = !walker.aerial);
   $('time').onclick = () => {
-    mode = (mode + 1) % MODES.length;
+    mode = prefs.hour = (mode + 1) % MODES.length;
+    save();
     $('time').textContent = MODES[mode];
     light();
   };

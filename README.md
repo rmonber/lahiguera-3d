@@ -84,6 +84,11 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 - **Al volante:** adelante acelera, atrás frena (solo el todoterreno da marcha atrás), a los lados tuerce y Mayús corre más.
 - **Mapa:** toca un punto para ir allí; rueda, pellizco o +/− para acercar y arrastra para moverte. **Compartir:** copia un enlace que abre la web donde estás.
 
+## Lo que se guarda
+
+Ajustes, hora elegida, nombre y aspecto del personaje, y el último sitio donde estabas. Todo queda solo en ese
+navegador o dispositivo (`localStorage`); no hay cuentas ni servidor.
+
 ## Pantallas
 
 Funciona en PC, móvil y tablet, en vertical y en horizontal. En móvil apaisado (menos de 500 px de alto) los
