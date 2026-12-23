@@ -46,6 +46,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil; andar y conducir |
 | `web/src/lib/vehicles.ts` | Bicicleta, ciclomotor (tipo Derbi Variant) y todoterreno (tipo Santana) |
 | `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
+| `web/src/lib/widgets.ts` | Desplegables propios y barras (sin controles del navegador) |
 | `web/src/lib/wardrobe.ts` | Nombre y aspecto del personaje (Menú → Mi personaje) |
 
 El cielo (`sky.ts`, `sun.ts`) pone el Sol, la Luna con su fase y las estrellas donde se ven desde el pueblo

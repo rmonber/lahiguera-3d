@@ -21,7 +21,8 @@ for (const [name, profile] of Object.entries({ pc: { viewport: { width: 1100, he
   await click('#dressbtn');
   await shot('vestuario');
   await page.fill('#pname', 'Vecino de prueba', { timeout: 180_000 });
-  await page.selectOption('#pstyle', 'gorra', { timeout: 180_000 });
+  await page.click('#pstyle ~ .drop', { timeout: 180_000 });
+  await page.click('#pstyle ~ .options [value="gorra"]', { timeout: 180_000 });
   await click('[data-colors="shirt"] button:nth-child(2)');
   await shot('vestuario-cambiado');
   await click('#wardrobe form button');

@@ -1,6 +1,7 @@
 /** Vestuario: nombre y aspecto del personaje, viéndolo de frente mientras se cambia. */
 import type { Walker } from './controls';
 import { prefs, save } from './prefs';
+import { setupWidgets } from './widgets';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -16,6 +17,7 @@ export function setupWardrobe(walker: Walker, dress: () => void) {
   const dlg = $<HTMLDialogElement>('wardrobe');
   const name = $<HTMLInputElement>('pname'), style = $<HTMLSelectElement>('pstyle');
   const rows = [...dlg.querySelectorAll<HTMLElement>('[data-colors]')];
+  const refresh = setupWidgets(dlg);
 
   const mark = () => {
     for (const row of rows)
@@ -47,6 +49,7 @@ export function setupWardrobe(walker: Walker, dress: () => void) {
     walker.editing = true;
     name.value = prefs.name;
     style.value = prefs.style;
+    refresh();
     mark();
     dlg.showModal();
     document.exitPointerLock?.();

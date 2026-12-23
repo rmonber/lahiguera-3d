@@ -1,12 +1,14 @@
 /** Menú (Esc o botón): ajustes, controles e información. */
 import type { Walker } from './controls';
 import { prefs, save } from './prefs';
+import { setupWidgets } from './widgets';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function setupMenu(walker: Walker, canvas: HTMLElement, apply: () => void, wardrobe: () => void) {
   const dlg = $<HTMLDialogElement>('menu');
   const inputs = [...dlg.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-pref]')];
+  const refresh = setupWidgets(dlg);
 
   function open() {
     if (document.querySelector('dialog[open]') || document.body.classList.contains('photo')) return;
@@ -16,6 +18,7 @@ export function setupMenu(walker: Walker, canvas: HTMLElement, apply: () => void
       if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = v as boolean;
       else el.value = String(v);
     }
+    refresh();
     dlg.showModal();
     document.exitPointerLock?.();
   }

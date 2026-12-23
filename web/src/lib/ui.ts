@@ -258,7 +258,13 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
       if (touch && navigator.share) await navigator.share({ title: 'Lahiguera en 3D', url });
       else { await navigator.clipboard.writeText(url); toast('Enlace copiado: pégalo donde quieras'); }
     } catch (err) {
-      if ((err as Error).name !== 'AbortError') prompt('Copia este enlace:', url);
+      if ((err as Error).name === 'AbortError') return;
+      const link = $('link') as HTMLInputElement;
+      link.value = url;
+      walker.release();
+      document.exitPointerLock?.();
+      ($('linkdlg') as HTMLDialogElement).showModal();
+      link.select();
     }
   }
 
@@ -272,7 +278,7 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
 
   for (const [id, action] of [['mapbtn', openMap], ['streets', openStreets], ['share', share]] as const)
     $(id).onclick = (ev) => { (ev.currentTarget as HTMLElement).blur(); action(); };
-  for (const dlg of [mapDlg, streetDlg]) dlg.addEventListener('keydown', (ev) => ev.stopPropagation());
+  for (const dlg of [mapDlg, streetDlg, $<HTMLDialogElement>('linkdlg')]) dlg.addEventListener('keydown', (ev) => ev.stopPropagation());
   addEventListener('keydown', (ev) => {
     if (ev.repeat || ev.ctrlKey || ev.metaKey || document.querySelector('dialog[open]')) return;
     if (ev.code === 'KeyM') { ev.preventDefault(); openMap(); }

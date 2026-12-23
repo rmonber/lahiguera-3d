@@ -18,7 +18,7 @@ for (const [name, profile] of Object.entries({ pc: { viewport: { width: 1100, he
   await page.goto(url);
   await page.waitForSelector('#loading', { state: 'detached', timeout: 180_000 });
   await wait();
-  check(await shown() === (name === 'pc' ? 'aerial,time,view3,streets,share,mutebtn,menubtn' : 'aerial,view3,mutebtn,menubtn'), `${name}: botones a la vista: ${await shown()}`);
+  check(await shown() === (name === 'pc' ? 'aerial,time,view3,ridebtn,streets,share,mutebtn,menubtn' : 'aerial,view3,ridebtn,mutebtn,menubtn'), `${name}: botones a la vista: ${await shown()}`);
   check(!(await page.locator('#photobar').isVisible()), `${name}: sin barra de foto al entrar`);
   await page.screenshot({ path: `out/${name}-botones.png`, timeout: 180_000 });
   if (name === 'movil') {

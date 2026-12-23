@@ -44,7 +44,8 @@ await click('#time'); // vuelve a la hora real
 await click('#time'); // mediodía
 for (const [n, w] of [['6-nubes', 'nubes'], ['7-tormenta', 'tormenta'], ['8-nieve', 'nieve'], ['9-niebla', 'niebla']]) {
   await click('#menubtn');
-  await page.selectOption('#menu select[data-pref="weather"]', w, { timeout: 180_000 });
+  await page.click('#menu select[data-pref="weather"] ~ .drop', { timeout: 180_000 });
+  await page.click(`#menu select[data-pref="weather"] ~ .options [value="${w}"]`, { timeout: 180_000 });
   await click('#menu form button');
   await page.evaluate(() => { window.walker.yaw = window.walker.town.spawn()[2]; window.walker.pitch = 0.2; });
   await shot(n);

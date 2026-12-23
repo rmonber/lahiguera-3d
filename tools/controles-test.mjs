@@ -1,0 +1,41 @@
+// Controles propios de los menús (desplegable, interruptores, barras). Uso: node controles-test.mjs http://ip:8130
+import { chromium, devices } from 'playwright';
+const url = process.argv[2] ?? 'http://web:4321';
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let problems = 0;
+const check = (ok, text) => { console.log(ok ? 'ok ' : 'MAL', text); if (!ok) problems++; };
+for (const [name, profile] of Object.entries({ pc: { viewport: { width: 1100, height: 950 } }, movil: { ...devices['Pixel 7'], viewport: { width: 412, height: 915 } } })) {
+  const context = await browser.newContext(profile);
+  await context.addInitScript(() => localStorage.setItem('lahiguera-ajustes', '{"welcomed":true,"weather":"despejado"}'));
+  const page = await context.newPage();
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('ReadPixels')) { problems++; console.log(m.text().slice(0, 300)); } });
+  page.on('pageerror', (e) => { problems++; console.log(e.message); });
+  const t = { timeout: 180_000 };
+  const shot = (n) => page.screenshot({ path: `out/ctl-${name}-${n}.png`, ...t });
+  await page.goto(url);
+  await page.waitForSelector('#loading', { state: 'detached', ...t });
+  await page.click('#menubtn', t);
+  await page.waitForTimeout(2000);
+  await shot('menu');
+  const drop = '#menu select[data-pref="weather"] ~ .drop', options = '#menu select[data-pref="weather"] ~ .options';
+  await page.click(drop, t);
+  check(await page.isVisible(options), `${name}: se despliega`);
+  await shot('desplegado');
+  await page.keyboard.press('Escape');
+  check(await page.isHidden(options) && await page.locator('#menu[open]').count() === 1, `${name}: Esc cierra la lista, no el menú`);
+  await page.click(drop, t);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  check((await page.textContent(drop)) === 'Nubes' && await page.isHidden(options), `${name}: se elige con el teclado`);
+  await page.click('#menu input[data-pref="cross"]', t);
+  check(!(await page.isChecked('#menu input[data-pref="cross"]')), `${name}: el interruptor apaga`);
+  await page.click('#menu summary >> text=Información', t);
+  await shot('info');
+  await page.click('#dressbtn', t);
+  await page.click('#pstyle ~ .drop', t);
+  await page.waitForTimeout(1500);
+  await shot('personaje');
+  await context.close();
+}
+await browser.close();
+console.log(`fallos, errores y avisos: ${problems}`);

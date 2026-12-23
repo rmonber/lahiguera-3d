@@ -48,12 +48,12 @@ const title = 'Lahiguera en 3D';
         <p id="installhelp" hidden>En Safari: botón Compartir → «Añadir a pantalla de inicio».</p>
         <details open>
           <summary>Ajustes</summary>
-          <label>Tiempo
-            <select data-pref="weather"><option value="real">El de ahora</option><option value="despejado">Despejado</option><option value="nubes">Nubes</option><option value="lluvia">Lluvia</option><option value="tormenta">Tormenta</option><option value="nieve">Nieve</option><option value="niebla">Niebla</option></select>
-          </label>
-          <label>Estación
-            <select data-pref="season"><option value="real">La de hoy</option><option value="verano">Verano (golondrinas)</option><option value="invierno">Invierno (chimeneas)</option></select>
-          </label>
+          <div class="field">Tiempo
+            <select aria-label="Tiempo" data-pref="weather"><option value="real">El de ahora</option><option value="despejado">Despejado</option><option value="nubes">Nubes</option><option value="lluvia">Lluvia</option><option value="tormenta">Tormenta</option><option value="nieve">Nieve</option><option value="niebla">Niebla</option></select>
+          </div>
+          <div class="field">Estación
+            <select aria-label="Estación" data-pref="season"><option value="real">La de hoy</option><option value="verano">Verano (golondrinas)</option><option value="invierno">Invierno (chimeneas)</option></select>
+          </div>
           <label>Sonido <input type="checkbox" data-pref="sound" /></label>
           <label>Volumen <input type="range" min="0.1" max="1" step="0.05" data-pref="volume" /></label>
           <label>Tercera persona <input type="checkbox" data-pref="third" /></label>
@@ -61,9 +61,9 @@ const title = 'Lahiguera en 3D';
           <label>Balanceo al andar <input type="checkbox" data-pref="bob" /></label>
           <label>Sombras <input type="checkbox" data-pref="shadows" /></label>
           <label>Contador de FPS <input type="checkbox" data-pref="fps" /></label>
-          <label>Calidad de imagen
-            <select data-pref="quality"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select>
-          </label>
+          <div class="field">Calidad de imagen
+            <select aria-label="Calidad de imagen" data-pref="quality"><option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option></select>
+          </div>
           <label>Sensibilidad <input type="range" min="0.3" max="2.5" step="0.1" data-pref="sens" /></label>
           <label>Campo de visión <input type="range" min="55" max="100" step="1" data-pref="fov" /></label>
         </details>
@@ -94,9 +94,9 @@ const title = 'Lahiguera en 3D';
     <dialog id="wardrobe" aria-label="Mi personaje">
       <div class="panel">
         <label>Nombre <input id="pname" type="text" maxlength="18" placeholder="Tu nombre" autocomplete="off" /></label>
-        <label>Peinado
-          <select id="pstyle"><option value="corto">Corto</option><option value="largo">Largo</option><option value="coleta">Coleta</option><option value="calvo">Sin pelo</option><option value="gorra">Gorra</option></select>
-        </label>
+        <div class="field">Peinado
+            <select aria-label="Peinado" id="pstyle"><option value="corto">Corto</option><option value="largo">Largo</option><option value="coleta">Coleta</option><option value="calvo">Sin pelo</option><option value="gorra">Gorra</option></select>
+          </div>
         <p>Piel</p><div class="swatches" data-colors="skin" aria-label="Piel"></div>
         <p>Pelo</p><div class="swatches" data-colors="hair" aria-label="Pelo"></div>
         <p>Camiseta</p><div class="swatches" data-colors="shirt" aria-label="Camiseta"></div>
@@ -132,8 +132,13 @@ const title = 'Lahiguera en 3D';
       <form method="dialog"><button>Cerrar</button></form>
     </dialog>
     <dialog id="streetdlg" aria-label="Buscar calle">
-      <input id="q" type="search" placeholder="Buscar calle…" autocomplete="off" />
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" aria-label="Buscar calle" placeholder="Buscar calle…" autocomplete="off" />
       <ul id="list"></ul>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <dialog id="linkdlg" aria-label="Enlace para compartir">
+      <p>Copia este enlace:</p>
+      <input id="link" type="text" readonly aria-label="Enlace" />
       <form method="dialog"><button>Cerrar</button></form>
     </dialog>
     <footer>
@@ -161,7 +166,7 @@ const title = 'Lahiguera en 3D';
   #street { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 16px; font-size: 19px; font-weight: 600; text-shadow: 0 1px 4px #000a; pointer-events: none; }
   #stats { position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 30px); left: 16px; font: 13px/1.3 ui-monospace, monospace; text-shadow: 0 1px 4px #000; pointer-events: none; }
   nav { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; display: grid; gap: 8px; }
-  button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #1f2933d9; color: #fff; font: inherit; cursor: pointer; }
+  button { -webkit-tap-highlight-color: transparent; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: #1f2933d9; color: #fff; font: inherit; cursor: pointer; }
   button:focus-visible { outline: 2px solid #ffd28a; outline-offset: 2px; }
   footer { position: fixed; inset: auto 0 0; display: grid; gap: 2px; padding: 24px 16px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000a); pointer-events: none; }
   small { font-size: 12px; }
@@ -179,8 +184,7 @@ const title = 'Lahiguera en 3D';
   #mapdlg { width: min(100vw - 16px, 94dvh - 122px); max-width: none; }
   #bigmap { width: 100%; aspect-ratio: 1; border-radius: 8px; cursor: crosshair; touch-action: none; }
   #streetdlg[open] { width: min(92vw, 420px); height: min(80dvh, 620px); grid-template-rows: auto 1fr auto; }
-  #q { min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit; }
-  #list { overflow-y: auto; padding: 0; list-style: none; }
+  #list { overflow-y: auto; padding: 0; list-style: none; scrollbar-width: thin; scrollbar-color: #52606d transparent; }
   #list button { width: 100%; text-align: left; background: none; }
   #list button:hover { background: #ffffff1a; }
   #toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px; background: #1f2933; white-space: nowrap; }
@@ -193,14 +197,36 @@ const title = 'Lahiguera en 3D';
   #cross { position: fixed; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); pointer-events: none; opacity: 0.85; filter: drop-shadow(0 0 2px #000);
     background: linear-gradient(#fff 0 0) center / 100% 2px no-repeat, linear-gradient(#fff 0 0) center / 2px 100% no-repeat; }
   #menu[open] { width: min(94vw, 440px); grid-template-rows: auto minmax(0, 1fr); }
-  .panel { overflow-y: auto; }
-  summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+  .panel { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #52606d transparent; }
+  summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; margin-top: 8px; padding: 0 14px; border-radius: 8px; background: #2b3642; font-weight: 600; cursor: pointer; list-style: none; user-select: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; width: 8px; height: 8px; border: solid #ffd28a; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; }
+  details[open] summary::after { transform: rotate(225deg); }
+  summary:focus-visible, input:focus-visible { outline: 2px solid #ffd28a; outline-offset: 2px; }
+  details > :not(summary) { margin-inline: 4px; }
+  details > summary + * { margin-top: 8px; }
   details p { margin-bottom: 8px; font-size: 14px; }
   details a { color: #ffd28a; }
-  label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
-  label input[type="checkbox"] { width: 22px; height: 22px; }
-  label input[type="range"] { width: 45%; }
-  select { min-height: 32px; font: inherit; }
+  label, .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .field { flex-wrap: wrap; row-gap: 6px; }
+  input[type="checkbox"] { appearance: none; position: relative; flex: none; width: 46px; height: 26px; border-radius: 13px; background: #52606d; cursor: pointer; transition: background 0.15s; }
+  input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+  input[type="checkbox"]:checked { background: #ffd28a; }
+  input[type="checkbox"]:checked::after { transform: translateX(20px); background: #1f2933; }
+  input[type="range"] { appearance: none; width: 45%; height: 6px; border-radius: 3px; cursor: pointer; background: linear-gradient(90deg, #ffd28a var(--p, 50%), #52606d var(--p, 50%)); }
+  input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #ffd28a; background: #1f2933; }
+  input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 3px solid #ffd28a; background: #1f2933; }
+  .drop { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 45%; min-height: 40px; background: #3e4c59; }
+  .drop::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border: solid #ffd28a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .drop[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+  .options { display: grid; flex-basis: 100%; padding: 4px; border: 1px solid #52606d; border-radius: 10px; background: #161d26; }
+  .options button { min-height: 40px; text-align: left; background: none; }
+  .options button:hover, .options button:focus-visible { background: #ffffff1a; }
+  .options button[aria-selected="true"] { color: #ffd28a; font-weight: 700; }
+  input[type="text"], textarea { min-height: 44px; padding: 0 12px; border: 1px solid #52606d; border-radius: 8px; background: #161d26; color: #fff; font: inherit; caret-color: #ffd28a; }
+  input::placeholder { color: #9aa5b1; }
+  ::selection { background: #ffd28a; color: #1f2933; }
+  #linkdlg[open] { width: min(92vw, 420px); }
   #extras { display: grid; gap: 8px; }
   #extras:not(:empty) { margin-bottom: 8px; }
   #extras button { width: 100%; background: #3e4c59; }
@@ -222,8 +248,8 @@ const title = 'Lahiguera en 3D';
   #wardrobe[open] { width: 340px; margin: auto 16px auto auto; grid-template-rows: minmax(0, 1fr) auto; }
   #wardrobe::backdrop { background: transparent; }
   #wardrobe p { font-size: 14px; }
-  #wardrobe .panel { display: grid; gap: 6px; }
-  #pname { width: 60%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; font: inherit; }
+  #wardrobe .panel { display: grid; grid-auto-rows: max-content; align-content: start; gap: 6px; }
+  #pname { width: 60%; min-height: 40px; }
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
   .swatches button { width: 36px; min-height: 36px; padding: 0; border: 2px solid #fff4; border-radius: 50%; }
   .swatches button[aria-pressed="true"] { border: 3px solid #ffd28a; }

@@ -108,3 +108,8 @@
 - Probado con `tools/vehiculos-test.mjs`: avanzan, giran, frenan y no atraviesan paredes; 0 errores.
 - Bici y ciclomotor sin marcha atrás (parados se giran empujando); solo el todoterreno la tiene.
 - Sin probar: el tacto al conducir, el sonido del motor y los fps en móvil y ordenador con todo lo nuevo.
+
+## Menús con controles propios (23-12, en desarrollo)
+- Desplegables, interruptores, barras, apartados y enlace para compartir propios, sin los del navegador.
+- Probado con `tools/controles-test.mjs`, `menu-test`, `personaje-test` y `extras-test`.
+- El mantenedor ha instalado la PWA en el móvil: unos 100 fps de media.
