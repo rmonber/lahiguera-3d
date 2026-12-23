@@ -81,3 +81,10 @@
 - PWA: manifiesto, iconos y `sw.js`; probado sin conexión contra la imagen de producción (`tools/pwa-test.mjs`).
 - Modo foto (menú o P): la imagen lleva la calle y la atribución. Probado con `tools/extras-test.mjs`.
 - Sin probar en móviles reales: cómo suena, el aviso de instalación y compartir la foto.
+
+## Cielo real y meteorología (23-12, en desarrollo, sin publicar)
+- Sol, Luna con fase y 1627 estrellas en su sitio (frente a JPL Horizons: acimut y Luna por debajo de 0,7°).
+- Nubes, lluvia, tormenta, nieve y niebla según Open-Meteo, o a mano en Menú → Ajustes → Tiempo.
+- Botón de hora: real, mediodía, atardecer y noche (siempre el cielo de hoy).
+- Probado con `tools/cielo-test.mjs`, `tools/luna-test.mjs` y la imagen de producción. Sin probar: fps en el móvil
+  con nubes o lluvia, y los relámpagos y el trueno a ojo y oído.

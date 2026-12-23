@@ -10,6 +10,7 @@ export const prefs = {
   quality: 'media' as 'baja' | 'media' | 'alta',
   sound: true,
   volume: 0.7,
+  weather: 'real',
   name: '',
   welcomed: false, // ya ha pasado por la bienvenida
   style: 'corto',

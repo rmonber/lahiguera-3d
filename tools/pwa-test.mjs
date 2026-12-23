@@ -15,6 +15,7 @@ await page.waitForTimeout(6000);
 const cached = await page.evaluate(async () => (await (await caches.open('lahiguera-v1')).keys()).map((r) => new URL(r.url).pathname));
 console.log('guardado:', cached.join(' '));
 check(cached.includes('/') && cached.includes('/data/town.bin') && cached.some((p) => p.endsWith('.js')) && cached.some((p) => p.endsWith('.css')), 'lo necesario queda guardado');
+check(/°C/.test(await page.textContent('#weather')), 'el tiempo llega con la política de seguridad de producción');
 const cdp = await context.newCDPSession(page);
 const { errors } = await cdp.send('Page.getAppManifest');
 check(errors.length === 0, `manifiesto sin errores ${JSON.stringify(errors)}`);

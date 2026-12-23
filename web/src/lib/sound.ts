@@ -4,7 +4,7 @@ import { prefs } from './prefs';
 
 export function setupSound(walker: Walker) {
   let ctx: AudioContext | null = null;
-  let master: GainNode, meter: AnalyserNode, noise: AudioBuffer;
+  let master: GainNode, meter: AnalyserNode, noise: AudioBuffer, pour: GainNode;
   let foot = 0, wasUp = false, bird = 0, cricket = 0;
   let hour = new Date().getHours();
 
@@ -19,6 +19,17 @@ export function setupSound(walker: Walker) {
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // Lluvia: el mismo ruido en bucle, con el volumen a cero mientras no llueve.
+    const drops = ctx.createBufferSource(), band = ctx.createBiquadFilter();
+    drops.buffer = noise;
+    drops.loop = true;
+    band.type = 'bandpass';
+    band.frequency.value = 1800;
+    band.Q.value = 0.4;
+    pour = ctx.createGain();
+    pour.gain.value = 0;
+    drops.connect(band).connect(pour).connect(master);
+    drops.start();
     apply();
   }
   // El navegador solo deja sonar después de que el usuario toque algo.
@@ -65,12 +76,29 @@ export function setupSound(walker: Walker) {
     }
   }
 
-  function update(night: number) {
+  function thunder() {
+    if (!ctx || !prefs.sound) return;
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+    const t = ctx.currentTime + 0.4 + Math.random() * 2; // el sonido llega después que la luz
+    src.buffer = noise;
+    src.loop = true;
+    filter.type = 'lowpass';
+    filter.frequency.value = 130;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.9, t + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+    src.connect(filter).connect(gain).connect(master);
+    src.start(t);
+    src.stop(t + 3.6);
+  }
+
+  function update(night: number, rain = 0) {
     const now = new Date().getHours();
     const struck = now !== hour;
     hour = now;
     if (!ctx || !prefs.sound || ctx.state !== 'running') return;
     if (struck) ring(now % 12 || 12);
+    pour.gain.setTargetAtTime(rain * 0.22, ctx.currentTime, 0.5);
 
     // Un golpe por cada medio ciclo del paso, y uno más fuerte al caer de un salto.
     const half = Math.floor(walker.stride / Math.PI), up = walker.air > 0;
@@ -82,17 +110,17 @@ export function setupSound(walker: Walker) {
     wasUp = up;
 
     const t = ctx.currentTime;
-    if (night < 0.5 && t > bird) {
+    if (night < 0.5 && !rain && t > bird) {
       bird = t + 2 + Math.random() * 6;
       const base = 2400 + Math.random() * 1600, pan = Math.random() * 1.6 - 0.8;
       for (let i = 2 + Math.floor(Math.random() * 4); i > 0; i--)
         tone(base * (1 + Math.random() * 0.3), base * (0.8 + Math.random() * 0.6), t + i * 0.13, 0.09, 0.035, pan);
     }
-    if (night >= 0.5 && t > cricket) {
+    if (night >= 0.5 && !rain && t > cricket) {
       cricket = t + 0.55 + Math.random() * 0.3;
       for (let i = 0; i < 3; i++) tone(4300, 4300, t + i * 0.07, 0.05, 0.02, 0.4);
     }
   }
 
-  return { apply, update, ring, probe: () => ({ ctx, meter, gain: ctx ? master.gain.value : 0 }) };
+  return { apply, update, ring, thunder, probe: () => ({ ctx, meter, gain: ctx ? master.gain.value : 0 }) };
 }

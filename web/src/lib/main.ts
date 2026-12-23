@@ -9,12 +9,27 @@ import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
 import { setupSound } from './sound';
 import { setupWardrobe } from './wardrobe';
-import { sun } from './sun';
+import { buildSky } from './sky';
+import { moon, sun } from './sun';
+import { setupWeather } from './weather';
 import { Town } from './town';
 import { setupUI } from './ui';
 
 const $ = (id: string) => document.getElementById(id)!;
 const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+const MODES = ['Hora real', 'Mediodía', 'Atardecer', 'Noche'];
+
+/** La fecha que se pinta en cada modo: siempre el cielo de hoy, a otra hora. */
+function moment(mode: number) {
+  const d = new Date();
+  if (mode === 1) d.setUTCHours(11, 0, 0, 0);
+  if (mode === 3) d.setUTCHours(22, 0, 0, 0);
+  if (mode === 2) {
+    d.setUTCHours(12, 0, 0, 0);
+    while (sun(d).alt > 0.06) d.setTime(d.getTime() + 300_000);
+  }
+  return d;
+}
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 export async function start() {
@@ -47,29 +62,33 @@ export async function start() {
   scene.add(body.group);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch);
-  let real = true, night = 0;
+  let mode = 0, night = 0, fade = 0;
   const sound = setupSound(walker);
+  const heavens = buildSky(touch);
+  scene.add(heavens.group);
+  const weather = setupWeather(() => light());
 
   function light() {
-    const d = new Date();
-    if (!real) d.setUTCHours(11, 0, 0, 0);
-    const { alt, az } = sun(d);
+    const d = moment(mode), s = sun(d), m = moon(d), w = weather.now;
+    const { alt, az } = s;
     const day = clamp((alt + 0.1) / 0.3); // 0 noche, 1 día
     const warm = day * (1 - clamp(alt / 0.5));
-    const sky = mix('#0b1424', '#8fbbe0', day).lerp(new THREE.Color('#e8a878'), warm * 0.45);
-    scene.background = sky;
-    fog.color.copy(sky);
-    hemi.color.copy(mix('#5c7299', '#dcebff', day));
+    fog.color.copy(heavens.set(d, s, m, w));
+    hemi.color.copy(mix('#5c7299', '#dcebff', day).lerp(new THREE.Color('#c3c9d1'), w.cloud * day));
     hemi.groundColor.copy(mix('#1a1d28', '#a08c68', day));
-    hemi.intensity = 0.55 + day * 1.15;
-    // De noche la luz principal hace de luna, desde un punto fijo.
-    const a = alt > -0.05 ? Math.max(alt, 0.06) : 0.9, z = alt > -0.05 ? az : 2.4;
+    hemi.intensity = 0.55 + day * 1.15 - w.cloud * 0.2 * day - (w.storm ? 0.35 : 0);
+    // La luz principal es el Sol; de noche, la Luna (más clara cuanto más llena) o un resto desde arriba.
+    const sunUp = alt > -0.05, moonUp = m.alt > 0.02;
+    const a = sunUp ? Math.max(alt, 0.06) : moonUp ? Math.max(m.alt, 0.15) : 1.2, z = sunUp ? az : moonUp ? m.az : 2.4;
     dir.set(Math.sin(z) * Math.cos(a), Math.sin(a), -Math.cos(z) * Math.cos(a));
     key.color.copy(mix('#8fa8d8', '#fff3df', day).lerp(new THREE.Color('#ff9d5c'), warm * 0.6));
-    key.intensity = 0.35 + day * 2.2;
-    litMat.emissiveIntensity = (1 - day) * 1.4;
+    const moonlight = moonUp ? 0.15 + 0.45 * m.lit : 0.12;
+    key.intensity = (moonlight * (1 - day) + day * 2.55) * (1 - 0.8 * w.cloud);
     night = 1 - day;
+    litMat.emissiveIntensity = night * 1.4;
     ambient.night(night);
+    fade = Math.max(w.fog, (w.rain + w.snow) * 0.35);
+    $('weather').textContent = prefs.weather === 'real' ? w.label : '';
     renderer.shadowMap.needsUpdate = true;
   }
   light();
@@ -91,6 +110,8 @@ export async function start() {
     key.castShadow = prefs.shadows;
     renderer.shadowMap.needsUpdate = true;
     cam.fov = prefs.fov;
+    void weather.refresh();
+    light();
     sound.apply();
     resize();
     $('stats').hidden = !(prefs.fps || forced);
@@ -155,8 +176,8 @@ export async function start() {
 
   $('aerial').onclick = () => (walker.aerial = !walker.aerial);
   $('time').onclick = () => {
-    real = !real;
-    $('time').textContent = real ? 'Hora real' : 'Mediodía';
+    mode = (mode + 1) % MODES.length;
+    $('time').textContent = MODES[mode];
     light();
   };
   $('help').textContent = touch
@@ -169,7 +190,7 @@ export async function start() {
   // Contador de fps: con ?fps en la dirección o desde el menú.
   let frames = 0, worst = 0, since = performance.now();
 
-  let last = performance.now(), hud = 0, shadowPose = '';
+  let last = performance.now(), hud = 0, shadowPose = '', lastFlash = 0;
   renderer.setAnimationLoop((now) => {
     if (stats) {
       frames++;
@@ -178,11 +199,21 @@ export async function start() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     walker.update(dt);
-    sound.update(night);
+    const flash = heavens.update(now / 1000, dt, renderer.getPixelRatio());
+    if (flash !== lastFlash) {
+      // El relámpago ilumina un instante todo el pueblo.
+      hemi.intensity += (flash - lastFlash) * 3;
+      if (flash > lastFlash + 0.2) sound.thunder(); // solo al empezar el relámpago
+      lastFlash = flash;
+    }
+    sound.update(night, weather.now.rain);
     frame();
     body.update(walker, dt);
-    const far = walker.aerial ? 1600 : 900;
+    // La niebla, la lluvia y la nieve acortan la vista (desde el aire, menos).
+    const clear = walker.aerial ? 1600 : 900;
+    const far = Math.round(clear - fade * (clear - (walker.aerial ? 450 : 80)));
     if (fog.far !== far) {
+      fog.near = Math.min(150, far * 0.1);
       fog.far = far;
       cam.far = far + 100; // lo que tapa la niebla no se dibuja
       cam.updateProjectionMatrix();

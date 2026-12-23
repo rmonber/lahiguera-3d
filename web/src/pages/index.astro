@@ -47,6 +47,9 @@ const title = 'Lahiguera en 3D';
         <p id="installhelp" hidden>En Safari: botón Compartir → «Añadir a pantalla de inicio».</p>
         <details open>
           <summary>Ajustes</summary>
+          <label>Tiempo
+            <select data-pref="weather"><option value="real">El de ahora</option><option value="despejado">Despejado</option><option value="nubes">Nubes</option><option value="lluvia">Lluvia</option><option value="tormenta">Tormenta</option><option value="nieve">Nieve</option><option value="niebla">Niebla</option></select>
+          </label>
           <label>Sonido <input type="checkbox" data-pref="sound" /></label>
           <label>Volumen <input type="range" min="0.1" max="1" step="0.05" data-pref="volume" /></label>
           <label>Tercera persona <input type="checkbox" data-pref="third" /></label>
@@ -70,6 +73,7 @@ const title = 'Lahiguera en 3D';
           <p>Paseo en 3D por el casco urbano de Lahiguera (Jaén), generado con datos abiertos.</p>
           <p>Creado por Rafa (rmonber), con la ayuda de Claude, la IA de Anthropic.</p>
           <p><b>Datos reales:</b> planta de los edificios y número de plantas (Catastro), relieve (IGN), calles y nombres (OpenStreetMap), alturas, tejados y árboles (LiDAR 2024).</p>
+          <p><b>Cielo:</b> el Sol, la Luna (con su fase) y las estrellas están donde se ven de verdad desde el pueblo, algo ampliados. El tiempo es el de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0); tu navegador se lo pide directamente. Estrellas: d3-celestial de Olaf Frohn (<a href="/data/stars-LICENSE.txt" target="_blank" rel="noopener">BSD</a>).</p>
           <p><b>Aproximado:</b> colores, puertas, ventanas, forma de los tejados, aceras y farolas.</p>
           <p>© Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL)</p>
           <p><a href="https://github.com/rmonber/lahiguera-3d" target="_blank" rel="noopener">Código en GitHub</a> (licencia PolyForm Noncommercial).</p>
@@ -123,8 +127,9 @@ const title = 'Lahiguera en 3D';
     </dialog>
     <footer>
       <strong id="demo" hidden>Datos de prueba: este pueblo es ficticio</strong>
+      <span id="weather"></span>
       <span id="help"></span>
-      <small>© Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL)</small>
+      <small>© Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL) · Tiempo: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0)</small>
     </footer>
     <script>
       import { start } from '../lib/main';
@@ -149,6 +154,8 @@ const title = 'Lahiguera en 3D';
   button:focus-visible { outline: 2px solid #ffd28a; outline-offset: 2px; }
   footer { position: fixed; inset: auto 0 0; display: grid; gap: 2px; padding: 24px 16px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000a); pointer-events: none; }
   small { font-size: 12px; }
+  footer a { color: inherit; pointer-events: auto; }
+  #weather { font-weight: 600; }
   #joy { position: fixed; top: -60px; left: -60px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff7; background: #0002; pointer-events: none; }
   #joy i { position: absolute; inset: 36px; border-radius: 50%; background: #fffb; }
   #mapbtn { position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 52px); left: 16px; width: 120px; height: 120px; padding: 0; overflow: hidden; border: 2px solid #fffc; border-radius: 50%; }

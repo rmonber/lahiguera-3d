@@ -4,7 +4,7 @@ import type { Walker } from './controls';
 import type { Town } from './town';
 
 const $ = (id: string) => document.getElementById(id)!;
-const CREDITS = '© D. G. del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL)';
+const CREDITS = '© D. G. del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL) · Open-Meteo.com';
 
 type Ctx = { town: Town; walker: Walker; renderer: THREE.WebGLRenderer; scene: THREE.Scene; cam: THREE.Camera; touch: boolean };
 

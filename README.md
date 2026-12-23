@@ -45,6 +45,10 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
 | `web/src/lib/wardrobe.ts` | Nombre y aspecto del personaje (Menú → Mi personaje) |
 
+El cielo (`sky.ts`, `sun.ts`) pone el Sol, la Luna con su fase y las estrellas donde se ven desde el pueblo
+(comprobado con `web/test/astro.mjs` contra NASA JPL Horizons), y `weather.ts` trae el tiempo de Open-Meteo
+(o el elegido en el menú). `pipeline/stars.py` genera el catálogo.
+
 Además: sonido ambiente sintetizado (`sound.ts`, con campanadas a las horas; es ambiente, no dato), modo foto
 (`photo.ts`, tecla P) e instalación como app con uso sin cobertura (`pwa.ts`, `public/sw.js`, `manifest.json`).
 En móvil, hora, calles y compartir están dentro del menú.
@@ -94,10 +98,21 @@ Sin esos ficheros se usan las plantas del Catastro x 3 m y los árboles de OpenS
 
 ## Atribución (no la quites del pie)
 
-Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL)
+Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL) · Tiempo: Open-Meteo.com (CC BY 4.0)
 
 ## Licencia
 
 Código y modelos propios: [PolyForm Noncommercial 1.0.0](LICENSE.md). Puedes usarlo, probarlo, modificarlo y compartirlo **sin fines comerciales**, conservando la licencia y el aviso de autoría. Para un uso comercial hace falta permiso del autor.
 
-La licencia no cubre los datos ni las bibliotecas de terceros, que mantienen sus propias condiciones: Catastro, MDT05 y PNOA-LiDAR del IGN (CC BY 4.0) y OpenStreetMap (ODbL, que sí permite uso comercial de sus datos).
+La licencia no cubre los datos ni las bibliotecas de terceros, que mantienen sus propias condiciones:
+
+| Qué | Licencia o condiciones |
+|---|---|
+| Edificios: Catastro | CC BY 4.0, citando a la Dirección General del Catastro |
+| Relieve y LiDAR: MDT05 y PNOA-LiDAR (IGN) | CC BY 4.0 |
+| Calles: OpenStreetMap | ODbL: citar, y lo derivado de sus datos se comparte con la misma licencia |
+| Tiempo: [Open-Meteo](https://open-meteo.com/en/terms) | Datos CC BY 4.0; el servicio gratuito es **solo para uso no comercial** |
+| Estrellas: [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD-3 (`web/public/data/stars-LICENSE.txt`) |
+| three.js y Astro | MIT |
+
+Los sonidos, el icono, el personaje y los cálculos del Sol y la Luna son propios.
