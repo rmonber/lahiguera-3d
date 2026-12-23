@@ -93,6 +93,23 @@ export async function start() {
   apply();
   const wardrobe = setupWardrobe(walker, body.dress);
   setupMenu(walker, canvas, apply, wardrobe);
+
+  // Primera visita: presentación, después el personaje y a pasear.
+  const intro = $('intro') as HTMLDialogElement;
+  intro.addEventListener('keydown', (ev) => ev.stopPropagation());
+  $('introgo').onclick = () => {
+    intro.close();
+    wardrobe('¡A jugar!');
+  };
+  intro.addEventListener('close', () => {
+    prefs.welcomed = true;
+    save();
+  });
+  $('introbtn').onclick = () => {
+    ($('menu') as HTMLDialogElement).close();
+    intro.showModal();
+  };
+  if (!prefs.welcomed) intro.showModal();
   // En el vestuario se desplaza el encuadre para que el panel no tape al personaje.
   let shifted = false;
   function frame() {
@@ -150,6 +167,8 @@ export async function start() {
     $('cross').hidden = !prefs.cross || prefs.third || walker.aerial || walker.editing;
     const label = prefs.third ? '1ª persona' : '3ª persona';
     if ($('view3').textContent !== label) $('view3').textContent = label;
+    const sky = walker.aerial ? 'Volver a pie' : 'Vista aérea';
+    if ($('aerial').textContent !== sky) $('aerial').textContent = sky;
     // Las sombras solo cambian si el paseante se mueve, gira o su cuerpo aún está en movimiento.
     const pose = `${prefs.third} ${walker.editing} ${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
     if (pose !== shadowPose || walker.gait > 0.01) {

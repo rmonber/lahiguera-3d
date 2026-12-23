@@ -30,6 +30,7 @@ const title = 'Lahiguera en 3D';
       <form method="dialog"><button autofocus>Seguir paseando</button></form>
       <div class="panel">
         <button id="dressbtn" type="button">Mi personaje</button>
+        <button id="introbtn" type="button">Ver la presentación</button>
         <details open>
           <summary>Ajustes</summary>
           <label>Tercera persona <input type="checkbox" data-pref="third" /></label>
@@ -51,6 +52,7 @@ const title = 'Lahiguera en 3D';
         <details>
           <summary>Información</summary>
           <p>Paseo en 3D por el casco urbano de Lahiguera (Jaén), generado con datos abiertos.</p>
+          <p>Creado por Rafa (rmonber), con la ayuda de Claude, la IA de Anthropic.</p>
           <p><b>Datos reales:</b> planta de los edificios y número de plantas (Catastro), relieve (IGN), calles y nombres (OpenStreetMap), alturas, tejados y árboles (LiDAR 2024).</p>
           <p><b>Aproximado:</b> colores, puertas, ventanas, forma de los tejados, aceras y farolas.</p>
           <p>© Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL)</p>
@@ -71,7 +73,20 @@ const title = 'Lahiguera en 3D';
         <p>Zapatillas</p><div class="swatches" data-colors="shoes" aria-label="Zapatillas"></div>
         <p>Se guarda solo en este navegador.</p>
       </div>
-      <form method="dialog"><button>Listo</button></form>
+      <form method="dialog"><button id="wdone">Listo</button></form>
+    </dialog>
+    <dialog id="intro" aria-labelledby="introtitle">
+      <div class="panel">
+        <h1 id="introtitle">Lahiguera en 3D</h1>
+        <p>Pasea por el pueblo como en un videojuego: sus calles, sus casas y los olivares de alrededor, levantados a partir de datos abiertos.</p>
+        <h2>Quién lo ha hecho</h2>
+        <p><b>Creador:</b> Rafa (rmonber)<br /><b>Con la colaboración de:</b> Claude, la IA de Anthropic</p>
+        <h2>Los datos</h2>
+        <p>Catastro, Instituto Geográfico Nacional y OpenStreetMap. Algunas cosas son aproximadas: colores, puertas, ventanas, aceras y farolas.</p>
+        <p><a href="https://github.com/rmonber/lahiguera-3d" target="_blank" rel="noopener">¿Quieres colaborar? El proyecto está en GitHub.</a></p>
+      </div>
+      <button id="introgo" type="button" autofocus>Crear mi personaje</button>
+      <form method="dialog"><button>Saltar</button></form>
     </dialog>
     <p id="toast" role="status" hidden></p>
     <dialog id="mapdlg" aria-label="Mapa del pueblo">
@@ -152,7 +167,13 @@ const title = 'Lahiguera en 3D';
   label input[type="checkbox"] { width: 22px; height: 22px; }
   label input[type="range"] { width: 45%; }
   select { min-height: 32px; font: inherit; }
-  #dressbtn { width: 100%; background: #3e4c59; }
+  #dressbtn, #introbtn { width: 100%; margin-bottom: 8px; background: #3e4c59; }
+  #intro[open] { width: min(94vw, 460px); grid-template-rows: minmax(0, 1fr) auto auto; padding: 20px; }
+  #intro::backdrop { background: #0b1424cc; }
+  #intro h1 { font-size: 28px; margin-bottom: 8px; }
+  #intro h2 { font-size: 13px; margin: 14px 0 4px; color: #ffd28a; text-transform: uppercase; letter-spacing: 0.05em; }
+  #intro a { color: #ffd28a; }
+  #introgo { background: #ffd28a; color: #1f2933; font-weight: 700; }
   #wardrobe[open] { width: 340px; margin: auto 16px auto auto; grid-template-rows: minmax(0, 1fr) auto; }
   #wardrobe::backdrop { background: transparent; }
   #wardrobe p { font-size: 14px; }

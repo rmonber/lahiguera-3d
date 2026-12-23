@@ -2,10 +2,13 @@
 import { chromium, devices } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// La presentación de la primera visita taparía la web en las pruebas.
+const skipIntro = () => { if (!localStorage.getItem('lahiguera-ajustes')) localStorage.setItem('lahiguera-ajustes', '{"welcomed":true}'); };
+const newContext = async (o) => { const c = await browser.newContext(o); await c.addInitScript(skipIntro); return c; };
 let problems = 0;
 const check = (ok, text) => { console.log(ok ? 'ok ' : 'MAL', text); if (!ok) problems++; };
 for (const [name, profile] of Object.entries({ pc: { viewport: { width: 1000, height: 700 } }, movil: { ...devices['Pixel 7'], viewport: { width: 412, height: 915 } } })) {
-  const page = await (await browser.newContext(profile)).newPage();
+  const page = await (await newContext(profile)).newPage();
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('ReadPixels')) { problems++; console.log(name, m.text().slice(0, 200)); } });
   page.on('pageerror', (e) => { problems++; console.log(name, e.message); });
   const shot = async (n) => { await page.waitForTimeout(3000); await page.screenshot({ path: `out/${name}-${n}.png`, timeout: 180_000 }); };

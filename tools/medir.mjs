@@ -3,12 +3,15 @@
 import { chromium, devices } from 'playwright';
 const url = process.argv[2] ?? 'http://web:80';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// La presentación de la primera visita taparía la web en las pruebas.
+const skipIntro = () => { if (!localStorage.getItem('lahiguera-ajustes')) localStorage.setItem('lahiguera-ajustes', '{"welcomed":true}'); };
+const newContext = async (o) => { const c = await browser.newContext(o); await c.addInitScript(skipIntro); return c; };
 const profiles = {
   pc: { viewport: { width: 1440, height: 900 } },
   movil: { ...devices['Pixel 7'], viewport: { width: 412, height: 915 } },
 };
 for (const [name, profile] of Object.entries(profiles)) {
-  const page = await (await browser.newContext(profile)).newPage();
+  const page = await (await newContext(profile)).newPage();
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
   const files = new Map();

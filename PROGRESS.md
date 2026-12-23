@@ -70,3 +70,7 @@
 - Figura rehecha: torso con forma, hombros unidos a los brazos, cara, manos y zapatillas.
 - Menú → Mi personaje: nombre, peinado y colores de piel, pelo y ropa; se guarda solo en el navegador (no hay
   multijugador: el nombre no lo ve nadie más). Probado con `tools/personaje-test.mjs`.
+
+## Presentación de primera visita (23-12, en desarrollo, sin publicar)
+- Creador, colaboración y datos; después el vestuario y «¡A jugar!». Se puede saltar y volver a ver desde el menú.
+- El botón de la vista aérea dice «Volver a pie» cuando estás arriba. Probado con `tools/intro-test.mjs`.

@@ -41,7 +41,8 @@ export function setupWardrobe(walker: Walker, dress: () => void) {
   dlg.addEventListener('keydown', (ev) => ev.stopPropagation());
   dlg.addEventListener('close', () => (walker.editing = false));
 
-  return function open() {
+  return function open(done = 'Listo') {
+    $('wdone').textContent = done;
     walker.release();
     walker.editing = true;
     name.value = prefs.name;

@@ -9,6 +9,7 @@ export const prefs = {
   fov: 70,
   quality: 'media' as 'baja' | 'media' | 'alta',
   name: '',
+  welcomed: false, // ya ha pasado por la bienvenida
   style: 'corto',
   skin: '#c99476',
   hair: '#3b2a1e',
