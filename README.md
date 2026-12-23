@@ -21,11 +21,12 @@ python bake.py    # raw/ -> web/public/data/town.bin
 docker build -t lahiguera-pipeline pipeline
 docker run --rm -v "$PWD":/p -w /p/pipeline lahiguera-pipeline sh -c "python fetch.py && python bake.py"
 
-# Producción
-cd web && docker build -t lahiguera-3d . && docker run -p 8080:80 lahiguera-3d
+# Producción (nginx en el puerto 8131; PORT=... para cambiarlo)
+docker compose -f compose.prod.yaml up -d --build
 ```
 
-`town.bin` se copia dentro de la imagen: ejecuta `bake.py` antes de `docker build`.
+`town.bin` se copia dentro de la imagen: ejecuta `bake.py` antes de construir la imagen. La imagen pone las cabeceras
+de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS quedan para el proxy que haya delante.
 
 ## Estructura
 

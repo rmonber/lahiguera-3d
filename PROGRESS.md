@@ -34,4 +34,9 @@
 
 ## Pendiente
 - Fase 4: iglesia, ayuntamiento y plaza (esperando las fotos).
-- Fase 6: despliegue en Internet (proponer subdominio y proxy, sin aplicar).
+- Fase 6: aplicar el despliegue (preparado, pendiente del OK del mantenedor).
+
+## Fase 6 (despliegue) — preparada, sin publicar
+- `compose.prod.yaml`: imagen nginx de solo lectura, límite de memoria y comprobación de salud.
+- Cabeceras CSP, nosniff, Referrer-Policy y Permissions-Policy; CSS fuera del HTML.
+- Imagen construida y probada en la LAN (23-12): 0 errores en consola, 259 KB de descarga, POST rechazado (405).

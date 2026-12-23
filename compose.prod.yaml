@@ -1,0 +1,17 @@
+# Producción: web estática con nginx. docker compose -f compose.prod.yaml up -d --build
+name: lahiguera-3d-prod
+services:
+  web:
+    build: ./web
+    image: lahiguera-3d:prod
+    ports: ["${PORT:-8131}:80"]
+    restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 1m
+      timeout: 5s
