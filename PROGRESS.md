@@ -41,13 +41,13 @@
 - Cabeceras CSP, nosniff, Referrer-Policy y Permissions-Policy; CSS fuera del HTML.
 - Imagen probada en la LAN y en el dominio público: 0 errores en consola, 259 KB de descarga, POST rechazado (405).
 
-## Mejoras al caminar (23-12, en desarrollo, sin publicar)
+## Mejoras al caminar (23-12, publicado)
 - Arranque y frenada suaves, paso de 3 m/s y vaivén leve (desactivado con «reducir movimiento»).
 - Junto a las fachadas se resbala en cualquier ángulo (antes casi se atascaba): `tools/andar-test.mjs`.
 - Ratón sin aceleración del sistema y sin saltos sueltos; joystick visible en táctil.
 - Deriva a la derecha avisada por el mantenedor en PC: con teclado no se reproduce (0 m en 6 s); pendiente de confirmar si era el ratón.
 
-## Cuerpo, mapa, calles, compartir y ambiente (23-12, en desarrollo, sin publicar)
+## Cuerpo, mapa, calles, compartir y ambiente (23-12, publicado)
 - Cuerpo en primera persona animado al andar y correr (`tools/cuerpo-test.mjs`).
 - Minimapa y plano con salto, buscador de calles y enlace `?p=este,norte,giro,inclinación,aérea`.
 - Farolas de noche, aceras y 17.113 árboles del campo medidos con LiDAR (`town.bin`: 352 KB, 181 KB con gzip).
