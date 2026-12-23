@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
 import { sun } from './sun';
@@ -32,6 +33,8 @@ export async function start() {
   scene.add(hemi, key, key.target);
 
   const walker = new Walker(cam, town, canvas);
+  const body = buildBody();
+  scene.add(body.group);
   const dir = new THREE.Vector3();
   let real = true;
 
@@ -91,6 +94,7 @@ export async function start() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     walker.update(dt);
+    body.update(walker, dt);
     fog.far = walker.aerial ? 1600 : 900;
     key.target.position.copy(cam.position);
     key.position.copy(cam.position).addScaledVector(dir, 250);

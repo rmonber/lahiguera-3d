@@ -10,8 +10,11 @@ export class Walker {
   private stick = { id: -1, x0: 0, y0: 0, x: 0, y: 0 };
   private look = { id: -1, x: 0, y: 0 };
   private y = 0;
+  /** Para dibujar el cuerpo: fase del paso y ritmo (1 = andando). */
+  stride = 0;
+  gait = 0;
+  get feet() { return this.y; }
   private move = { x: 0, y: 0, v: 0 }; // dirección y velocidad suavizadas
-  private stride = 0;
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private joy = document.getElementById('joy')!;
 
@@ -20,6 +23,7 @@ export class Walker {
     this.y = town.height(this.e, this.n);
     cam.rotation.order = 'YXZ';
     addEventListener('keydown', (ev) => {
+      if ((ev.target as Element).closest?.('dialog')) return; // escribiendo en un panel
       this.keys.add(ev.code);
       if (ev.code === 'KeyV' && !ev.repeat) this.aerial = !this.aerial;
     });
@@ -60,6 +64,23 @@ export class Walker {
     el.addEventListener('pointercancel', end);
   }
 
+  /** Salta a un punto (mapa, buscador de calles o enlace compartido). */
+  goTo(e: number, n: number, yaw = this.yaw, pitch = 0) {
+    const lim = this.town.half - 20;
+    this.e = Math.max(-lim, Math.min(lim, e));
+    this.n = Math.max(-lim, Math.min(lim, n));
+    this.yaw = yaw; this.pitch = pitch; this.aerial = false;
+    if (this.town.blocked(this.e, this.n)) [this.e, this.n] = this.free();
+    this.y = this.town.height(this.e, this.n);
+    this.release();
+  }
+
+  /** Suelta las teclas (al abrir un panel no llega el keyup). */
+  release() {
+    this.keys.clear();
+    this.move.x = this.move.y = this.gait = 0;
+  }
+
   private drawStick() {
     const { x0, y0, x, y } = this.stick;
     this.joy.hidden = false;
@@ -96,6 +117,7 @@ export class Walker {
       this.y += (this.town.height(this.e, this.n) + 110 - this.y) * Math.min(1, dt * 4);
       this.cam.position.set(this.e, this.y + EYE, -this.n);
       this.cam.rotation.set(Math.min(this.pitch, 0) - 0.55, this.yaw, 0);
+      this.gait = 0;
       return;
     }
     if (this.town.blocked(this.e, this.n)) [this.e, this.n] = this.free(); // al bajar sobre un tejado
@@ -107,10 +129,11 @@ export class Walker {
       this.e = e; this.n = n;
     }
     this.y += (this.town.height(this.e, this.n) - this.y) * Math.min(1, dt * 12);
-    // Vaivén al andar, según lo que de verdad se avanza (contra una pared no hay).
+    // El paso y el vaivén dependen de lo que de verdad se avanza (contra una pared no hay).
     const done = Math.hypot(this.e - e0, this.n - n0);
-    this.stride += done * (run ? 2.6 : 4);
-    const bob = this.calm ? 0 : Math.sin(this.stride) * 0.03 * Math.min(1, done / (dt * WALK || 1));
+    this.gait += ((dt ? done / dt / WALK : 0) - this.gait) * soft;
+    this.stride += done * (this.gait > 1.5 ? 2.8 : 4);
+    const bob = this.calm ? 0 : Math.cos(this.stride * 2) * 0.022 * Math.min(1, this.gait);
     this.cam.position.set(this.e, this.y + EYE + bob, -this.n);
     this.cam.rotation.set(this.pitch, this.yaw, 0);
   }
