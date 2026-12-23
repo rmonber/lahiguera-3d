@@ -61,12 +61,12 @@
 - Faltan los fps en equipos reales. Ojo: un terreno sin vértices pasa la comprobación de tipos y de consola;
   mirar siempre las capturas.
 
-## Cruceta, tercera persona y menú (23-12, en desarrollo, sin publicar)
+## Cruceta, tercera persona y menú (23-12, publicado)
 - Cruceta en primera persona; tercera persona (T o botón) con cámara que se acerca ante las fachadas.
 - Menú con Esc o botón: ajustes (guardados en el navegador), controles e información.
 - Probado con `tools/menu-test.mjs`. Sin probar: el Esc con el ratón capturado (el navegador sin pantalla no lo captura).
 
-## Personaje y vestuario (23-12, en desarrollo, sin publicar)
+## Personaje y vestuario (23-12, publicado)
 - Figura rehecha: torso con forma, hombros unidos a los brazos, cara, manos y zapatillas.
 - Menú → Mi personaje: nombre, peinado y colores de piel, pelo y ropa; se guarda solo en el navegador (no hay
   multijugador: el nombre no lo ve nadie más). Probado con `tools/personaje-test.mjs`.
