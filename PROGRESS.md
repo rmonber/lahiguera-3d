@@ -40,3 +40,9 @@
 - `compose.prod.yaml`: imagen nginx de solo lectura, límite de memoria y comprobación de salud.
 - Cabeceras CSP, nosniff, Referrer-Policy y Permissions-Policy; CSS fuera del HTML.
 - Imagen probada en la LAN y en el dominio público: 0 errores en consola, 259 KB de descarga, POST rechazado (405).
+
+## Mejoras al caminar (23-12, en desarrollo, sin publicar)
+- Arranque y frenada suaves, paso de 3 m/s y vaivén leve (desactivado con «reducir movimiento»).
+- Junto a las fachadas se resbala en cualquier ángulo (antes casi se atascaba): `tools/andar-test.mjs`.
+- Ratón sin aceleración del sistema y sin saltos sueltos; joystick visible en táctil.
+- Deriva a la derecha avisada por el mantenedor en PC: con teclado no se reproduce (0 m en 6 s); pendiente de confirmar si era el ratón.

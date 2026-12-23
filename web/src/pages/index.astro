@@ -11,6 +11,7 @@ const title = 'Lahiguera en 3D';
   </head>
   <body>
     <canvas id="view"></canvas>
+    <div id="joy" hidden aria-hidden="true"><i></i></div>
     <p id="loading" role="status">Cargando el pueblo…</p>
     <p id="street" aria-live="polite"></p>
     <p id="stats" hidden></p>
@@ -46,5 +47,7 @@ const title = 'Lahiguera en 3D';
   button:focus-visible { outline: 2px solid #ffd28a; outline-offset: 2px; }
   footer { position: fixed; inset: auto 0 0; display: grid; gap: 2px; padding: 24px 16px max(10px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000a); pointer-events: none; }
   small { font-size: 12px; }
+  #joy { position: fixed; top: -60px; left: -60px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff7; background: #0002; pointer-events: none; }
+  #joy i { position: absolute; inset: 36px; border-radius: 50%; background: #fffb; }
   [hidden] { display: none; }
 </style>

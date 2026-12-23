@@ -115,6 +115,23 @@ export class Town {
     return false;
   }
 
+  /** Aparta el punto de las fachadas cercanas: así se resbala a lo largo de ellas, tengan el ángulo que tengan. */
+  slide(e: number, n: number, rad = 0.35): [number, number] {
+    for (let pass = 0; pass < 3; pass++)
+      for (const b of this.cells.get(this.key(e, n)) ?? [])
+        for (const r of b.rings)
+          for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+            const ax = r[j], ay = r[j + 1], dx = r[i] - ax, dy = r[i + 1] - ay;
+            const t = Math.min(1, Math.max(0, ((e - ax) * dx + (n - ay) * dy) / (dx * dx + dy * dy || 1)));
+            const ox = e - ax - dx * t, oy = n - ay - dy * t, d = Math.hypot(ox, oy);
+            if (d > 0 && d < rad) {
+              const k = (rad + 0.001 - d) / d;
+              e += ox * k; n += oy * k;
+            }
+          }
+    return [e, n];
+  }
+
   street(e: number, n: number) {
     let best = 15, name = '';
     for (const r of this.roads) {
