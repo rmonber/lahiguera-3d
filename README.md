@@ -84,10 +84,16 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 - **Al volante:** adelante acelera, atrás frena (solo el todoterreno da marcha atrás), a los lados tuerce y Mayús corre más.
 - **Mapa:** toca un punto para ir allí; rueda, pellizco o +/− para acercar y arrastra para moverte. **Compartir:** copia un enlace que abre la web donde estás.
 
+## Pantallas
+
+Funciona en PC, móvil y tablet, en vertical y en horizontal. En móvil apaisado (menos de 500 px de alto) los
+botones van en dos columnas y el menú, la presentación y el mapa se reparten a lo ancho. Se comprueba con
+`tools/responsive-test.mjs`.
+
 ## Rendimiento
 
 Añade `?fps` a la dirección para ver el contador. Medido en diciembre de 2026: 257 KB de descarga total y
-60-105 fps en un Pixel 9a y 60 fps fijos en ordenador.
+60-105 fps en un Pixel 9a (unos 100 de media con la app instalada) y 60 fps fijos en ordenador.
 
 ## Estado y siguientes pasos
 

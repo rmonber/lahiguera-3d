@@ -176,7 +176,7 @@ const title = 'Lahiguera en 3D';
   #joy i { position: absolute; inset: 36px; border-radius: 50%; background: #fffb; }
   #mapbtn { position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 52px); left: 16px; width: 120px; height: 120px; padding: 0; overflow: hidden; border: 2px solid #fffc; border-radius: 50%; }
   #minimap { display: block; width: 100%; height: 100%; }
-  @media (min-width: 800px) and (pointer: fine) { #mapbtn { width: 170px; height: 170px; } }
+  @media (min-width: 700px) and (min-height: 600px) { #mapbtn { width: 170px; height: 170px; } }
   dialog { margin: auto; padding: 14px; border: 0; border-radius: 12px; background: #1f2933; color: #fff; max-height: 94dvh; }
   dialog::backdrop { background: #0008; }
   dialog[open] { display: grid; gap: 10px; }
@@ -254,5 +254,29 @@ const title = 'Lahiguera en 3D';
   .swatches button { width: 36px; min-height: 36px; padding: 0; border: 2px solid #fff4; border-radius: 50%; }
   .swatches button[aria-pressed="true"] { border: 3px solid #ffd28a; }
   @media (max-aspect-ratio: 1/1) { #wardrobe[open] { width: 100vw; max-width: none; height: 54dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; } }
+  .panel:focus-visible { outline: 1px solid #ffd28a66; }
+  /* Móvil apaisado (poco alto): botones en dos columnas y paneles a lo ancho. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    nav { grid-template-columns: repeat(2, auto); gap: 6px; right: max(8px, env(safe-area-inset-right)); }
+    #jump { right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 52px); width: 68px; height: 68px; }
+    #mapbtn { width: 104px; height: 104px; }
+    #help { display: none; }
+    footer small { font-size: 11px; }
+    #menu[open] { width: min(94vw, 720px); }
+    #menu .panel { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; align-content: start; gap: 6px 8px; }
+    #menu .panel button:is(#photobtn, #installbtn, #dressbtn, #introbtn) { margin: 0; }
+    #menu .panel > :is(details, #installhelp) { grid-column: 1 / -1; }
+    #extras { display: contents; }
+    #menu .options { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    #intro[open] { width: min(94vw, 640px); grid-template-columns: 1fr 1fr; padding: 14px 20px; }
+    #intro .panel { grid-column: 1 / -1; }
+    #intro h1 { font-size: 22px; }
+    #mapdlg[open] { grid-template-columns: auto 120px; grid-template-rows: auto 1fr; width: fit-content; }
+    #mapbox { grid-column: 1; grid-row: 1 / 3; width: calc(94dvh - 28px); }
+    #mapdlg > p { grid-column: 2; grid-row: 1; }
+    #mapdlg > form { grid-column: 2; grid-row: 2; align-self: end; }
+    #streetdlg[open] { height: 94dvh; width: min(92vw, 520px); }
+    #toast { bottom: 60px; }
+  }
   [hidden] { display: none; }
 </style>
