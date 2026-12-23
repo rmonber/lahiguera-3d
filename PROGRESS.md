@@ -75,7 +75,7 @@
 - Creador, colaboración y datos; después el vestuario y «¡A jugar!». Se puede saltar y volver a ver desde el menú.
 - El botón de la vista aérea dice «Volver a pie» cuando estás arriba. Probado con `tools/intro-test.mjs`.
 
-## Móvil despejado, sonido, app y modo foto (23-12, en desarrollo, sin publicar)
+## Móvil despejado, sonido, app y modo foto (23-12, publicado)
 - En móvil quedan vista aérea, cámara, sonido y menú; hora, calles y compartir pasan al menú.
 - Sonido sintetizado (pasos, pájaros, grillos, campanadas a las horas), con botón para silenciar y volumen.
 - PWA: manifiesto, iconos y `sw.js`; probado sin conexión contra la imagen de producción (`tools/pwa-test.mjs`).
