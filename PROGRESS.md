@@ -124,7 +124,7 @@
 - Además de ajustes y personaje, se guardan la hora elegida y el último sitio y mirada (se aparece a pie).
 - Probado con `tools/guardado-test.mjs`.
 
-## Fachadas locales (23-12, solo desarrollo)
+## Fachadas locales (23-12, publicado)
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
-  (fuera de git y de la imagen de producción). Delante de ellas no se ponen farolas ni coches, y el alero queda
+  (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda
   paralelo a la fachada.
