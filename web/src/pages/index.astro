@@ -50,6 +50,9 @@ const title = 'Lahiguera en 3D';
           <label>Tiempo
             <select data-pref="weather"><option value="real">El de ahora</option><option value="despejado">Despejado</option><option value="nubes">Nubes</option><option value="lluvia">Lluvia</option><option value="tormenta">Tormenta</option><option value="nieve">Nieve</option><option value="niebla">Niebla</option></select>
           </label>
+          <label>Estación
+            <select data-pref="season"><option value="real">La de hoy</option><option value="verano">Verano (golondrinas)</option><option value="invierno">Invierno (chimeneas)</option></select>
+          </label>
           <label>Sonido <input type="checkbox" data-pref="sound" /></label>
           <label>Volumen <input type="range" min="0.1" max="1" step="0.05" data-pref="volume" /></label>
           <label>Tercera persona <input type="checkbox" data-pref="third" /></label>
@@ -74,7 +77,7 @@ const title = 'Lahiguera en 3D';
           <p>Creado por Rafa (rmonber), con la ayuda de Claude, la IA de Anthropic.</p>
           <p><b>Datos reales:</b> planta de los edificios y número de plantas (Catastro), relieve (IGN), calles y nombres (OpenStreetMap), alturas, tejados y árboles (LiDAR 2024).</p>
           <p><b>Cielo:</b> el Sol, la Luna (con su fase) y las estrellas están donde se ven de verdad desde el pueblo, algo ampliados. El tiempo es el de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0); tu navegador se lo pide directamente. Estrellas: d3-celestial de Olaf Frohn (<a href="/data/stars-LICENSE.txt" target="_blank" rel="noopener">BSD</a>).</p>
-          <p><b>Aproximado:</b> colores, puertas, ventanas, rejas, balcones, forma de los tejados, aceras y farolas.</p>
+          <p><b>Aproximado:</b> colores, puertas, ventanas, rejas, balcones, forma de los tejados, aceras, farolas, coches, gatos, golondrinas y chimeneas.</p>
           <p>© Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL)</p>
           <p><a href="https://github.com/rmonber/lahiguera-3d" target="_blank" rel="noopener">Código en GitHub</a> (licencia PolyForm Noncommercial).</p>
         </details>

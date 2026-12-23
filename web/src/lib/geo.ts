@@ -17,6 +17,14 @@ export function merge() {
   }
   return {
     add,
+    /** Caja con la cara de arriba más corta: parabrisas y capós inclinados. `front` y `back` son lo que se mete cada lado. */
+    wedge(color: string, size: V, pos: V, front: number, back: number) {
+      const g = new THREE.BoxGeometry(...size), p = g.getAttribute('position');
+      for (let i = 0; i < p.count; i++)
+        if (p.getY(i) > 0) p.setZ(i, p.getZ(i) + (p.getZ(i) < 0 ? front : -back));
+      g.computeVertexNormals();
+      add(g, color, pos);
+    },
     box: (color: string, size: V, pos: V, rot?: V) => add(new THREE.BoxGeometry(...size), color, pos, rot),
     quad: (color: string, w: number, h: number, pos: V, rot?: V) => add(new THREE.PlaneGeometry(w, h), color, pos, rot),
     /** Barra redonda entre dos puntos. */

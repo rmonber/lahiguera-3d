@@ -3,6 +3,7 @@ import { buildAmbient } from './ambient';
 import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
+import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
 import { prefs, save } from './prefs';
@@ -57,6 +58,8 @@ export async function start() {
   key.shadow.normalBias = 0.15;
   scene.add(hemi, key, key.target);
 
+  const life = buildLife(town); // antes que el paseante: los coches aparcados son obstáculos
+  scene.add(life.group);
   const walker = new Walker(cam, town, canvas);
   const body = buildBody();
   scene.add(body.group);
@@ -207,6 +210,7 @@ export async function start() {
       lastFlash = flash;
     }
     sound.update(night, weather.now.rain);
+    life.update(dt, walker.e, walker.n, night, weather.now.rain, weather.now.wind, canvas.height);
     frame();
     body.update(walker, dt);
     // La niebla, la lluvia y la nieve acortan la vista (desde el aire, menos).
@@ -251,7 +255,7 @@ export async function start() {
     }
   });
   if (import.meta.env.DEV) {
-    Object.assign(window, { walker, renderer, town, sound });
+    Object.assign(window, { walker, renderer, town, sound, life });
     import('./notes').then((m) => m.setupNotes({ town, walker, renderer, scene, cam }));
   }
 }

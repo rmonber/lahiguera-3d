@@ -4,7 +4,7 @@ import { byTile } from './tiles';
 import { isDirt, type Road, type Town } from './town';
 
 /** Puntos cada `gap` metros de una calle, con la dirección del tramo. */
-function* along(r: Road, gap: number) {
+export function* along(r: Road, gap: number) {
   let left = 0;
   for (let i = 2; i < r.pts.length; i += 2) {
     const ax = r.pts[i - 2], ay = r.pts[i - 1], dx = r.pts[i] - ax, dy = r.pts[i + 1] - ay;
@@ -17,7 +17,7 @@ function* along(r: Road, gap: number) {
 }
 
 /** ¿Cae el punto en la calzada de otra calle? (para no cruzar aceras en las esquinas) */
-function onRoad(t: Town, own: Road, e: number, n: number) {
+export function onRoad(t: Town, own: Road, e: number, n: number) {
   return t.roads.some((r) => {
     if (r === own) return false;
     for (let i = 2; i < r.pts.length; i += 2) {

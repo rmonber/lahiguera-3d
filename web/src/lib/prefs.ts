@@ -11,6 +11,7 @@ export const prefs = {
   sound: true,
   volume: 0.7,
   weather: 'real',
+  season: 'real',
   name: '',
   welcomed: false, // ya ha pasado por la bienvenida
   style: 'corto',

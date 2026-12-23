@@ -97,3 +97,7 @@
 ## Fachadas con más vida (23-12, en desarrollo)
 - Rejas, balcones, persianas, alféizares, zócalos con remate, alero, puertas de colores y portones. Todo aproximado.
 - Solo en paredes que dan a calle; lo menudo, a menos de 110 m y nunca desde el aire. `tools/calle-test.mjs`.
+
+## Vida en las calles (23-12, en desarrollo)
+- 140 coches aparcados (frenan como una pared), 30 gatos que huyen, golondrinas y chimeneas con humo.
+- Golondrinas de marzo a septiembre y humo de noviembre a marzo; Menú → Ajustes → Estación. `tools/vida-test.mjs`.

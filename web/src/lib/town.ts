@@ -26,6 +26,7 @@ export class Town {
   n: number; step: number; half: number; demo: boolean;
   origin: [number, number]; // EPSG:25830 del punto (0, 0)
   private cells = new Map<number, Building[]>();
+  private solids = new Map<number, Building[]>(); // obstáculos que no son casas: coches aparcados
 
   static async load(url: string) {
     const r = await fetch(url);
@@ -83,7 +84,17 @@ export class Town {
     return Math.floor(e / CELL) * 4096 + Math.floor(n / CELL);
   }
 
-  private index(b: Building) {
+  /** Añade un obstáculo (anillo CCW o CW, da igual) que frena igual que una pared. */
+  addSolid(ring: Float32Array) {
+    this.index({ rings: [ring] } as Building, this.solids);
+  }
+
+  private around(e: number, n: number) {
+    const k = this.key(e, n);
+    return [...(this.cells.get(k) ?? []), ...(this.solids.get(k) ?? [])];
+  }
+
+  private index(b: Building, cells = this.cells) {
     const r = b.rings[0];
     let a = Infinity, c = Infinity, d = -Infinity, f = -Infinity;
     for (let i = 0; i < r.length; i += 2) {
@@ -93,7 +104,7 @@ export class Town {
     for (let e = Math.floor((a - 1) / CELL); e <= Math.floor((d + 1) / CELL); e++)
       for (let n = Math.floor((c - 1) / CELL); n <= Math.floor((f + 1) / CELL); n++) {
         const k = e * 4096 + n;
-        (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(b);
+        (cells.get(k) ?? cells.set(k, []).get(k)!).push(b);
       }
   }
 
@@ -109,7 +120,7 @@ export class Town {
 
   blocked(e: number, n: number, rad = 0.35) {
     if (Math.max(Math.abs(e), Math.abs(n)) > this.half - 10) return true;
-    for (const b of this.cells.get(this.key(e, n)) ?? []) {
+    for (const b of this.around(e, n)) {
       let inside = false;
       for (const r of b.rings)
         for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
@@ -125,7 +136,7 @@ export class Town {
   /** Aparta el punto de las fachadas cercanas: así se resbala a lo largo de ellas, tengan el ángulo que tengan. */
   slide(e: number, n: number, rad = 0.35): [number, number] {
     for (let pass = 0; pass < 3; pass++)
-      for (const b of this.cells.get(this.key(e, n)) ?? [])
+      for (const b of this.around(e, n))
         for (const r of b.rings)
           for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
             const ax = r[j], ay = r[j + 1], dx = r[i] - ax, dy = r[i + 1] - ay;
