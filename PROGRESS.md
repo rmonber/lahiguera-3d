@@ -94,15 +94,15 @@
 - Los caminos y sendas de OSM se pintan ahora de tierra (antes, asfalto) y no llevan aceras ni farolas.
 - Probado con `web/test/suelo.mjs` y `tools/suelo-test.mjs`. Falta juzgar de oído cómo suenan.
 
-## Fachadas con más vida (23-12, en desarrollo)
+## Fachadas con más vida (23-12, publicado)
 - Rejas, balcones, persianas, alféizares, zócalos con remate, alero, puertas de colores y portones. Todo aproximado.
 - Solo en paredes que dan a calle; lo menudo, a menos de 110 m y nunca desde el aire. `tools/calle-test.mjs`.
 
-## Vida en las calles (23-12, en desarrollo)
+## Vida en las calles (23-12, publicado)
 - 140 coches aparcados (frenan como una pared), 30 gatos que huyen, golondrinas y chimeneas con humo.
 - Golondrinas de marzo a septiembre y humo de noviembre a marzo; Menú → Ajustes → Estación. `tools/vida-test.mjs`.
 
-## Vehículos (23-12, en desarrollo)
+## Vehículos (23-12, publicado)
 - Bicicleta, ciclomotor tipo Derbi Variant y todoterreno tipo Santana (tecla E o botón «Vehículo»), con su
   conducción, postura del personaje en 1ª y 3ª persona y sonido de motor o carraca.
 - Probado con `tools/vehiculos-test.mjs`: avanzan, giran, frenan, marcha atrás y no atraviesan paredes; 0 errores.
