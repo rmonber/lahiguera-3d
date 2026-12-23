@@ -52,3 +52,11 @@
 - Minimapa y plano con salto, buscador de calles y enlace `?p=este,norte,giro,inclinación,aérea`.
 - Farolas de noche, aceras y 17.113 árboles del campo medidos con LiDAR (`town.bin`: 352 KB, 181 KB con gzip).
 - Probado en navegador sin GPU (`tools/mejoras-test.mjs`). Imagen de ensayo: 325 KB de descarga; a pie 94 llamadas y 731 mil triángulos en PC, 46 y 456 mil en móvil. Faltan los fps con estas mejoras en el PC y el Pixel 9a.
+
+## Rendimiento, salto y zoom del mapa (23-12, en desarrollo, sin publicar)
+- El código no limita los fps: el navegador va al refresco de la pantalla.
+- Pueblo, terreno, aceras y árboles en parcelas de 250 m; nada más allá de la niebla; sombras y minimapa solo se
+  recalculan si algo cambia. Triángulos a pie: PC 731 → 407 mil, móvil 456 → 229 mil; llamadas: 94 → 139 y 46 → 110.
+- Salto (Espacio o botón, unos 60 cm). Mapa con zoom, arrastre y nombres de calle.
+- Faltan los fps en equipos reales. Ojo: un terreno sin vértices pasa la comprobación de tipos y de consola;
+  mirar siempre las capturas.

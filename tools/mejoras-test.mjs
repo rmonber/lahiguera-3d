@@ -32,6 +32,14 @@ for (const [name, profile] of Object.entries({ pc: { viewport: { width: 1280, he
   await shot(page, 'calle');
   await page.click('#mapbtn', { timeout: 180_000 });
   await shot(page, 'mapa');
+  for (let i = 0; i < 4; i++) await page.click('#zoomin', { timeout: 180_000 });
+  await shot(page, 'mapa-zoom');
+  const box = await page.locator('#bigmap').boundingBox();
+  await page.mouse.move(box.x + 200, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 100, box.y + 140, { steps: 4 });
+  await page.mouse.up();
+  if (!(await page.locator('dialog[open]').count())) { problems++; console.log(name, 'arrastrar cierra el mapa'); }
   await page.click('#bigmap', { position: { x: 150, y: 150 }, timeout: 180_000 });
   if (await page.locator('dialog[open]').count()) { problems++; console.log(name, 'el mapa no se cierra'); }
   await page.click('#share', { timeout: 180_000 });

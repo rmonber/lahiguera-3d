@@ -1,5 +1,6 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
+import { byTile, TILE } from './tiles';
 import type { Building, Town } from './town';
 
 const FLOOR = 3;
@@ -27,12 +28,12 @@ class Mesher {
   }
   quad(a: number[], b: number[], c: number[], d: number[]) { this.tri(a, b, c); this.tri(a, c, d); }
   color(hex: string) { this.c.set(hex); }
-  mesh() {
+  mesh(m0: THREE.Material) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    const m = new THREE.Mesh(g, m0);
     m.castShadow = m.receiveShadow = true;
     return m;
   }
@@ -52,7 +53,7 @@ class Panels {
   mesh(mat: THREE.Material) {
     const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), mat, this.m.length);
     this.m.forEach((x, i) => im.setMatrixAt(i, x));
-    im.frustumCulled = false;
+    im.computeBoundingSphere();
     return im;
   }
 }
@@ -92,10 +93,12 @@ const toV2 = (r: Float32Array) =>
 
 export function buildTown(t: Town) {
   const group = new THREE.Group();
-  const ms = new Mesher();
-  const lit = new Panels(), dark = new Panels(), frames = new Panels(), doors = new Panels();
+  const tiles = byTile(() => ({
+    ms: new Mesher(), lit: new Panels(), dark: new Panels(), frames: new Panels(), doors: new Panels(),
+  }));
 
   t.buildings.forEach((b, id) => {
+    const { ms, lit, dark, frames, doors } = tiles.at(b.rings[0][0], b.rings[0][1]);
     let sum = 0, cnt = 0, low = Infinity;
     for (const r of b.rings)
       for (let i = 0; i < r.length; i += 2) {
@@ -142,38 +145,62 @@ export function buildTown(t: Town) {
   });
 
   const litMat = new THREE.MeshLambertMaterial({ color: '#3a434a', emissive: '#ffb75e', emissiveIntensity: 0 });
-  group.add(
-    ms.mesh(),
-    frames.mesh(new THREE.MeshLambertMaterial({ color: '#d8d0c2' })),
-    dark.mesh(new THREE.MeshLambertMaterial({ color: '#3a434a' })),
-    lit.mesh(litMat),
-    doors.mesh(new THREE.MeshLambertMaterial({ color: '#5a3823' })),
-  );
+  const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const flat = (color: string) => new THREE.MeshLambertMaterial({ color });
+  const frameMat = flat('#d8d0c2'), darkMat = flat('#3a434a'), doorMat = flat('#5a3823');
+  for (const p of tiles.all()) {
+    group.add(p.ms.mesh(solid));
+    for (const [panels, mat] of [[p.frames, frameMat], [p.dark, darkMat], [p.lit, litMat], [p.doors, doorMat]] as const)
+      if (panels.m.length) group.add(panels.mesh(mat));
+  }
   return { group, litMat };
 }
 
 export function buildTerrain(t: Town, texSize: number) {
   const { n, step, half } = t;
   const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
-  const idx = new Uint32Array((n - 1) * (n - 1) * 6);
   for (let j = 0, k = 0; j < n; j++)
     for (let i = 0; i < n; i++, k++) {
       pos.set([i * step - half, t.heights[k], half - j * step], k * 3);
       uv.set([i / (n - 1), j / (n - 1)], k * 2);
     }
-  for (let j = 0, q = 0; j < n - 1; j++)
-    for (let i = 0; i < n - 1; i++, q += 6) {
-      const a = j * n + i; // misma diagonal que Town.height()
-      idx.set([a, a + 1, a + n, a + 1, a + n + 1, a + n], q);
+  const position = new THREE.BufferAttribute(pos, 3), uvs = new THREE.BufferAttribute(uv, 2);
+  const normals = new THREE.BufferAttribute(new Float32Array(n * n * 3), 3);
+  const material = new THREE.MeshLambertMaterial({ map: groundTexture(t, texSize) });
+  const group = new THREE.Group(), all: number[] = [], parts: number[][] = [];
+  const span = Math.round(TILE / step), v = new THREE.Vector3();
+  for (let j0 = 0; j0 < n - 1; j0 += span)
+    for (let i0 = 0; i0 < n - 1; i0 += span) {
+      const idx: number[] = [];
+      for (let j = j0; j < Math.min(j0 + span, n - 1); j++)
+        for (let i = i0; i < Math.min(i0 + span, n - 1); i++) {
+          const a = j * n + i; // misma diagonal que Town.height()
+          idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
+        }
+      parts.push(idx);
+      for (const x of idx) all.push(x);
     }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: groundTexture(t, texSize) }));
-  m.receiveShadow = true;
-  return m;
+  // Las normales se calculan con todo el terreno, para que no se noten las juntas.
+  const whole = new THREE.BufferGeometry();
+  whole.setAttribute('position', position);
+  whole.setAttribute('normal', normals);
+  whole.setIndex(all);
+  whole.computeVertexNormals();
+  for (const idx of parts) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', position);
+    g.setAttribute('uv', uvs);
+    g.setAttribute('normal', normals);
+    g.setIndex(idx);
+    const box = new THREE.Box3();
+    for (const x of idx) box.expandByPoint(v.fromBufferAttribute(position, x));
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); // si no, abarcaría todo el terreno
+    g.boundingBox = box;
+    const m = new THREE.Mesh(g, material);
+    m.receiveShadow = true;
+    group.add(m);
+  }
+  return group;
 }
 
 /** Pinta calles y suelo urbano en una textura: así no hay z-fighting con el relieve. */
@@ -214,24 +241,25 @@ function groundTexture(t: Town, size: number) {
 }
 
 export function buildTrees(t: Town) {
-  const n = t.trees.length / 2;
-  const trunk = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.12, 0.18, 2.4, 5), new THREE.MeshLambertMaterial({ color: '#6b4f38' }), n);
-  const crown = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(1.6, 1), new THREE.MeshLambertMaterial({ color: '#5d7441', flatShading: true }), n);
-  const o = new THREE.Object3D();
-  for (let i = 0; i < n; i++) {
-    const e = t.trees[i * 2], m = t.trees[i * 2 + 1], y = t.height(e, m);
-    // El modelo base mide 5 m.
-    const s = t.treeH[i] ? t.treeH[i] / 5 : 0.8 + rnd(i, 1) * 0.5;
-    o.scale.setScalar(s);
-    o.rotation.y = rnd(i, 2) * 6;
-    o.position.set(e, y + 1.2 * s, -m); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix);
-    o.position.y = y + 3.4 * s; o.updateMatrix(); crown.setMatrixAt(i, o.matrix);
+  const trunkGeo = new THREE.CylinderGeometry(0.12, 0.18, 2.4, 5), crownGeo = new THREE.IcosahedronGeometry(1.6, 1);
+  const wood = new THREE.MeshLambertMaterial({ color: '#6b4f38' });
+  const leaf = new THREE.MeshLambertMaterial({ color: '#5d7441', flatShading: true });
+  const tiles = byTile<number[]>(() => []);
+  for (let i = 0; i < t.trees.length / 2; i++) tiles.at(t.trees[i * 2], t.trees[i * 2 + 1]).push(i);
+  const g = new THREE.Group(), o = new THREE.Object3D();
+  for (const ids of tiles.all()) {
+    const trunk = new THREE.InstancedMesh(trunkGeo, wood, ids.length);
+    const crown = new THREE.InstancedMesh(crownGeo, leaf, ids.length);
+    ids.forEach((i, k) => {
+      const e = t.trees[i * 2], m = t.trees[i * 2 + 1], y = t.height(e, m);
+      // El modelo base mide 5 m.
+      const s = t.treeH[i] ? t.treeH[i] / 5 : 0.8 + rnd(i, 1) * 0.5;
+      o.scale.setScalar(s);
+      o.rotation.y = rnd(i, 2) * 6;
+      o.position.set(e, y + 1.2 * s, -m); o.updateMatrix(); trunk.setMatrixAt(k, o.matrix);
+      o.position.y = y + 3.4 * s; o.updateMatrix(); crown.setMatrixAt(k, o.matrix);
+    });
+    for (const m of [trunk, crown]) { m.castShadow = true; m.computeBoundingSphere(); g.add(m); }
   }
-  trunk.castShadow = crown.castShadow = true;
-  trunk.frustumCulled = crown.frustumCulled = false;
-  const g = new THREE.Group();
-  g.add(trunk, crown);
   return g;
 }

@@ -55,13 +55,15 @@ export function buildBody() {
     group.rotation.y = w.yaw;
     t += dt;
     const g = w.gait; // 0 parado, 1 andando, >1 corriendo
-    const move = Math.min(1, g), run = Math.min(1, Math.max(0, g - 1) / 1.2);
+    const up = Math.min(1, w.air * 3); // en el aire se encogen las piernas
+    const move = Math.min(1, g) * (1 - up), run = Math.min(1, Math.max(0, g - 1) / 1.2);
     for (const l of limbs) {
       const p = w.stride + (l.side > 0 ? Math.PI : 0);
-      l.hip.rotation.x = 0.16 + Math.sin(p) * move * (0.45 + 0.3 * run);
-      l.knee.rotation.x = -(0.2 + Math.max(0, Math.cos(p)) * move * (0.7 + 0.8 * run));
+      l.hip.rotation.x = 0.16 + up * 0.55 + Math.sin(p) * move * (0.45 + 0.3 * run);
+      l.knee.rotation.x = -(0.2 + up * 0.9 + Math.max(0, Math.cos(p)) * move * (0.7 + 0.8 * run));
       l.shoulder.position.z = 0.22 - 0.16 * run; // corriendo, los brazos suben y asoman
       l.shoulder.rotation.x = -Math.sin(p) * move * (0.4 + 0.45 * run) + 0.4 * run + Math.sin(t * 1.6) * 0.015;
+      l.shoulder.rotation.x += up * 0.5;
       l.elbow.rotation.x = 0.2 + 0.15 * move + 1.3 * run;
     }
   }

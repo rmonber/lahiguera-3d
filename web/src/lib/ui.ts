@@ -6,19 +6,15 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const MAP = 2048, NEAR = 240; // px del plano base y metros que abarca el minimapa
 
-/** Plano de todo el terreno, dibujado una sola vez. */
-function drawMap(t: Town) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = MAP;
-  const c = cv.getContext('2d')!, s = MAP / (2 * t.half);
+/** Dibuja el plano con `s` píxeles por metro; el punto (0, 0) del contexto es la esquina noroeste. */
+function paint(c: CanvasRenderingContext2D, t: Town, s: number) {
   const path = (p: Float32Array) => {
     for (let i = 0; i < p.length; i += 2) c[i ? 'lineTo' : 'moveTo']((p[i] + t.half) * s, (t.half - p[i + 1]) * s);
   };
-  c.fillStyle = '#cbbd92';
-  c.fillRect(0, 0, MAP, MAP);
   c.fillStyle = '#7b885c';
+  const dot = Math.max(3, 3 * s);
   for (let i = 0; i < t.oliveH.length; i++)
-    c.fillRect((t.olives[i * 2] + t.half) * s - 1.5, (t.half - t.olives[i * 2 + 1]) * s - 1.5, 3, 3);
+    c.fillRect((t.olives[i * 2] + t.half) * s - dot / 2, (t.half - t.olives[i * 2 + 1]) * s - dot / 2, dot, dot);
   c.lineCap = c.lineJoin = 'round';
   c.strokeStyle = '#fff';
   for (const r of t.roads) {
@@ -29,6 +25,48 @@ function drawMap(t: Town) {
   c.beginPath();
   for (const b of t.buildings) for (const r of b.rings) { path(r); c.closePath(); }
   c.fill('evenodd');
+}
+
+/** Nombres de calle a lo largo de su tramo recto más largo, sin pisarse. */
+function labels(c: CanvasRenderingContext2D, t: Town, s: number, px: number) {
+  c.font = `600 ${px}px system-ui, sans-serif`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineWidth = px / 3;
+  c.strokeStyle = '#fff';
+  c.fillStyle = '#1f2933';
+  const used: [number, number][] = [];
+  for (const r of t.roads) {
+    if (!r.name) continue;
+    let best = 0, x = 0, y = 0, angle = 0;
+    for (let i = 2; i < r.pts.length; i += 2) {
+      const dx = r.pts[i] - r.pts[i - 2], dy = r.pts[i + 1] - r.pts[i - 1], len = Math.hypot(dx, dy);
+      if (len <= best) continue;
+      best = len;
+      x = (r.pts[i] - dx / 2 + t.half) * s;
+      y = (t.half - r.pts[i + 1] + dy / 2) * s;
+      angle = Math.atan2(-dy, dx);
+    }
+    const width = c.measureText(r.name).width;
+    if (best * s < width * 0.6 || used.some(([a, b]) => Math.hypot(a - x, b - y) < width * 0.7)) continue;
+    used.push([x, y]);
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle > Math.PI / 2 ? angle - Math.PI : angle < -Math.PI / 2 ? angle + Math.PI : angle);
+    c.strokeText(r.name, 0, 0);
+    c.fillText(r.name, 0, 0);
+    c.restore();
+  }
+}
+
+/** Plano de todo el terreno para el minimapa, dibujado una sola vez. */
+function drawMap(t: Town) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = MAP;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#cbbd92';
+  c.fillRect(0, 0, MAP, MAP);
+  paint(c, t, MAP / (2 * t.half));
   return cv;
 }
 
@@ -37,17 +75,18 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
   const mini = $<HTMLCanvasElement>('minimap'), big = $<HTMLCanvasElement>('bigmap');
   const mapDlg = $<HTMLDialogElement>('mapdlg'), streetDlg = $<HTMLDialogElement>('streetdlg');
 
-  /** Dibuja en `cv` el cuadrado de `side` metros centrado en (e, n), con la flecha del paseante. */
-  function view(cv: HTMLCanvasElement, e: number, n: number, side: number) {
+  /** Ajusta el lienzo a su tamaño en pantalla y lo limpia. */
+  function clear(cv: HTMLCanvasElement) {
     const size = Math.round(cv.clientWidth * Math.min(devicePixelRatio, 2));
-    if (!size) return;
-    if (cv.width !== size) cv.width = cv.height = size;
+    if (size && cv.width !== size) cv.width = cv.height = size;
     const c = cv.getContext('2d')!;
     c.fillStyle = '#cbbd92';
     c.fillRect(0, 0, size, size);
-    const k = size / (side * scale);
-    c.setTransform(k, 0, 0, k, size / 2, size / 2);
-    c.drawImage(base, -(e + town.half) * scale, -(town.half - n) * scale);
+    return [c, size] as const;
+  }
+
+  /** Flecha del paseante, dado el cuadrado de `side` metros centrado en (e, n) que se está viendo. */
+  function arrow(c: CanvasRenderingContext2D, size: number, e: number, n: number, side: number) {
     c.setTransform(1, 0, 0, 1, size / 2 + ((walker.e - e) / side) * size, size / 2 - ((walker.n - n) / side) * size);
     c.rotate(-walker.yaw);
     const a = Math.min(16, Math.max(7, size * 0.035));
@@ -68,18 +107,99 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
     }
   const all = { e: (w + e) / 2, n: (s + n) / 2, side: Math.max(e - w, n - s) + 80 };
 
+  /** Lo que enseña el mapa grande: centro y metros de lado. */
+  const cam = { ...all };
+  function drawBig() {
+    const [c, size] = clear(big);
+    if (!size) return;
+    const k = size / cam.side; // píxeles por metro
+    c.setTransform(1, 0, 0, 1, size / 2 - (cam.e + town.half) * k, size / 2 - (town.half - cam.n) * k);
+    paint(c, town, k);
+    const dpr = size / big.clientWidth;
+    if (cam.side < 700) labels(c, town, k, 12 * dpr);
+    arrow(c, size, cam.e, cam.n, cam.side);
+  }
+  let queued = false;
+  function redraw() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; drawBig(); });
+  }
+  /** Punto del pueblo bajo una posición de la pantalla. */
+  function where(x: number, y: number) {
+    const r = big.getBoundingClientRect();
+    return {
+      fx: (x - r.left) / r.width - 0.5, fy: (y - r.top) / r.height - 0.5,
+      get e() { return cam.e + this.fx * cam.side; },
+      get n() { return cam.n - this.fy * cam.side; },
+    };
+  }
+  /** Acerca (factor < 1) o aleja manteniendo fijo lo que hay bajo (x, y). */
+  function zoom(factor: number, x?: number, y?: number) {
+    const r = big.getBoundingClientRect();
+    const p = where(x ?? r.left + r.width / 2, y ?? r.top + r.height / 2);
+    const e0 = p.e, n0 = p.n;
+    cam.side = Math.max(90, Math.min(all.side, cam.side * factor));
+    pan(e0 - p.fx * cam.side, n0 + p.fy * cam.side);
+  }
+  function pan(e: number, n: number) {
+    const lim = town.half - cam.side / 2;
+    const clamp = (v: number, mid: number) => (cam.side >= all.side ? mid : Math.max(-lim, Math.min(lim, v)));
+    cam.e = clamp(e, all.e);
+    cam.n = clamp(n, all.n);
+    redraw();
+  }
+
+  // Un dedo o el ratón arrastran, dos dedos pellizcan, un toque sin mover salta allí.
+  const fingers = new Map<number, { x: number; y: number }>();
+  let travelled = 0;
+  big.onpointerdown = (ev) => {
+    big.setPointerCapture(ev.pointerId);
+    if (!fingers.size) travelled = 0;
+    fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  };
+  big.onpointermove = (ev) => {
+    const last = fingers.get(ev.pointerId);
+    if (!last) return;
+    const dx = ev.clientX - last.x, dy = ev.clientY - last.y;
+    const other = [...fingers].find(([id]) => id !== ev.pointerId)?.[1];
+    if (other) {
+      const before = Math.hypot(last.x - other.x, last.y - other.y);
+      const after = Math.hypot(ev.clientX - other.x, ev.clientY - other.y);
+      if (after > 0) zoom(before / after, (ev.clientX + other.x) / 2, (ev.clientY + other.y) / 2);
+      travelled = Infinity; // un pellizco nunca es un toque
+    } else {
+      travelled += Math.hypot(dx, dy);
+      const m = cam.side / big.clientWidth;
+      pan(cam.e - dx * m, cam.n + dy * m);
+    }
+    fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  };
+  big.onpointerup = (ev) => {
+    if (!fingers.delete(ev.pointerId) || fingers.size || travelled > 8) return;
+    const p = where(ev.clientX, ev.clientY);
+    walker.goTo(p.e, p.n);
+    mapDlg.close();
+  };
+  big.onpointercancel = (ev) => fingers.delete(ev.pointerId);
+  big.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    zoom(Math.exp(ev.deltaY * 0.0015), ev.clientX, ev.clientY);
+  }, { passive: false });
+  $('zoomin').onclick = () => zoom(0.6);
+  $('zoomout').onclick = () => zoom(1 / 0.6);
+
   function open(dlg: HTMLDialogElement) {
     walker.release();
     document.exitPointerLock?.();
     dlg.showModal();
   }
-  const openMap = () => { open(mapDlg); view(big, all.e, all.n, all.side); };
-  big.onclick = (ev) => {
-    const r = big.getBoundingClientRect();
-    walker.goTo(all.e + ((ev.clientX - r.left) / r.width - 0.5) * all.side,
-      all.n - ((ev.clientY - r.top) / r.height - 0.5) * all.side);
-    mapDlg.close();
-  };
+  function openMap() {
+    Object.assign(cam, all);
+    fingers.clear();
+    open(mapDlg);
+    drawBig();
+  }
 
   const names = [...new Set(town.roads.map((r) => r.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   const q = $<HTMLInputElement>('q'), list = $('list');
@@ -159,5 +279,17 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
     if (ev.code === 'KeyB') { ev.preventDefault(); openStreets(); }
   });
 
-  return { update: () => view(mini, walker.e, walker.n, walker.aerial ? NEAR * 2 : NEAR) };
+  let drawn = '';
+  function update() {
+    const now = `${walker.e.toFixed(0)} ${walker.n.toFixed(0)} ${walker.yaw.toFixed(2)} ${walker.aerial} ${innerWidth}`;
+    if (now === drawn) return;
+    drawn = now;
+    const [c, size] = clear(mini);
+    if (!size) return;
+    const side = walker.aerial ? NEAR * 2 : NEAR, k = size / (side * scale);
+    c.setTransform(k, 0, 0, k, size / 2, size / 2);
+    c.drawImage(base, -(walker.e + town.half) * scale, -(town.half - walker.n) * scale);
+    arrow(c, size, walker.e, walker.n, side);
+  }
+  return { update };
 }

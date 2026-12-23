@@ -60,9 +60,9 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 ## Controles
 
 - **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea, M para el mapa,
-  B para buscar una calle.
-- **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar.
-- **Mapa:** toca un punto para ir allí. **Compartir:** copia un enlace que abre la web donde estás.
+  B para buscar una calle, Espacio para saltar.
+- **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botón «Saltar».
+- **Mapa:** toca un punto para ir allí; rueda, pellizco o +/− para acercar y arrastra para moverte. **Compartir:** copia un enlace que abre la web donde estás.
 
 ## Rendimiento
 

@@ -19,6 +19,7 @@ export async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
   renderer.shadowMap.enabled = !touch;
+  renderer.shadowMap.autoUpdate = false; // se recalculan solo cuando algo cambia
   const scene = new THREE.Scene();
   const fog = (scene.fog = new THREE.Fog('#fff', 150, 900));
   const cam = new THREE.PerspectiveCamera(70, 1, 0.1, 2500);
@@ -63,6 +64,7 @@ export async function start() {
     key.intensity = 0.35 + day * 2.2;
     litMat.emissiveIntensity = (1 - day) * 1.4;
     ambient.night(1 - day);
+    renderer.shadowMap.needsUpdate = true;
   }
   light();
   setInterval(light, 30_000);
@@ -83,8 +85,9 @@ export async function start() {
   };
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
-    : 'Clic para mirar, WASD caminar, Mayús correr, V vista aérea, M mapa, B buscar calle.';
+    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, V vista aérea, M mapa, B buscar calle.';
   $('demo').hidden = !town.demo;
+  $('jump').hidden = !touch;
   $('loading').remove();
 
   // Contador para pruebas de rendimiento: solo con ?fps en la dirección.
@@ -92,7 +95,7 @@ export async function start() {
   if (stats) stats.hidden = false;
   let frames = 0, worst = 0, since = performance.now();
 
-  let last = performance.now(), hud = 0;
+  let last = performance.now(), hud = 0, shadowPose = '';
   renderer.setAnimationLoop((now) => {
     if (stats) {
       frames++;
@@ -102,7 +105,12 @@ export async function start() {
     last = now;
     walker.update(dt);
     body.update(walker, dt);
-    fog.far = walker.aerial ? 1600 : 900;
+    const far = walker.aerial ? 1600 : 900;
+    if (fog.far !== far) {
+      fog.far = far;
+      cam.far = far + 100; // lo que tapa la niebla no se dibuja
+      cam.updateProjectionMatrix();
+    }
     key.target.position.copy(cam.position);
     key.position.copy(cam.position).addScaledVector(dir, 250);
     if (now > hud) {
@@ -110,6 +118,12 @@ export async function start() {
       $('street').textContent = town.street(walker.e, walker.n);
     }
     ui.update();
+    // Las sombras solo cambian si el paseante se mueve, gira o su cuerpo aún está en movimiento.
+    const pose = `${walker.e.toFixed(2)} ${walker.n.toFixed(2)} ${walker.feet.toFixed(2)} ${walker.yaw.toFixed(3)} ${walker.aerial}`;
+    if (pose !== shadowPose || walker.gait > 0.01) {
+      shadowPose = pose;
+      renderer.shadowMap.needsUpdate = true;
+    }
     renderer.render(scene, cam);
     if (stats && now - since >= 1000) {
       const { calls, triangles } = renderer.info.render;

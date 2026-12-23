@@ -1,5 +1,6 @@
 /** Ambiente: olivos (posiciones del LiDAR), aceras y farolas (colocadas solas a lo largo de las calles). */
 import * as THREE from 'three';
+import { byTile } from './tiles';
 import type { Road, Town } from './town';
 
 /** Puntos cada `gap` metros de una calle, con la dirección del tramo. */
@@ -29,9 +30,10 @@ function onRoad(t: Town, own: Road, e: number, n: number) {
 }
 
 function sidewalks(t: Town) {
-  const pos: number[] = [], col: number[] = [];
+  const tiles = byTile(() => ({ pos: [] as number[], col: [] as number[] }));
   const top = new THREE.Color('#b9b2a4'), curb = new THREE.Color('#d6d0c2');
   const put = (c: THREE.Color, ...v: number[][]) => {
+    const { pos, col } = tiles.at(v[0][0], v[0][2]);
     for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(v[i][0], v[i][1], -v[i][2]); col.push(c.r, c.g, c.b); }
   };
   for (const r of t.roads) {
@@ -58,13 +60,18 @@ function sidewalks(t: Town) {
       }
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  m.receiveShadow = true;
-  return m;
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const group = new THREE.Group();
+  for (const { pos, col } of tiles.all()) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, material);
+    m.receiveShadow = true;
+    group.add(m);
+  }
+  return group;
 }
 
 function lamps(t: Town) {

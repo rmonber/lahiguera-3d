@@ -29,4 +29,12 @@ const res = await page.evaluate(() => {
   return out;
 });
 console.table(res);
+const jump = await page.evaluate(() => {
+  const w = window.walker, [e, n, yaw] = window.town.spawn();
+  w.goTo(e, n, yaw); w.jump();
+  let top = 0, frames = 0;
+  for (; frames < 200; frames++) { w.update(1 / 144); top = Math.max(top, w.air); if (frames && !w.air) break; }
+  return { alturaM: +top.toFixed(2), duracionS: +((frames + 1) / 144).toFixed(2), alFinal: w.air };
+});
+console.log('salto', JSON.stringify(jump));
 await browser.close();

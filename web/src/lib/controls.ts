@@ -3,6 +3,7 @@ import type { PerspectiveCamera } from 'three';
 import type { Town } from './town';
 
 const EYE = 1.68, WALK = 3, RUN = 7;
+const JUMP = 3.4, GRAVITY = 9.8; // salto de unos 60 cm
 
 export class Walker {
   e = 0; n = 0; yaw = 0; pitch = 0; aerial = false;
@@ -13,7 +14,13 @@ export class Walker {
   /** Para dibujar el cuerpo: fase del paso y ritmo (1 = andando). */
   stride = 0;
   gait = 0;
-  get feet() { return this.y; }
+  get feet() { return this.y + this.air; }
+  /** Altura sobre el suelo y velocidad vertical durante un salto. */
+  air = 0;
+  private rise = 0;
+  jump() {
+    if (!this.aerial && this.air === 0) this.rise = JUMP;
+  }
   private move = { x: 0, y: 0, v: 0 }; // dirección y velocidad suavizadas
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private joy = document.getElementById('joy')!;
@@ -24,11 +31,17 @@ export class Walker {
     cam.rotation.order = 'YXZ';
     addEventListener('keydown', (ev) => {
       if ((ev.target as Element).closest?.('dialog')) return; // escribiendo en un panel
+      if (ev.code === 'Space') {
+        ev.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur(); // que no pulse el último botón usado
+        if (!ev.repeat) this.jump();
+      }
       this.keys.add(ev.code);
       if (ev.code === 'KeyV' && !ev.repeat) this.aerial = !this.aerial;
     });
     addEventListener('keyup', (ev) => this.keys.delete(ev.code));
     addEventListener('blur', () => this.keys.clear());
+    document.getElementById('jump')!.addEventListener('pointerdown', () => this.jump());
 
     el.addEventListener('pointerdown', (ev) => {
       if (ev.pointerType === 'mouse') { lock(el); return; }
@@ -78,6 +91,7 @@ export class Walker {
   /** Suelta las teclas (al abrir un panel no llega el keyup). */
   release() {
     this.keys.clear();
+    this.air = this.rise = 0;
     this.move.x = this.move.y = this.gait = 0;
   }
 
@@ -118,6 +132,7 @@ export class Walker {
       this.cam.position.set(this.e, this.y + EYE, -this.n);
       this.cam.rotation.set(Math.min(this.pitch, 0) - 0.55, this.yaw, 0);
       this.gait = 0;
+      this.air = this.rise = 0;
       return;
     }
     if (this.town.blocked(this.e, this.n)) [this.e, this.n] = this.free(); // al bajar sobre un tejado
@@ -132,9 +147,14 @@ export class Walker {
     // El paso y el vaivén dependen de lo que de verdad se avanza (contra una pared no hay).
     const done = Math.hypot(this.e - e0, this.n - n0);
     this.gait += ((dt ? done / dt / WALK : 0) - this.gait) * soft;
+    if (this.air > 0 || this.rise > 0) {
+      this.air += this.rise * dt - (GRAVITY * dt * dt) / 2;
+      this.rise -= GRAVITY * dt;
+      if (this.air <= 0) this.air = this.rise = 0; // al suelo
+    }
     this.stride += done * (this.gait > 1.5 ? 2.8 : 4);
-    const bob = this.calm ? 0 : Math.cos(this.stride * 2) * 0.022 * Math.min(1, this.gait);
-    this.cam.position.set(this.e, this.y + EYE + bob, -this.n);
+    const bob = this.calm || this.air ? 0 : Math.cos(this.stride * 2) * 0.022 * Math.min(1, this.gait);
+    this.cam.position.set(this.e, this.y + this.air + EYE + bob, -this.n);
     this.cam.rotation.set(this.pitch, this.yaw, 0);
   }
 
