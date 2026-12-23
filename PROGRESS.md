@@ -89,7 +89,7 @@
 - Probado con `tools/cielo-test.mjs`, `tools/luna-test.mjs` y la imagen de producción. Sin probar: fps en el móvil
   con nubes o lluvia, y los relámpagos y el trueno a ojo y oído.
 
-## Pisadas según el suelo (23-12, en desarrollo, sin publicar)
+## Pisadas según el suelo (23-12, publicado)
 - Calzada, acera y tierra suenan distinto; con lluvia chapotean. Más pájaros en el campo que entre casas.
 - Los caminos y sendas de OSM se pintan ahora de tierra (antes, asfalto) y no llevan aceras ni farolas.
 - Probado con `web/test/suelo.mjs` y `tools/suelo-test.mjs`. Falta juzgar de oído cómo suenan.
