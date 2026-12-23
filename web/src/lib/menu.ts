@@ -9,7 +9,7 @@ export function setupMenu(walker: Walker, canvas: HTMLElement, apply: () => void
   const inputs = [...dlg.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-pref]')];
 
   function open() {
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]') || document.body.classList.contains('photo')) return;
     walker.release();
     for (const el of inputs) {
       const v = prefs[el.dataset.pref as keyof typeof prefs];

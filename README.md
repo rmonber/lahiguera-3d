@@ -45,6 +45,10 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
 | `web/src/lib/wardrobe.ts` | Nombre y aspecto del personaje (Menú → Mi personaje) |
 
+Además: sonido ambiente sintetizado (`sound.ts`, con campanadas a las horas; es ambiente, no dato), modo foto
+(`photo.ts`, tecla P) e instalación como app con uso sin cobertura (`pwa.ts`, `public/sw.js`, `manifest.json`).
+En móvil, hora, calles y compartir están dentro del menú.
+
 La primera visita muestra una presentación (creador y datos) y el vestuario.
 | `web/src/lib/menu.ts`, `prefs.ts` | Menú de ajustes e información; preferencias guardadas en el navegador |
 | `web/src/lib/ambient.ts` | Olivos, aceras y farolas |

@@ -1,0 +1,15 @@
+{
+  "name": "Lahiguera en 3D",
+  "short_name": "Lahiguera 3D",
+  "description": "Paseo 3D por el casco urbano de Lahiguera (Jaén).",
+  "lang": "es",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2b3440",
+  "theme_color": "#2b3440",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -4,7 +4,10 @@ import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
 import { setupMenu } from './menu';
+import { setupPhoto } from './photo';
 import { prefs, save } from './prefs';
+import { setupPWA } from './pwa';
+import { setupSound } from './sound';
 import { setupWardrobe } from './wardrobe';
 import { sun } from './sun';
 import { Town } from './town';
@@ -44,7 +47,8 @@ export async function start() {
   scene.add(body.group);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch);
-  let real = true;
+  let real = true, night = 0;
+  const sound = setupSound(walker);
 
   function light() {
     const d = new Date();
@@ -64,7 +68,8 @@ export async function start() {
     key.color.copy(mix('#8fa8d8', '#fff3df', day).lerp(new THREE.Color('#ff9d5c'), warm * 0.6));
     key.intensity = 0.35 + day * 2.2;
     litMat.emissiveIntensity = (1 - day) * 1.4;
-    ambient.night(1 - day);
+    night = 1 - day;
+    ambient.night(night);
     renderer.shadowMap.needsUpdate = true;
   }
   light();
@@ -86,6 +91,7 @@ export async function start() {
     key.castShadow = prefs.shadows;
     renderer.shadowMap.needsUpdate = true;
     cam.fov = prefs.fov;
+    sound.apply();
     resize();
     $('stats').hidden = !(prefs.fps || forced);
     stats = $('stats').hidden ? null : $('stats');
@@ -93,6 +99,29 @@ export async function start() {
   apply();
   const wardrobe = setupWardrobe(walker, body.dress);
   setupMenu(walker, canvas, apply, wardrobe);
+  setupPhoto({ town, walker, renderer, scene, cam, touch });
+  setupPWA();
+  $('mutebtn').onclick = (ev) => {
+    (ev.currentTarget as HTMLElement).blur();
+    prefs.sound = !prefs.sound;
+    save();
+    sound.apply();
+  };
+
+  // En pantallas pequeñas solo quedan a la vista lo básico; el resto pasa al menú.
+  const small = matchMedia('(pointer: coarse), (max-width: 700px)');
+  const extras = ['time', 'streets', 'share'].map($);
+  function place() {
+    if (small.matches) $('extras').append(...extras);
+    else {
+      $('view3').before(extras[0]);
+      $('mutebtn').before(extras[1], extras[2]);
+    }
+  }
+  small.addEventListener('change', place);
+  place();
+  // Antes de que actúe el botón, se cierra el menú.
+  $('extras').addEventListener('click', () => ($('menu') as HTMLDialogElement).close(), { capture: true });
 
   // Primera visita: presentación, después el personaje y a pasear.
   const intro = $('intro') as HTMLDialogElement;
@@ -132,7 +161,7 @@ export async function start() {
   };
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
-    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, T 3ª persona, V aérea, M mapa, B calles, Esc menú.';
+    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, T 3ª persona, V aérea, M mapa, B calles, P foto, Esc menú.';
   $('demo').hidden = !town.demo;
   $('jump').hidden = !touch;
   $('loading').remove();
@@ -149,6 +178,7 @@ export async function start() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     walker.update(dt);
+    sound.update(night);
     frame();
     body.update(walker, dt);
     const far = walker.aerial ? 1600 : 900;
@@ -164,6 +194,11 @@ export async function start() {
       $('street').textContent = town.street(walker.e, walker.n);
     }
     ui.update();
+    const speaker = prefs.sound ? '🔊' : '🔇';
+    if ($('mutebtn').textContent !== speaker) {
+      $('mutebtn').textContent = speaker;
+      $('mutebtn').setAttribute('aria-label', prefs.sound ? 'Silenciar' : 'Activar el sonido');
+    }
     $('cross').hidden = !prefs.cross || prefs.third || walker.aerial || walker.editing;
     const label = prefs.third ? '1ª persona' : '3ª persona';
     if ($('view3').textContent !== label) $('view3').textContent = label;
@@ -184,7 +219,7 @@ export async function start() {
     }
   });
   if (import.meta.env.DEV) {
-    Object.assign(window, { walker, renderer, town });
+    Object.assign(window, { walker, renderer, town, sound });
     import('./notes').then((m) => m.setupNotes({ town, walker, renderer, scene, cam }));
   }
 }

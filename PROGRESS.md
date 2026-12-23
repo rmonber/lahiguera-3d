@@ -71,6 +71,13 @@
 - Menú → Mi personaje: nombre, peinado y colores de piel, pelo y ropa; se guarda solo en el navegador (no hay
   multijugador: el nombre no lo ve nadie más). Probado con `tools/personaje-test.mjs`.
 
-## Presentación de primera visita (23-12, en desarrollo, sin publicar)
+## Presentación de primera visita (23-12, publicado)
 - Creador, colaboración y datos; después el vestuario y «¡A jugar!». Se puede saltar y volver a ver desde el menú.
 - El botón de la vista aérea dice «Volver a pie» cuando estás arriba. Probado con `tools/intro-test.mjs`.
+
+## Móvil despejado, sonido, app y modo foto (23-12, en desarrollo, sin publicar)
+- En móvil quedan vista aérea, cámara, sonido y menú; hora, calles y compartir pasan al menú.
+- Sonido sintetizado (pasos, pájaros, grillos, campanadas a las horas), con botón para silenciar y volumen.
+- PWA: manifiesto, iconos y `sw.js`; probado sin conexión contra la imagen de producción (`tools/pwa-test.mjs`).
+- Modo foto (menú o P): la imagen lleva la calle y la atribución. Probado con `tools/extras-test.mjs`.
+- Sin probar en móviles reales: cómo suena, el aviso de instalación y compartir la foto.

@@ -7,6 +7,10 @@ const title = 'Lahiguera en 3D';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Paseo 3D por el casco urbano de Lahiguera (Jaén)." />
+    <meta name="theme-color" content="#2b3440" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title}</title>
   </head>
   <body>
@@ -21,18 +25,30 @@ const title = 'Lahiguera en 3D';
       <button id="view3" type="button">3ª persona</button>
       <button id="streets" type="button">Calles</button>
       <button id="share" type="button">Compartir</button>
+      <button id="mutebtn" type="button" aria-label="Silenciar">🔊</button>
       <button id="menubtn" type="button">Menú</button>
     </nav>
     <button id="jump" type="button" hidden>Saltar</button>
     <button id="mapbtn" type="button" aria-label="Abrir el mapa"><canvas id="minimap"></canvas></button>
     <div id="cross" hidden aria-hidden="true"></div>
+    <div id="photobar" hidden>
+      <button id="shoot" type="button">Hacer foto</button>
+      <button id="photoexit" type="button">Salir</button>
+    </div>
+    <div id="flash" aria-hidden="true"></div>
     <dialog id="menu" aria-label="Menú">
       <form method="dialog"><button autofocus>Seguir paseando</button></form>
       <div class="panel">
+        <div id="extras"></div>
+        <button id="photobtn" type="button">Modo foto</button>
         <button id="dressbtn" type="button">Mi personaje</button>
         <button id="introbtn" type="button">Ver la presentación</button>
+        <button id="installbtn" type="button" hidden>Instalar como app</button>
+        <p id="installhelp" hidden>En Safari: botón Compartir → «Añadir a pantalla de inicio».</p>
         <details open>
           <summary>Ajustes</summary>
+          <label>Sonido <input type="checkbox" data-pref="sound" /></label>
+          <label>Volumen <input type="range" min="0.1" max="1" step="0.05" data-pref="volume" /></label>
           <label>Tercera persona <input type="checkbox" data-pref="third" /></label>
           <label>Cruceta <input type="checkbox" data-pref="cross" /></label>
           <label>Balanceo al andar <input type="checkbox" data-pref="bob" /></label>
@@ -46,7 +62,7 @@ const title = 'Lahiguera en 3D';
         </details>
         <details>
           <summary>Controles</summary>
-          <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · T 3ª persona · V vista aérea · M mapa · B buscar calle · Esc menú.</p>
+          <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · T 3ª persona · V vista aérea · M mapa · B buscar calle · P modo foto (Intro dispara) · Esc menú.</p>
           <p><b>Móvil:</b> pulgar izquierdo camina (a fondo, corre) · pulgar derecho mira · botón Saltar · toca el minimapa para abrirlo.</p>
         </details>
         <details>
@@ -167,7 +183,17 @@ const title = 'Lahiguera en 3D';
   label input[type="checkbox"] { width: 22px; height: 22px; }
   label input[type="range"] { width: 45%; }
   select { min-height: 32px; font: inherit; }
-  #dressbtn, #introbtn { width: 100%; margin-bottom: 8px; background: #3e4c59; }
+  #extras { display: grid; gap: 8px; }
+  #extras:not(:empty) { margin-bottom: 8px; }
+  #extras button { width: 100%; background: #3e4c59; }
+  #installhelp { font-size: 14px; }
+  #photobar:not([hidden]) { display: flex; }
+  #photobar { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 64px); transform: translateX(-50%); gap: 8px; }
+  #photobar button { white-space: nowrap; }
+  #shoot { background: #ffd28a; color: #1f2933; font-weight: 700; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  body.photo :is(nav, #mapbtn, #street, #stats, #cross, #jump, #help, #toast) { display: none; }
+  #photobtn, #installbtn, #dressbtn, #introbtn { width: 100%; margin-bottom: 8px; background: #3e4c59; }
   #intro[open] { width: min(94vw, 460px); grid-template-rows: minmax(0, 1fr) auto auto; padding: 20px; }
   #intro::backdrop { background: #0b1424cc; }
   #intro h1 { font-size: 28px; margin-bottom: 8px; }

@@ -8,6 +8,8 @@ export const prefs = {
   sens: 1,
   fov: 70,
   quality: 'media' as 'baja' | 'media' | 'alta',
+  sound: true,
+  volume: 0.7,
   name: '',
   welcomed: false, // ya ha pasado por la bienvenida
   style: 'corto',

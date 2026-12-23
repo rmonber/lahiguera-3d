@@ -1,0 +1,27 @@
+// Service worker, instalación y uso sin conexión, contra la web construida. Uso: node pwa-test.mjs http://localhost:8199
+import { chromium } from 'playwright';
+const url = process.argv[2];
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const context = await browser.newContext({ viewport: { width: 700, height: 500 } });
+await context.addInitScript(() => localStorage.setItem('lahiguera-ajustes', '{"welcomed":true,"quality":"baja"}'));
+const page = await context.newPage();
+let problems = 0;
+const check = (ok, text) => { console.log(ok ? 'ok ' : 'MAL', text); if (!ok) problems++; };
+page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('ReadPixels')) { problems++; console.log(m.text().slice(0, 200)); } });
+const loaded = () => page.waitForSelector('#loading', { state: 'detached', timeout: 180_000 });
+await page.goto(url);
+await loaded();
+await page.waitForTimeout(6000);
+const cached = await page.evaluate(async () => (await (await caches.open('lahiguera-v1')).keys()).map((r) => new URL(r.url).pathname));
+console.log('guardado:', cached.join(' '));
+check(cached.includes('/') && cached.includes('/data/town.bin') && cached.some((p) => p.endsWith('.js')) && cached.some((p) => p.endsWith('.css')), 'lo necesario queda guardado');
+const cdp = await context.newCDPSession(page);
+const { errors } = await cdp.send('Page.getAppManifest');
+check(errors.length === 0, `manifiesto sin errores ${JSON.stringify(errors)}`);
+await context.setOffline(true);
+await page.goto(`${url}/?p=10,10,0,0,0`);
+await loaded();
+await page.waitForTimeout(3000);
+check(await page.locator('#street').textContent() !== null, 'abre sin conexión, también un enlace compartido');
+await browser.close();
+console.log(`fallos, errores y avisos: ${problems}`);
