@@ -109,17 +109,17 @@
 - Bici y ciclomotor sin marcha atrás (parados se giran empujando); solo el todoterreno la tiene.
 - Sin probar: el tacto al conducir, el sonido del motor y los fps en móvil y ordenador con todo lo nuevo.
 
-## Menús con controles propios (23-12, en desarrollo)
+## Menús con controles propios (23-12, publicado)
 - Desplegables, interruptores, barras, apartados y enlace para compartir propios, sin los del navegador.
 - Probado con `tools/controles-test.mjs`, `menu-test`, `personaje-test` y `extras-test`.
 - El mantenedor ha instalado la PWA en el móvil: unos 100 fps de media.
 
-## Pantallas apaisadas y tablet (23-12, en desarrollo)
+## Pantallas apaisadas y tablet (23-12, publicado)
 - Móvil en horizontal: «Saltar» ya no tapa «Menú», botones en dos columnas, menú y presentación a lo ancho y mapa
   a toda la altura. Minimapa más grande en tablet.
 - `tools/responsive-test.mjs` (2 de PC, 4 de móvil y 2 de tablet): sin solapes ni botones fuera de la pantalla.
 - Sin probar en una tablet real ni en el móvil en horizontal.
 
-## Guardado en el dispositivo (23-12, en desarrollo)
+## Guardado en el dispositivo (23-12, publicado)
 - Además de ajustes y personaje, se guardan la hora elegida y el último sitio y mirada (se aparece a pie).
 - Probado con `tools/guardado-test.mjs`.
