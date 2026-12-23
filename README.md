@@ -43,7 +43,8 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/facades.ts`, `geo.ts` | Rejas, balcones, persianas, puertas y portones (lo menudo, solo de cerca) |
 | `web/src/lib/life.ts` | Coches aparcados, gatos, golondrinas y chimeneas con humo |
-| `web/src/lib/controls.ts` | Teclado, ratón y táctil |
+| `web/src/lib/controls.ts` | Teclado, ratón y táctil; andar y conducir |
+| `web/src/lib/vehicles.ts` | Bicicleta, ciclomotor (tipo Derbi Variant) y todoterreno (tipo Santana) |
 | `web/src/lib/body.ts` | Cuerpo del paseante (primera y tercera persona) |
 | `web/src/lib/wardrobe.ts` | Nombre y aspecto del personaje (Menú → Mi personaje) |
 
@@ -70,14 +71,16 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 - **Aproximación:** forma de los tejados (dos aguas o plano), colores, puertas, ventanas, rejas, balcones, persianas y zócalos. Donde no hay LiDAR, 3 m por planta.
 - **Ambiente, no es dato:** aceras y farolas se colocan solas a lo largo de las calles con nombre; la especie
   de los árboles del campo (olivo) se da por supuesta. Coches, gatos, golondrinas (marzo a septiembre) y
-  humo (noviembre a marzo) son inventados; la estación se puede cambiar en el menú.
+  humo (noviembre a marzo) son inventados; la estación se puede cambiar en el menú. Los vehículos son modelos
+  aproximados, sin logotipos.
 
 ## Controles
 
 - **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea, M para el mapa,
   B para buscar una calle, Espacio para saltar,
-  T para la tercera persona y Esc para el menú.
-- **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botón «Saltar».
+  T para la tercera persona, E para subir a un vehículo o bajar y Esc para el menú.
+- **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botones «Saltar» y «Vehículo».
+- **Al volante:** adelante acelera, atrás frena y da marcha atrás, a los lados tuerce y Mayús corre más.
 - **Mapa:** toca un punto para ir allí; rueda, pellizco o +/− para acercar y arrastra para moverte. **Compartir:** copia un enlace que abre la web donde estás.
 
 ## Rendimiento

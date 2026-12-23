@@ -101,3 +101,9 @@
 ## Vida en las calles (23-12, en desarrollo)
 - 140 coches aparcados (frenan como una pared), 30 gatos que huyen, golondrinas y chimeneas con humo.
 - Golondrinas de marzo a septiembre y humo de noviembre a marzo; Menú → Ajustes → Estación. `tools/vida-test.mjs`.
+
+## Vehículos (23-12, en desarrollo)
+- Bicicleta, ciclomotor tipo Derbi Variant y todoterreno tipo Santana (tecla E o botón «Vehículo»), con su
+  conducción, postura del personaje en 1ª y 3ª persona y sonido de motor o carraca.
+- Probado con `tools/vehiculos-test.mjs`: avanzan, giran, frenan, marcha atrás y no atraviesan paredes; 0 errores.
+- Sin probar: el tacto al conducir, el sonido del motor y los fps en móvil y ordenador con todo lo nuevo.

@@ -155,7 +155,8 @@ export function buildBody() {
   let t = 0, outside: boolean | null = null;
   /** Postura al volante: las piernas buscan los pies (pedales o estriberas) y los brazos, el manillar. */
   function sit(w: Walker, ride: (typeof VEHICLES)[keyof typeof VEHICLES]) {
-    torso.position.z = 0;
+    // Desde los ojos el tronco va atrás, para no mirar por dentro del cuello de la camiseta.
+    torso.position.z = prefs.third ? 0 : 0.14;
     torso.rotation.y = 0;
     for (const l of limbs) {
       let [footY, footZ] = ride.feet;
