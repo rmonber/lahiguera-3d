@@ -141,6 +141,13 @@
 - Probado con `tools/portales-test.mjs`: 6 búsquedas, capturas revisadas y consola sin errores. Sin probar: fps.
 - Los volúmenes sin ningún portal conservan la puerta colocada a ojo.
 
+## Sol y Luna al salir y ponerse (26-12, solo en desarrollo)
+- Frente a JPL Horizons (25 a 27-12, minuto a minuto): error máximo de 0,31° en la Luna y 0,00° en el Sol.
+- Se añade la refracción (antes salían unos 5 min tarde) y los discos ampliados asoman cuando lo hace el borde real.
+- Las nubes altas pesan menos, para no tapar la Luna con un velo de cirros.
+- Capturas con el reloj fijado: `tools/astros-test.mjs`.
+- No se modelan los cerros lejanos (más de 750 m): en la realidad pueden retrasar unos minutos la salida.
+
 ## Fachadas locales (23-12, publicado)
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda

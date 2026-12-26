@@ -1,7 +1,7 @@
 /** Cielo: degradado, Sol, Luna con su fase, nubes, estrellas reales, lluvia y nieve.
  *  El cielo se dibuja en el plano lejano (z = w), así no depende de la distancia de dibujado. */
 import * as THREE from 'three';
-import { starMatrix } from './sun';
+import { apparent, starMatrix } from './sun';
 import type { Weather } from './weather';
 
 const FAR = 'vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * dir, 1.0); gl_Position = p.xyww;';
@@ -53,7 +53,7 @@ function dome() {
         // Sol (ampliado para que se vea) y su resplandor.
         float s = max(dot(d, sunDir), 0.0);
         col += glow * (pow(s, 8.0) * 0.18 + pow(s, 200.0) * 0.5) * (1.0 - cover * 0.8);
-        col = mix(col, vec3(1.0, 0.96, 0.82), smoothstep(0.99983, 0.9999, dot(d, sunDir)) * step(-0.01, d.y));
+        col = mix(col, vec3(1.0, 0.96, 0.82), smoothstep(0.99983, 0.9999, dot(d, sunDir)) * step(0.0, d.y));
         // Luna: una esfera iluminada desde donde está el Sol, así sale la fase.
         const float R = 0.028;
         if (dot(d, moonDir) > 0.98 && d.y > 0.0) {
@@ -178,8 +178,15 @@ function falling(count: number, snow: boolean) {
 
 const mix = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const toDir = (v: THREE.Vector3, { alt, az }: { alt: number; az: number }) =>
-  v.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt));
+// Radios con que se dibujan (la Luna, R en el sombreador) y los reales, en radianes.
+const SUN_R = 0.017, MOON_R = 0.028, REAL_R = 0.0046;
+/** Dirección en la que se dibuja. Como el disco va ampliado, cerca del horizonte se baja la diferencia de radios:
+ *  así su borde asoma y desaparece cuando lo hace el de verdad. */
+function toDir(v: THREE.Vector3, { alt, az }: { alt: number; az: number }, radius: number) {
+  const seen = apparent(alt);
+  alt = seen - (radius - REAL_R) * clamp(1 - seen / 0.09);
+  return v.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt));
+}
 
 export function buildSky(touch: boolean) {
   const sky = dome(), night = stars();
@@ -201,8 +208,8 @@ export function buildSky(touch: boolean) {
     u.glow.value.copy(mix('#ff8a3c', '#fff2d0', 1 - warm)).multiplyScalar(day);
     u.cloudColor.value.copy(mix('#1c2334', '#f2f4f7', day).lerp(new THREE.Color('#ffb98a'), warm * 0.6)
       .lerp(mix('#10151f', w.storm ? '#59606b' : '#b4bbc4', day), grey));
-    toDir(u.sunDir.value, s);
-    toDir(u.moonDir.value, m);
+    toDir(u.sunDir.value, s, SUN_R);
+    toDir(u.moonDir.value, m, MOON_R);
     u.night.value = 1 - day;
     u.cover.value = w.cloud;
     u.haze.value = w.fog;

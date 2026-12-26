@@ -13,6 +13,10 @@ function horizontal(ra: number, dec: number, date: Date) {
   return { alt, az };
 }
 
+/** Altura a la que se ve un astro: el aire lo levanta, más de medio grado en el horizonte (fórmula de Sæmundsson). */
+export const apparent = (alt: number) =>
+  alt < -2 * RAD ? alt : alt + (1.02 / 60) * RAD / Math.tan(alt + (10.3 / (alt / RAD + 5.11)) * RAD);
+
 /** Matriz (por filas) que pasa de coordenadas ecuatoriales a las de la escena: x este, y arriba, z sur. */
 export function starMatrix(date: Date): number[] {
   const t = sidereal(date), c = Math.cos(t), s = Math.sin(t), cl = Math.cos(LAT), sl = Math.sin(LAT);
