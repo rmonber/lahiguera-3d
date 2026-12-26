@@ -124,7 +124,7 @@
 - Además de ajustes y personaje, se guardan la hora elegida y el último sitio y mirada (se aparece a pie).
 - Probado con `tools/guardado-test.mjs`.
 
-## Plazas, parques y sitios con nombre (26-12, solo en desarrollo)
+## Plazas, parques y sitios con nombre (26-12, publicado)
 - `fetch.py` descarga aparte `raw/poi.json` (parques, pistas, piscinas, mobiliario y sitios de OSM);
   `bake.py` mete 76 sitios en `town.bin` (359 KB).
 - Los parques tienen sus árboles medidos con LiDAR (733 árboles en total, antes 641) y dejan de contar como olivar.
