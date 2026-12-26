@@ -1,7 +1,7 @@
 /** Minimapa, buscador de calles y enlace para compartir el sitio donde estás. */
 import type { Walker } from './controls';
 import type { Spot } from './places';
-import type { Town } from './town';
+import type { Portal, Town } from './town';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -230,6 +230,13 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
     walker.goTo(at.e, at.n, at.yaw);
     streetDlg.close();
   }
+  /** Delante del portal y mirándolo. */
+  function goPortal(p: Portal) {
+    const nx = p.nx ?? 0, ny = p.ny ?? -1;
+    const d = [4, 3, 5, 2, 6, 1.2].find((d) => !town.blocked(p.e + nx * d, p.n + ny * d, 0.4)) ?? 0;
+    walker.goTo(p.e + nx * d, p.n + ny * d, Math.atan2(nx, -ny), 0.05);
+    streetDlg.close();
+  }
   function filter() {
     const found = names.filter((x) => plain(x).includes(plain(q.value.trim())));
     const item = (text: string, go: () => void) => {
@@ -241,11 +248,16 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
       return li;
     };
     const spots = places.filter((p) => plain(p.name).includes(plain(q.value.trim())));
+    // «ancha 12»: el portal 12 de las calles que contengan «ancha».
+    const asked = /^(.*?)[\s,]+(\d+\s?[a-z]?)$/.exec(plain(q.value.trim()));
+    const doors = asked ? town.portals.filter((p) => plain(p.num) === asked[2].replace(/\s/, '') && plain(p.street).includes(asked[1]))
+      .sort((a, b) => a.street.localeCompare(b.street, 'es')).slice(0, 12) : [];
     list.replaceChildren(
+      ...doors.map((p) => item(`🚪 ${p.street}, ${p.num}`, () => goPortal(p))),
       ...spots.map((p) => item(`📍 ${p.name}`, () => { walker.goTo(p.e, p.n, p.yaw, 0.08); streetDlg.close(); })),
       ...found.map((name) => item(name, () => goStreet(name))),
     );
-    if (!list.childElementCount) list.textContent = 'No hay ninguna calle ni sitio con ese nombre.';
+    if (!list.childElementCount) list.textContent = 'No hay ninguna calle, portal ni sitio con ese nombre.';
   }
   q.oninput = filter;
   q.onkeydown = (ev) => {

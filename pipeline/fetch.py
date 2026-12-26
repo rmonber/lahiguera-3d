@@ -16,11 +16,12 @@ S.headers["User-Agent"] = "lahiguera-3d/0.1 (proyecto personal)"
 ATOM = {"a": "http://www.w3.org/2005/Atom"}
 
 
-def catastro():
-    dst = c.RAW / "buildingpart.gml"
+def catastro(feed, suffix, dst):
+    """Del feed ATOM provincial, el fichero `suffix` del ZIP del municipio."""
+    dst = c.RAW / dst
     if dst.exists():
         return
-    r = S.get(c.CATASTRO_FEED, timeout=90)
+    r = S.get(feed, timeout=90)
     r.raise_for_status()
     root = etree.fromstring(r.content)
     pat = re.compile(r"^\s*\d{5}-\s*" + c.MUNICIPIO, re.I)
@@ -37,7 +38,7 @@ def catastro():
     r = S.get(urls[0], timeout=300)
     r.raise_for_status()
     with zipfile.ZipFile(io.BytesIO(r.content)) as z:
-        name = next(n for n in z.namelist() if n.lower().endswith("buildingpart.gml"))
+        name = next(n for n in z.namelist() if n.lower().endswith(suffix))
         dst.write_bytes(z.read(name))
     print("Catastro OK:", name)
 
@@ -154,7 +155,8 @@ def osm_api(bbox):
 
 if __name__ == "__main__":
     c.RAW.mkdir(exist_ok=True)
-    catastro()
+    catastro(c.CATASTRO_FEED, "buildingpart.gml", "buildingpart.gml")
+    catastro(c.ADDRESS_FEED, ".gml", "address.gml")
     mdt()
     osm()
     poi()

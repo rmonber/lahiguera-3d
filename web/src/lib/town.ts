@@ -10,6 +10,7 @@ export interface Building {
 export interface Road { pts: Float32Array; width: number; name: string }
 /** Sitio de OSM: `xy` es un punto o un anillo; `b`, si el recinto es un edificio. */
 export interface Place { k: string; n?: string; s?: string; b?: number; xy: number[] }
+export interface Portal { street: string; num: string; e: number; n: number; nx?: number; ny?: number } // nx, ny: hacia fuera de su pared
 export type Surface = 'asfalto' | 'acera' | 'tierra';
 /** Camino o senda de tierra: town.bin solo guarda el ancho, y 3 m y 1,5 m son los de `track` y `path` en bake.py. */
 export const isDirt = (r: Road) => r.width === 3 || r.width === 1.5;
@@ -21,6 +22,7 @@ export class Town {
   buildings: Building[] = [];
   roads: Road[] = [];
   places: Place[];
+  portals: Portal[];
   trees: Float32Array;
   treeH: Float32Array; // altura de cada árbol (m); vacío si no vienen del LiDAR
   heights: Float32Array;
@@ -49,6 +51,8 @@ export class Town {
     const metres = (k: string) => Float32Array.from(sec(k), (v) => v * m.scale);
     this.n = m.n; this.step = m.step; this.demo = m.demo; this.origin = m.origin;
     this.places = m.places ?? [];
+    this.portals = (m.portals?.list ?? []).map(([s, num, e, n]: [number, string, number, number]) =>
+      ({ street: m.portals.streets[s], num, e, n }));
     this.half = ((m.n - 1) * m.step) / 2;
     this.heights = metres('terrain');
     this.trees = metres('trees');

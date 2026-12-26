@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import struct
+import unicodedata
 
 import numpy as np
 import rasterio
@@ -176,6 +177,74 @@ def area(place):
     return make_valid(Polygon(xy)) if len(xy) > 2 else None
 
 
+VIAS = {"CL": "Calle", "AV": "Avenida", "PZ": "Plaza", "TR": "Travesía", "CR": "Carretera",
+        "CM": "Camino", "CT": "Cuesta"}
+
+
+def cadastre_name(text):
+    """"CR ARJONA DE" -> "Carretera de Arjona"."""
+    for short, full in (("NTRA ", "NUESTRA "), (" SRA ", " SEÑORA "), ("CONSOLACIO", "CONSOLACIÓN"), ("VALLES", "VALLÉS")):
+        text = re.sub(short + (r"\b" if short[-1] != " " else ""), full, text)
+    kind, _, rest = text.partition(" ")
+    words = rest.lower().split()
+    tail = []
+    while words and words[-1] in ("de", "del", "la", "las", "los"):
+        tail.insert(0, words.pop())
+    name = " ".join(w if w in ("de", "del", "la", "las", "los", "y") else w.capitalize() for w in words)
+    return " ".join([VIAS.get(kind, kind.capitalize()), *tail, name])
+
+
+def read_portals(o, roads):
+    """Portales del Catastro: {streets: [nombre], list: [[calle, número, e, n]]}."""
+    path = c.RAW / "address.gml"
+    if not path.exists():
+        return {"streets": [], "list": []}
+    streets, found = {}, []
+    for _, el in etree.iterparse(str(path), events=("end",)):
+        kind = local(el)
+        if kind == "ThoroughfareName":
+            key = next(v for k, v in el.attrib.items() if k.endswith("}id"))
+            streets[key] = next((d.text.strip() for d in el.iter() if local(d) == "text" and d.text), "")
+            el.clear()
+        elif kind == "Address":
+            pos = number = street = None
+            for d in el.iter():
+                n = local(d)
+                if n == "pos":
+                    pos = np.array(d.text.split()[:2], float) - o
+                elif n == "designator" and not len(d):
+                    number = (d.text or "").strip()
+                elif n == "component":
+                    ref = next((v for k, v in d.attrib.items() if k.endswith("}href")), "")
+                    if ".TN." in ref:
+                        street = ref.lstrip("#")
+            # Sin número ("S-N") o en diseminado no hay portal que buscar.
+            if pos is not None and street and number and number[0] in "123456789" and np.abs(pos).max() < c.HALF - 20:
+                found.append((street, number, pos))
+            el.clear()
+    named = [r for r in roads if r[2]]
+    tree = STRtree([r[0] for r in named]) if named else None
+    names = {}
+    for key in {s for s, _, _ in found}:
+        raw = streets.get(key, "")
+        if not raw or raw.startswith("DS "):
+            continue
+        # Se usa el nombre de OSM (el del visor) si la mayoría de sus portales dan a una misma calle.
+        near = [named[tree.nearest(Point(p))][2] for s, _, p in found if s == key] if tree else []
+        best = max(set(near), key=near.count) if near else ""
+        plain = lambda s: unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode()
+        same = best and set(plain(cadastre_name(raw)).split()[1:]) & set(plain(best).split()[1:]) - {"de", "del", "la"}
+        names[key] = best if same and near.count(best) > len(near) / 2 else cadastre_name(raw)
+    order = sorted(set(names.values()))
+    out, seen = [], set()
+    for street, number, p in found:
+        if street not in names or (names[street], number) in seen:
+            continue
+        seen.add((names[street], number))
+        out.append([order.index(names[street]), number, round(float(p[0]), 1), round(float(p[1]), 1)])
+    return {"streets": order, "list": out}
+
+
 def edges(poly):
     for r in (poly.exterior, *poly.interiors):
         a = np.array(r.coords)
@@ -195,6 +264,7 @@ def main():
     h, alt, n = terrain(o)
     roads, trees = read_osm(o)
     places = read_places(o)
+    portals = read_portals(o, roads)
     parks = [g for p in places if p["k"] == "park" and (g := area(p))]
     open_air = [g for p in places if p["k"] in GREEN and (g := area(p))]
 
@@ -267,13 +337,13 @@ def main():
         blob += a.tobytes()
         blob += b"\0" * (-len(blob) % 4)
     meta = json.dumps({"origin": o.tolist(), "alt": alt, "n": n, "step": c.STEP, "scale": SCALE,
-                       "demo": args.demo, "names": names, "places": places, "sections": index},
+                       "demo": args.demo, "names": names, "places": places, "portals": portals, "sections": index},
                       ensure_ascii=False, separators=(",", ":")).encode()
     meta += b" " * (-len(meta) % 4)
     c.OUT.parent.mkdir(parents=True, exist_ok=True)
     c.OUT.write_bytes(b"LHG1" + struct.pack("<I", len(meta)) + meta + blob)
     print(f"{len(parts)} volúmenes, {len(roads)} viales, {len(trees)} árboles, {len(olives)} olivos, "
-          f"{len(places)} sitios, centro {o}, cota {alt:.0f} m -> {c.OUT.stat().st_size / 1024:.0f} KB")
+          f"{len(places)} sitios, {len(portals['list'])} portales en {len(portals['streets'])} calles, centro {o}, cota {alt:.0f} m -> {c.OUT.stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":

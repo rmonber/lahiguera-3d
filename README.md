@@ -16,7 +16,7 @@ docker compose up
 cd pipeline
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python fetch.py   # Catastro + MDT05 + OSM (calles y sitios) -> raw/
+python fetch.py   # Catastro (edificios y portales) + MDT05 + OSM (calles y sitios) -> raw/
 python bake.py    # raw/ -> web/public/data/town.bin
 
 # Datos reales en contenedor (sin instalar nada)
@@ -40,6 +40,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/lidar.py` | Alturas, tejados y árboles desde PNOA-LiDAR (opcional) |
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/places.ts` | Pistas, piscinas, zonas infantiles, bancos, fuentes y rótulos con su nombre |
+| `web/src/lib/portals.ts` | Placas con el número de portal |
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/facades.ts`, `geo.ts` | Rejas, balcones, persianas, puertas y portones (lo menudo, solo de cerca) |
@@ -68,7 +69,7 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 
 ## Qué es dato y qué es invención
 
-- **Dato:** planta de los edificios, número de plantas, relieve, calles y sus nombres; dónde están los parques, pistas,
+- **Dato:** planta de los edificios, número de plantas, número y sitio de cada portal (ahí van las puertas), relieve, calles y sus nombres; dónde están los parques, pistas,
   piscinas, bancos y fuentes, y cómo se llaman los sitios (OpenStreetMap).
 - **Medido con LiDAR (2024):** altura de fachada, azotea o tejado inclinado, árboles y olivares.
 - **Aproximación:** forma de los tejados (dos aguas o plano), colores, puertas, ventanas, rejas, balcones, persianas y zócalos. Donde no hay LiDAR, 3 m por planta.
@@ -81,7 +82,7 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 ## Controles
 
 - **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea, M para el mapa,
-  B para buscar una calle o un sitio (ayuntamiento, farmacia, parques…), Espacio para saltar,
+  B para buscar una calle, un portal («ancha 5») o un sitio (ayuntamiento, farmacia, parques…), Espacio para saltar,
   T para la tercera persona, E para subir a un vehículo o bajar y Esc para el menú.
 - **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botones «Saltar» y «Vehículo».
 - **Al volante:** adelante acelera, atrás frena (solo el todoterreno da marcha atrás), a los lados tuerce y Mayús corre más.

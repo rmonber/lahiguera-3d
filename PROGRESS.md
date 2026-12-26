@@ -134,6 +134,13 @@
 - Coste a pie frente a producción: PC 226 → 239 llamadas y 519 → 550 mil triángulos; móvil 191 → 201 y 331 → 362 mil.
 - Pendiente del mantenedor: confirmar en qué pared va cada rótulo y si falta o sobra algún sitio.
 
+## Números de portal (26-12, solo en desarrollo)
+- `fetch.py` descarga también `address.gml` del Catastro; `bake.py` mete 1.065 portales de 46 calles en `town.bin` (382 KB).
+- Las puertas se ponen en su portal, con la placa del número al lado, y se puede buscar «calle y número».
+- Nombres: el de OpenStreetMap si coincide; si no, el del Catastro con las abreviaturas desplegadas.
+- Probado con `tools/portales-test.mjs`: 6 búsquedas, capturas revisadas y consola sin errores. Sin probar: fps.
+- Los volúmenes sin ningún portal conservan la puerta colocada a ojo.
+
 ## Fachadas locales (23-12, publicado)
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda

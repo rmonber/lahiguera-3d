@@ -15,6 +15,7 @@ FETCH_HALF = 1_400.0  # semilado descargado (margen para recentrar)
 # Catastro puede conservar la denominación antigua del municipio.
 MUNICIPIO = r"(LA\s?HIGUERA|HIGUERA DE ARJONA)\b"
 CATASTRO_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/23/ES.SDGC.bu.atom_23.xml"
+ADDRESS_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/23/ES.SDGC.ad.atom_23.xml"
 WCS = "https://servicios.idee.es/wcs-inspire/mdt"
 WCS_COVERAGE = "Elevacion25830_5"
 # Se prueban en orden: el principal a veces devuelve 502 o no responde.

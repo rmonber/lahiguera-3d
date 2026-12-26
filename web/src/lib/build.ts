@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { BLINDS, DOORS, FRAMES, GATES, facadeDetail } from './facades';
 import { LOCALES } from './locales';
+import { plaques } from './portals';
 import { byTile, TILE } from './tiles';
 import { isDirt, type Building, type Town } from './town';
 
@@ -100,6 +101,43 @@ function roof(ms: Mesher, b: Building, y: number, id: number, eaveEdge?: number)
 const toV2 = (r: Float32Array) =>
   Array.from({ length: r.length / 2 }, (_, i) => new THREE.Vector2(r[i * 2], r[i * 2 + 1]));
 
+/** A cada portal, su pared: la arista libre más cercana (en metros desde su inicio). */
+function placePortals(t: Town) {
+  const best = t.portals.map(() => ({ d: 5, id: -1, k: -1, along: 0 }));
+  const grid = new Map<string, number[]>(), key = (e: number, n: number) => `${Math.floor(e / 20)},${Math.floor(n / 20)}`;
+  t.portals.forEach((p, i) => {
+    for (const de of [-6, 0, 6])
+      for (const dn of [-6, 0, 6]) {
+        const k = key(p.e + de, p.n + dn), l = grid.get(k) ?? grid.set(k, []).get(k)!;
+        if (!l.includes(i)) l.push(i);
+      }
+  });
+  t.buildings.forEach((b, id) => {
+    let k = 0;
+    for (const r of b.rings)
+      for (let i = 0; i < r.length; i += 2, k++) {
+        const j = (i + 2) % r.length, ax = r[i], ay = r[i + 1], dx = r[j] - ax, dy = r[j + 1] - ay;
+        const L = Math.hypot(dx, dy);
+        if (b.neigh[k] !== 0 || L < 0.8) continue;
+        for (const n of new Set([...(grid.get(key(ax, ay)) ?? []), ...(grid.get(key(ax + dx, ay + dy)) ?? [])])) {
+          const p = t.portals[n];
+          const s = Math.min(1, Math.max(0, ((p.e - ax) * dx + (p.n - ay) * dy) / (L * L)));
+          const d = Math.hypot(p.e - ax - dx * s, p.n - ay - dy * s);
+          if (d >= best[n].d) continue;
+          best[n] = { d, id, k, along: s * L };
+          p.nx = dy / L; p.ny = -dx / L;
+        }
+      }
+  });
+  const walls = new Map<number, Map<number, { along: number; num: string }[]>>();
+  best.forEach((w, n) => {
+    if (w.id < 0) return;
+    const edges = walls.get(w.id) ?? walls.set(w.id, new Map()).get(w.id)!;
+    (edges.get(w.k) ?? edges.set(w.k, []).get(w.k)!).push({ along: w.along, num: t.portals[n].num });
+  });
+  return walls;
+}
+
 export function buildTown(t: Town) {
   const group = new THREE.Group();
   const tiles = byTile(() => ({
@@ -107,6 +145,7 @@ export function buildTown(t: Town) {
   }));
 
   const detail = facadeDetail();
+  const plates = plaques(), portals = placePortals(t);
   /** ¿Da la pared a una calle? Solo esas llevan rejas, balcones y demás. */
   const faces = (e: number, n: number) => t.roads.some((r) => {
     for (let i = 2; i < r.pts.length; i += 2) {
@@ -161,21 +200,30 @@ export function buildTown(t: Town) {
           ms.quad(q(a, top - 0.06, 0), q(c, top - 0.06, 0), q(c, top - 0.06, 0.22), q(a, top - 0.06, 0.22));
         }
         const slots = Math.floor(L / 2.6);
-        const doorSlot = k === b.door ? Math.floor(slots / 2) : -1;
-        const gateSlot = street && slots >= 2 && rnd(id, 8) < 0.3 ? (k === b.door ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
+        // Puertas: donde hay portal; las paredes sin portal conocido, solo si el volumen no tiene ninguno.
+        const here = portals.get(id)?.get(k);
+        const slotOf = (along: number) => (slots ? Math.min(slots - 1, Math.floor((along / L) * slots)) : 0);
+        const doors = new Map<number, string>(); // hueco -> número (o vacío)
+        for (const p of here ?? []) if (!doors.has(slotOf(p.along))) doors.set(slotOf(p.along), p.num);
+        if (k === b.door && !portals.has(id)) doors.set(slots ? Math.floor(slots / 2) : 0, '');
+        const gateSlot = street && slots >= 2 && rnd(id, 8) < 0.3 ? (doors.size ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
         const color = pick(DOORS, id, 11), trim = pick(FRAMES, id, 12), shade = pick(BLINDS, id, 13);
-        if (k === b.door) {
-          const s = slots ? (doorSlot + 0.5) / slots : 0.5;
+        for (const [slot, num] of doors) {
+          const s = slots ? (slot + 0.5) / slots : 0.5;
           const e = a[0] + dx * s, n = a[1] + dy * s, h = t.height(e, n);
           if (h + 2.45 < top) {
             frames.add(e, h + 1.17, n, nx, ny, 1.36, 2.36, 0.045, '#d3cbba'); // jambas de piedra
             detail.add('door', e, h + 1.1, n, nx, ny, 0.065, 1.1, 2.2, color);
           }
+          if (!num) continue;
+          // La placa, a un lado de la puerta, sin salirse de la pared.
+          const d = Math.min(L - 0.16, s * L + 0.95) / L;
+          plates.list.push({ e: a[0] + dx * d + nx * 0.06, y: t.height(a[0] + dx * d, a[1] + dy * d) + 1.85, n: a[1] + dy * d + ny * 0.06, nx, ny, num });
         }
         for (let f = nb; f < b.floors; f++)
           for (let s = 0; s < slots; s++) {
             const seed = id * 31 + k * 7 + f * 3 + s;
-            if (f === 0 && s === doorSlot) continue;
+            if (f === 0 && doors.has(s)) continue;
             const w = (s + 0.5) / slots, e = a[0] + dx * w, n = a[1] + dy * w;
             const h = t.height(e, n), y = g + f * floorH + 1.7;
             if (f === 0 && s === gateSlot && h + 2.5 < top) {
@@ -209,9 +257,10 @@ export function buildTown(t: Town) {
     for (const [panels, mat] of [[p.frames, frameMat], [p.dark, darkMat], [p.lit, litMat]] as const)
       if (panels.m.length) group.add(panels.mesh(mat));
   }
-  const near = detail.build();
-  group.add(near.group);
-  return { group, litMat, detail: near.update };
+  const near = detail.build(), numbers = plates.build();
+  group.add(near.group, numbers.group);
+  const update = (e: number, n: number, aerial: boolean) => { near.update(e, n, aerial); numbers.update(e, n, aerial); };
+  return { group, litMat, detail: update };
 }
 
 export function buildTerrain(t: Town, texSize: number) {
