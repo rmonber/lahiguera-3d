@@ -134,7 +134,7 @@
 - Coste a pie frente a producción: PC 226 → 239 llamadas y 519 → 550 mil triángulos; móvil 191 → 201 y 331 → 362 mil.
 - Pendiente del mantenedor: confirmar en qué pared va cada rótulo y si falta o sobra algún sitio.
 
-## Números de portal (26-12, solo en desarrollo)
+## Números de portal (26-12, publicado)
 - `fetch.py` descarga también `address.gml` del Catastro; `bake.py` mete 1.065 portales de 46 calles en `town.bin` (382 KB).
 - Las puertas se ponen en su portal, con la placa del número al lado, y se puede buscar «calle y número».
 - Nombres: el de OpenStreetMap si coincide; si no, el del Catastro con las abreviaturas desplegadas.
