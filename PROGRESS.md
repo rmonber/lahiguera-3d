@@ -141,7 +141,7 @@
 - Probado con `tools/portales-test.mjs`: 6 búsquedas, capturas revisadas y consola sin errores. Sin probar: fps.
 - Los volúmenes sin ningún portal conservan la puerta colocada a ojo.
 
-## Sol y Luna al salir y ponerse (26-12, solo en desarrollo)
+## Sol y Luna al salir y ponerse (26-12, publicado)
 - Frente a JPL Horizons (25 a 27-12, minuto a minuto): error máximo de 0,31° en la Luna y 0,00° en el Sol.
 - Se añade la refracción (antes salían unos 5 min tarde) y los discos ampliados asoman cuando lo hace el borde real.
 - Las nubes altas pesan menos, para no tapar la Luna con un velo de cirros.
