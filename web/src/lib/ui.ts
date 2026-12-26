@@ -1,5 +1,6 @@
 /** Minimapa, buscador de calles y enlace para compartir el sitio donde estás. */
 import type { Walker } from './controls';
+import type { Spot } from './places';
 import type { Town } from './town';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -15,6 +16,12 @@ function paint(c: CanvasRenderingContext2D, t: Town, s: number) {
   const dot = Math.max(3, 3 * s);
   for (let i = 0; i < t.oliveH.length; i++)
     c.fillRect((t.olives[i * 2] + t.half) * s - dot / 2, (t.half - t.olives[i * 2 + 1]) * s - dot / 2, dot, dot);
+  const green: Record<string, string> = { park: '#8fae5f', pitch: '#b5705a', swimming_pool: '#4aa8c4', playground: '#d3ac6c' };
+  for (const p of t.places) {
+    if (!green[p.k] || p.xy.length < 6) continue;
+    c.fillStyle = green[p.k];
+    c.beginPath(); path(Float32Array.from(p.xy)); c.closePath(); c.fill();
+  }
   c.lineCap = c.lineJoin = 'round';
   c.strokeStyle = '#fff';
   for (const r of t.roads) {
@@ -70,7 +77,7 @@ function drawMap(t: Town) {
   return cv;
 }
 
-export function setupUI(town: Town, walker: Walker, touch: boolean) {
+export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot[]) {
   const base = drawMap(town), scale = MAP / (2 * town.half);
   const mini = $<HTMLCanvasElement>('minimap'), big = $<HTMLCanvasElement>('bigmap');
   const mapDlg = $<HTMLDialogElement>('mapdlg'), streetDlg = $<HTMLDialogElement>('streetdlg');
@@ -225,15 +232,20 @@ export function setupUI(town: Town, walker: Walker, touch: boolean) {
   }
   function filter() {
     const found = names.filter((x) => plain(x).includes(plain(q.value.trim())));
-    list.replaceChildren(...found.map((name) => {
+    const item = (text: string, go: () => void) => {
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button';
-      b.textContent = name;
-      b.onclick = () => goStreet(name);
+      b.textContent = text;
+      b.onclick = go;
       li.append(b);
       return li;
-    }));
-    if (!found.length) list.textContent = 'No hay ninguna calle con ese nombre.';
+    };
+    const spots = places.filter((p) => plain(p.name).includes(plain(q.value.trim())));
+    list.replaceChildren(
+      ...spots.map((p) => item(`📍 ${p.name}`, () => { walker.goTo(p.e, p.n, p.yaw, 0.08); streetDlg.close(); })),
+      ...found.map((name) => item(name, () => goStreet(name))),
+    );
+    if (!list.childElementCount) list.textContent = 'No hay ninguna calle ni sitio con ese nombre.';
   }
   q.oninput = filter;
   q.onkeydown = (ev) => {

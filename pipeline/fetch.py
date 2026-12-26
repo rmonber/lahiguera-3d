@@ -88,6 +88,54 @@ def osm():
     print("OSM OK: API de OpenStreetMap")
 
 
+POI = ("amenity", "leisure", "tourism", "shop")
+
+
+def poi():
+    """Parques, pistas, mobiliario y sitios con nombre de OSM."""
+    dst = c.RAW / "poi.json"
+    if dst.exists():
+        return
+    (x, y), h = c.SEED, c.FETCH_HALF
+    w, s, e, n = Transformer.from_crs(25830, 4326, always_xy=True).transform_bounds(
+        x - h, y - h, x + h, y + h)
+    q = "".join(f'nwr["{k}"]({s},{w},{n},{e});' for k in POI)
+    q = f"[out:json][timeout:60];({q});out geom;"
+    for url in c.OVERPASS:
+        try:
+            r = S.post(url, data={"data": q}, timeout=90)
+            r.raise_for_status()
+            data = r.json()
+            if data.get("remark") or not data.get("elements"):
+                raise ValueError(data.get("remark") or "respuesta vacía")
+        except (requests.RequestException, ValueError) as err:
+            print(f"Overpass no disponible ({url}): {err}")
+            continue
+        break
+    else:
+        data = poi_api(f"{w},{s},{e},{n}")
+    dst.write_text(json.dumps(data), encoding="utf-8")
+    print("OSM sitios OK:", len(data["elements"]))
+
+
+def poi_api(bbox):
+    """Lo mismo desde la API de OSM (solo puntos y vías; las relaciones se pierden)."""
+    r = S.get(c.OSM_API, params={"bbox": bbox}, timeout=120)
+    r.raise_for_status()
+    els = r.json()["elements"]
+    nodes = {el["id"]: el for el in els if el["type"] == "node"}
+    out = []
+    for el in els:
+        if not any(k in el.get("tags", {}) for k in POI):
+            continue
+        if el["type"] == "node":
+            out.append(el)
+        elif el["type"] == "way":
+            geom = [{"lat": nodes[i]["lat"], "lon": nodes[i]["lon"]} for i in el["nodes"] if i in nodes]
+            out.append({"type": "way", "id": el["id"], "tags": el["tags"], "geometry": geom})
+    return {"elements": out}
+
+
 def osm_api(bbox):
     """Misma zona desde la API de OSM, con la forma que da Overpass con "out geom"."""
     r = S.get(c.OSM_API, params={"bbox": bbox}, timeout=120)
@@ -109,3 +157,4 @@ if __name__ == "__main__":
     catastro()
     mdt()
     osm()
+    poi()

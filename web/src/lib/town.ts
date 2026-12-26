@@ -8,6 +8,8 @@ export interface Building {
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
 export interface Road { pts: Float32Array; width: number; name: string }
+/** Sitio de OSM: `xy` es un punto o un anillo; `b`, si el recinto es un edificio. */
+export interface Place { k: string; n?: string; s?: string; b?: number; xy: number[] }
 export type Surface = 'asfalto' | 'acera' | 'tierra';
 /** Camino o senda de tierra: town.bin solo guarda el ancho, y 3 m y 1,5 m son los de `track` y `path` en bake.py. */
 export const isDirt = (r: Road) => r.width === 3 || r.width === 1.5;
@@ -18,6 +20,7 @@ const CELL = 20;
 export class Town {
   buildings: Building[] = [];
   roads: Road[] = [];
+  places: Place[];
   trees: Float32Array;
   treeH: Float32Array; // altura de cada árbol (m); vacío si no vienen del LiDAR
   heights: Float32Array;
@@ -45,6 +48,7 @@ export class Town {
     };
     const metres = (k: string) => Float32Array.from(sec(k), (v) => v * m.scale);
     this.n = m.n; this.step = m.step; this.demo = m.demo; this.origin = m.origin;
+    this.places = m.places ?? [];
     this.half = ((m.n - 1) * m.step) / 2;
     this.heights = metres('terrain');
     this.trees = metres('trees');
@@ -165,6 +169,7 @@ export class Town {
     }
     if (paved) return 'acera';
     if (dirt) return 'tierra';
+    if (this.places.some((p) => p.k === 'park' && within(e, n, p.xy))) return 'tierra';
     // El suelo está pavimentado hasta 4,5 m de las casas.
     for (let de = -CELL; de <= CELL; de += CELL)
       for (let dn = -CELL; dn <= CELL; dn += CELL)
@@ -204,6 +209,13 @@ export class Town {
     }
     return best;
   }
+}
+
+function within(e: number, n: number, r: number[]) {
+  let hit = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+    if (r[i + 1] > n !== r[j + 1] > n && e < ((r[j] - r[i]) * (n - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) hit = !hit;
+  return hit;
 }
 
 function segDist(px: number, py: number, ax: number, ay: number, bx: number, by: number) {

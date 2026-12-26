@@ -5,6 +5,7 @@ Coordenadas y alturas: int16 * SCALE metros. x = este, y = norte.
 """
 import argparse
 import json
+import re
 import struct
 
 import numpy as np
@@ -128,6 +129,53 @@ def read_osm(o):
     return roads, trees
 
 
+# Lo que se lleva a la web de OSM, y lo que se dibuja como superficie.
+PLACES = {"park", "pitch", "playground", "swimming_pool", "sports_centre", "bench", "drinking_water",
+          "viewpoint", "townhall", "place_of_worship", "school", "library", "marketplace", "pharmacy",
+          "bank", "community_centre", "social_facility", "doctors", "fuel"}
+GREEN = {"park", "pitch", "playground", "swimming_pool"}
+
+
+def read_places(o):
+    """Sitios de OSM en coordenadas locales: [{k, n, s, b, xy}]. xy: un punto o un anillo sin cerrar."""
+    path = c.RAW / "poi.json"
+    if not path.exists():
+        return []
+    tr = Transformer.from_crs(4326, 25830, always_xy=True)
+    out = []
+    for el in json.loads(path.read_text(encoding="utf-8"))["elements"]:
+        tags = el.get("tags", {})
+        kind = next((tags[k] for k in ("leisure", "amenity", "tourism", "shop")
+                     if tags.get(k) in PLACES), None)
+        geom = [el] if el["type"] == "node" else el.get("geometry", [])
+        if not kind or not geom:
+            continue
+        x, y = tr.transform([p["lon"] for p in geom], [p["lat"] for p in geom])
+        xy = np.c_[x, y] - o
+        if len(xy) > 3 and np.allclose(xy[0], xy[-1]):
+            xy = xy[:-1]
+        elif len(xy) > 1:  # línea abierta: no es un recinto
+            continue
+        if np.abs(xy).max() >= c.HALF - 20:
+            continue
+        item = {"k": kind, "xy": np.round(xy, 1).reshape(-1).tolist()}
+        # Errata habitual en OSM: un punto pegado entre dos palabras.
+        name = re.sub(r"(?<=[a-zñáéíóú]{3})\.(?=[a-zñáéíóú])", " ", tags.get("name", "")).strip()
+        if name:
+            item["n"] = name
+        if tags.get("sport"):
+            item["s"] = tags["sport"]
+        if tags.get("building"):
+            item["b"] = 1
+        out.append(item)
+    return out
+
+
+def area(place):
+    xy = np.array(place["xy"]).reshape(-1, 2)
+    return make_valid(Polygon(xy)) if len(xy) > 2 else None
+
+
 def edges(poly):
     for r in (poly.exterior, *poly.interiors):
         a = np.array(r.coords)
@@ -146,6 +194,9 @@ def main():
     parts = [(p, f) for p, f in parts if p.centroid.distance(Point(0, 0)) < c.RADIUS]
     h, alt, n = terrain(o)
     roads, trees = read_osm(o)
+    places = read_places(o)
+    parks = [g for p in places if p["k"] == "park" and (g := area(p))]
+    open_air = [g for p in places if p["k"] in GREEN and (g := area(p))]
 
     eave = rise = np.zeros(len(parts))
     tree_h = []
@@ -154,9 +205,9 @@ def main():
         pts = lidar.load(o)
         ground = lidar.Ground(h, alt)
         eave, rise = lidar.roofs(parts, pts[lidar.BUILDING], ground)
-        found = lidar.trees(parts, roads, pts[lidar.VEGETATION], ground)
+        found = lidar.trees(parts, roads, pts[lidar.VEGETATION], ground, parks)
         veg = np.concatenate([pts[lidar.MEDIUM], pts[lidar.VEGETATION]])
-        olives = lidar.olives(parts, roads, veg, ground)
+        olives = lidar.olives(parts, roads, veg, ground, open_air)
         ok = eave > 0
         floors_h = np.array([f for _, f in parts])
         for f in (1, 2, 3):
@@ -216,13 +267,13 @@ def main():
         blob += a.tobytes()
         blob += b"\0" * (-len(blob) % 4)
     meta = json.dumps({"origin": o.tolist(), "alt": alt, "n": n, "step": c.STEP, "scale": SCALE,
-                       "demo": args.demo, "names": names, "sections": index},
+                       "demo": args.demo, "names": names, "places": places, "sections": index},
                       ensure_ascii=False, separators=(",", ":")).encode()
     meta += b" " * (-len(meta) % 4)
     c.OUT.parent.mkdir(parents=True, exist_ok=True)
     c.OUT.write_bytes(b"LHG1" + struct.pack("<I", len(meta)) + meta + blob)
     print(f"{len(parts)} volúmenes, {len(roads)} viales, {len(trees)} árboles, {len(olives)} olivos, "
-          f"centro {o}, cota {alt:.0f} m -> {c.OUT.stat().st_size / 1024:.0f} KB")
+          f"{len(places)} sitios, centro {o}, cota {alt:.0f} m -> {c.OUT.stat().st_size / 1024:.0f} KB")
 
 
 if __name__ == "__main__":

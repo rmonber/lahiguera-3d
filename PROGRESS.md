@@ -124,6 +124,16 @@
 - Además de ajustes y personaje, se guardan la hora elegida y el último sitio y mirada (se aparece a pie).
 - Probado con `tools/guardado-test.mjs`.
 
+## Plazas, parques y sitios con nombre (26-12, solo en desarrollo)
+- `fetch.py` descarga aparte `raw/poi.json` (parques, pistas, piscinas, mobiliario y sitios de OSM);
+  `bake.py` mete 76 sitios en `town.bin` (359 KB).
+- Los parques tienen sus árboles medidos con LiDAR (733 árboles en total, antes 641) y dejan de contar como olivar.
+- Pistas con líneas, porterías, canastas y redes; piscinas; columpios y tobogán; bancos y fuentes.
+- 19 sitios con rótulo (en la fachada o en un poste), en el buscador y marcados en el mapa.
+- Probado con `tools/sitios-test.mjs`: capturas revisadas y consola sin errores. Sin probar: fps en equipos reales.
+- Coste a pie frente a producción: PC 226 → 239 llamadas y 519 → 550 mil triángulos; móvil 191 → 201 y 331 → 362 mil.
+- Pendiente del mantenedor: confirmar en qué pared va cada rótulo y si falta o sobra algún sitio.
+
 ## Fachadas locales (23-12, publicado)
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda

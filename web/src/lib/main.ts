@@ -6,6 +6,7 @@ import { Walker } from './controls';
 import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
+import { buildPlaces } from './places';
 import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
 import { setupSound } from './sound';
@@ -61,13 +62,15 @@ export async function start() {
 
   const life = buildLife(town); // antes que el paseante: los coches aparcados son obstáculos
   scene.add(life.group);
+  const places = buildPlaces(town); // bancos y piscinas también son obstáculos
+  scene.add(places.group);
   const walker = new Walker(cam, town, canvas);
   const body = buildBody();
   scene.add(body.group);
   const vehicles = buildVehicles();
   scene.add(vehicles.group);
   const dir = new THREE.Vector3();
-  const ui = setupUI(town, walker, touch);
+  const ui = setupUI(town, walker, touch, places.spots);
   let mode = MODES[prefs.hour] ? prefs.hour : 0, night = 0, fade = 0;
   $('time').textContent = MODES[mode];
   const sound = setupSound(walker, town);

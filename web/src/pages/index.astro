@@ -76,9 +76,9 @@ const title = 'Lahiguera en 3D';
           <summary>Información</summary>
           <p>Paseo en 3D por el casco urbano de Lahiguera (Jaén), generado con datos abiertos.</p>
           <p>Creado por Rafa (rmonber), con la ayuda de Claude, la IA de Anthropic.</p>
-          <p><b>Datos reales:</b> planta de los edificios y número de plantas (Catastro), relieve (IGN), calles y nombres (OpenStreetMap), alturas, tejados y árboles (LiDAR 2024).</p>
+          <p><b>Datos reales:</b> planta de los edificios y número de plantas (Catastro), relieve (IGN), calles y nombres (OpenStreetMap), alturas, tejados y árboles (LiDAR 2024), y parques, pistas y sitios con su nombre (OpenStreetMap).</p>
           <p><b>Cielo:</b> el Sol, la Luna (con su fase) y las estrellas están donde se ven de verdad desde el pueblo, algo ampliados. El tiempo es el de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0); tu navegador se lo pide directamente. Estrellas: d3-celestial de Olaf Frohn (<a href="/data/stars-LICENSE.txt" target="_blank" rel="noopener">BSD</a>).</p>
-          <p><b>Aproximado:</b> colores, puertas, ventanas, rejas, balcones, forma de los tejados, aceras, farolas, coches, gatos, golondrinas y chimeneas.</p>
+          <p><b>Aproximado:</b> colores, puertas, ventanas, rejas, balcones, forma de los tejados, aceras, farolas, el aspecto de pistas, bancos y rótulos, coches, gatos, golondrinas y chimeneas.</p>
           <p>© Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · © colaboradores de OpenStreetMap (ODbL)</p>
           <p><a href="https://github.com/rmonber/lahiguera-3d" target="_blank" rel="noopener">Código en GitHub</a> (licencia PolyForm Noncommercial).</p>
         </details>
@@ -131,8 +131,8 @@ const title = 'Lahiguera en 3D';
       </div>
       <form method="dialog"><button>Cerrar</button></form>
     </dialog>
-    <dialog id="streetdlg" aria-label="Buscar calle">
-      <input id="q" type="text" inputmode="search" enterkeyhint="search" aria-label="Buscar calle" placeholder="Buscar calle…" autocomplete="off" />
+    <dialog id="streetdlg" aria-label="Buscar calle o sitio">
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" aria-label="Buscar calle o sitio" placeholder="Calle o sitio…" autocomplete="off" />
       <ul id="list"></ul>
       <form method="dialog"><button>Cerrar</button></form>
     </dialog>

@@ -78,8 +78,8 @@ def roofs(parts, pts, ground):
     return eave, rise
 
 
-def trees(parts, roads, pts, ground):
-    """(x, y, altura) de las copas: máximos locales de la vegetación alta, en rejilla de 1 m."""
+def trees(parts, roads, pts, ground, parks=()):
+    """(x, y, altura) de las copas junto a calles con nombre o en parques: máximos locales en rejilla de 1 m."""
     named = [r[0] for r in roads if r[2]]
     if not named or not len(pts):
         return []
@@ -101,6 +101,8 @@ def trees(parts, roads, pts, ground):
     p = shapely.points(f[:, :2])
     near = np.zeros(len(f), bool)
     near[STRtree(named).query(p, "dwithin", TREE_NEAR)[0]] = True
+    if parks:
+        near[STRtree(list(parks)).query(p, "intersects")[0]] = True
     inside = STRtree([g.buffer(0.8) for g, _ in parts]).query(p, "within")[0]
     near[inside] = False
     keep = []
@@ -110,7 +112,7 @@ def trees(parts, roads, pts, ground):
     return keep
 
 
-def olives(parts, roads, pts, ground):
+def olives(parts, roads, pts, ground, open_air=()):
     """(x, y, altura) de los árboles del campo (casi todos olivos): los que trees() deja fuera."""
     if not len(pts):
         return []
@@ -133,6 +135,8 @@ def olives(parts, roads, pts, ground):
     p = shapely.points(f[:, :2])
     out = np.ones(len(f), bool)
     out[STRtree([g for g, _ in parts]).query(p, "dwithin", 3.0)[0]] = False
+    if open_air:  # parques, pistas y piscinas no son olivar
+        out[STRtree(list(open_air)).query(p, "intersects")[0]] = False
     if roads:
         lines = [r[0] for r in roads]
         out[STRtree(lines).query(p, "dwithin", 5.0)[0]] = False
