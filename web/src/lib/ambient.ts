@@ -90,35 +90,22 @@ function lamps(t: Town) {
     let side = 1;
     for (const p of along(r, 24)) {
       side = -side;
-      for (const off of [r.width / 2 + 0.6, r.width / 2 + 0.2]) {
-        const e = p.e - p.uy * off * side, n = p.n + p.ux * off * side;
-        if (delante(e, n) || t.blocked(e, n, 0.2) || onRoad(t, r, e, n) || spots.some(([a, b]) => Math.hypot(a - e, b - n) < 12)) continue;
-        spots.push([e, n, p.uy * side, -p.ux * side]);
+      // Si no cabe en su acera, en la de enfrente.
+      for (const [off, s] of [[0.6, side], [0.2, side], [0.6, -side], [0.2, -side]]) {
+        const d = (r.width / 2 + off) * s, e = p.e - p.uy * d, n = p.n + p.ux * d;
+        if (delante(e, n, 6) || t.blocked(e, n, 0.2) || onRoad(t, r, e, n) || spots.some(([a, b]) => Math.hypot(a - e, b - n) < 12)) continue;
+        spots.push([e, n, p.uy * s, -p.ux * s]);
         break;
       }
     }
   }
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 64;
-  const c = cv.getContext('2d')!, grad = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grad.addColorStop(0, '#ffc778');
-  grad.addColorStop(0.5, '#6e4a22');
-  grad.addColorStop(1, '#000');
-  c.fillStyle = grad;
-  c.fillRect(0, 0, 64, 64);
-
   const iron = new THREE.MeshLambertMaterial({ color: '#2f3236' });
   const bulb = new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 });
-  const light = new THREE.MeshBasicMaterial({
-    map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false,
-    blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
-  });
   const count = spots.length;
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.07, 3.4, 6), iron, count);
   const arm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 0.05, 0.5), iron, count);
   const head = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.2, 0.3), bulb, count);
-  const glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(11, 11), light, count);
-  const o = new THREE.Object3D(), up = new THREE.Vector3(0, 0, 1), normal = new THREE.Vector3();
+  const o = new THREE.Object3D();
   spots.forEach(([e, n, tx, ty], i) => {
     const y = t.height(e, n);
     const set = (m: THREE.InstancedMesh, out: number, h: number) => {
@@ -130,22 +117,15 @@ function lamps(t: Town) {
     set(pole, 0, 1.7);
     set(arm, 0.22, 3.38);
     set(head, 0.48, 3.32);
-    // La mancha de luz se inclina como el terreno.
-    const ge = e + tx * 1.2, gn = n + ty * 1.2;
-    normal.set(t.height(ge - 2, gn) - t.height(ge + 2, gn), 4, t.height(ge, gn + 2) - t.height(ge, gn - 2)).normalize();
-    o.position.set(ge, t.height(ge, gn) + 0.16, -gn);
-    o.quaternion.setFromUnitVectors(up, normal);
-    o.updateMatrix();
-    glow.setMatrixAt(i, o.matrix);
   });
   const group = new THREE.Group();
-  for (const m of [pole, arm, head, glow]) { m.frustumCulled = false; group.add(m); }
+  for (const m of [pole, arm, head]) { m.frustumCulled = false; group.add(m); }
   function night(v: number) {
     bulb.emissiveIntensity = v * 1.8;
-    light.opacity = v * 0.55;
-    glow.visible = v > 0.05;
   }
-  return { group, night };
+  /** Dónde está cada bombilla: [este, norte]. */
+  const heads = spots.map(([e, n, tx, ty]): [number, number] => [e + tx * 0.48, n + ty * 0.48]);
+  return { group, night, heads };
 }
 
 /** Los miles de olivos van en parcelas de 250 m, para no dibujar las que quedan detrás. */
@@ -189,5 +169,5 @@ export function buildAmbient(t: Town, touch: boolean) {
   const lights = lamps(t);
   const group = new THREE.Group();
   group.add(sidewalks(t), lights.group, olives(t, touch));
-  return { group, night: lights.night };
+  return { group, night: lights.night, heads: lights.heads };
 }

@@ -38,6 +38,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/fetch.py` | Descarga; omite lo que ya esté en `raw/` |
 | `pipeline/bake.py` | Recentra, limpia, detecta medianeras y puertas, y exporta el binario |
 | `pipeline/lidar.py` | Alturas, tejados y árboles desde PNOA-LiDAR (opcional) |
+| `pipeline/ortho.py` | Color de cada tejado desde la ortofoto PNOA |
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/places.ts` | Pistas, piscinas, zonas infantiles, bancos, fuentes y rótulos con su nombre |
 | `web/src/lib/portals.ts` | Placas con el número de portal |
@@ -46,6 +47,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/facades.ts`, `geo.ts` | Rejas, balcones, persianas, puertas y portones (lo menudo, solo de cerca) |
 | `web/src/lib/textures.ts` | Texturas de cal, piedra, teja, chapa y suelos, generadas al arrancar (no se descargan) |
 | `web/src/lib/styles.ts` | Aspecto de cada edificio según su año y su uso en el Catastro |
+| `web/src/lib/lamplight.ts` | Luz de las farolas sobre calles y fachadas, con sus sombras |
 | `web/src/lib/life.ts` | Coches aparcados, gatos, golondrinas y chimeneas con humo |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil; andar y conducir |
 | `web/src/lib/vehicles.ts` | Bicicleta, ciclomotor (tipo Derbi Variant) y todoterreno (tipo Santana) |
@@ -73,6 +75,8 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 
 - **Dato:** planta de los edificios, número de plantas, año de construcción (los antiguos, redondeados por el Catastro) y uso, número y sitio de cada portal (ahí van las puertas), relieve, calles y sus nombres; dónde están los parques, pistas,
   piscinas, bancos y fuentes, y cómo se llaman los sitios (OpenStreetMap).
+- **De la ortofoto PNOA:** el color dominante de cada tejado, corregido de la neblina de la foto. Si es chapa o teja se
+  deduce de ese color.
 - **Medido con LiDAR (2024):** altura de fachada, azotea o tejado inclinado, árboles y olivares.
 - **Aproximación por época y uso:** el año y el uso son dato, pero el aspecto que se les da (casa encalada, enfoscado y
   zócalo de piedra, nave de chapa…) es lo habitual de cada época, no cómo es esa casa. Las texturas son dibujadas, no fotos.
@@ -124,7 +128,7 @@ Sin esos ficheros se usan las plantas del Catastro x 3 m y los árboles de OpenS
 
 ## Atribución (no la quites del pie)
 
-Dirección General del Catastro · MDT05 y PNOA-LiDAR CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL) · Tiempo: Open-Meteo.com (CC BY 4.0)
+Dirección General del Catastro · MDT05, PNOA-LiDAR y ortofoto PNOA CC BY 4.0 scne.es · colaboradores de OpenStreetMap (ODbL) · Tiempo: Open-Meteo.com (CC BY 4.0)
 
 ## Licencia
 
@@ -135,7 +139,7 @@ La licencia no cubre los datos ni las bibliotecas de terceros, que mantienen sus
 | Qué | Licencia o condiciones |
 |---|---|
 | Edificios: Catastro | CC BY 4.0, citando a la Dirección General del Catastro |
-| Relieve y LiDAR: MDT05 y PNOA-LiDAR (IGN) | CC BY 4.0 |
+| Relieve, LiDAR y ortofoto: MDT05, PNOA-LiDAR y PNOA (IGN) | CC BY 4.0 |
 | Calles: OpenStreetMap | ODbL: citar, y lo derivado de sus datos se comparte con la misma licencia |
 | Tiempo: [Open-Meteo](https://open-meteo.com/en/terms) | Datos CC BY 4.0; el servicio gratuito es **solo para uso no comercial** |
 | Estrellas: [d3-celestial](https://github.com/ofrohn/d3-celestial) | BSD-3 (`web/public/data/stars-LICENSE.txt`) |

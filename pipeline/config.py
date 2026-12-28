@@ -18,6 +18,12 @@ CATASTRO_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/23/ES.SD
 ADDRESS_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/23/ES.SDGC.ad.atom_23.xml"
 WCS = "https://servicios.idee.es/wcs-inspire/mdt"
 WCS_COVERAGE = "Elevacion25830_5"
+# Ortofoto PNOA (IGN, CC BY 4.0 scne.es): mosaico de ORTHO_SIDE x ORTHO_SIDE imágenes a 25 cm/píxel.
+ORTHO_WMS = "https://www.ign.es/wms-inspire/pnoa-ma"
+ORTHO_LAYER = "OI.OrthoimageCoverage"
+ORTHO_HALF = 800.0
+ORTHO_SIDE = 2
+ORTHO_PX = 3200  # el servicio admite 4096 como máximo
 # Se prueban en orden: el principal a veces devuelve 502 o no responde.
 OVERPASS = [
     "https://overpass-api.de/api/interpreter",

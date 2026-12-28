@@ -159,6 +159,14 @@
 - `notas-test` y `sitios-test` no terminan a tiempo sin GPU, ni con esta versión ni con la anterior; sin errores de consola.
 - Arranque: unos 0,3 s más de cálculo en el servidor de pruebas. Sin probar: fps y arranque en el Pixel 9a.
 
+## Color real de los tejados y luz de farolas (28-12, sin publicar: esperando el visto bueno)
+- `fetch.py` baja la ortofoto PNOA (4 imágenes, 25 cm/píxel) y `ortho.py` saca el color dominante de cada tejado:
+  2.483 de 2.499. Corrige 1,5 m de desfase con el Catastro. A la web solo va un color por volumen (1,5 KB con gzip).
+- `lamplight.ts`: mapa de luz de las farolas, tapado por las casas, sobre suelo, fachadas, coches y personas; sustituye
+  a las manchas del suelo. Sin focos: de noche, una lectura de textura más por píxel; de día, nada.
+- Las farolas que no caben en su acera se ponen en la de enfrente. Su posición sigue siendo inventada.
+- Arranque: unos 0,3 s más (medido sin GPU en el servidor). Sin probar: fps de noche en el Pixel 9a.
+
 ## Fachadas locales (23-12, publicado)
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda

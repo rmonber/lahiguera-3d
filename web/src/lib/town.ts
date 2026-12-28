@@ -9,6 +9,7 @@ export interface Building {
   rise: number; // desnivel del tejado (m); 0 = plano
   year: number; // año de construcción según el Catastro (los antiguos, redondeados); 0 = sin dato
   use: Use;
+  roof: string; // color de la cubierta en la ortofoto; '' = sin dato
   door: number; // índice global de arista dentro del edificio, -1 si no tiene
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
@@ -68,6 +69,7 @@ export class Town {
     this.oliveH = dm('oliveH');
     const eaves = dm('bEave'), rises = dm('bRise');
     const years = m.sections.bYear ? sec('bYear') : [], uses = m.sections.bUse ? sec('bUse') : [];
+    const roofs = m.sections.bRoof ? sec('bRoof') : [];
 
     const [bRings, ringLen, bFloors, bDoor, edgeN] =
       ['bRings', 'ringLen', 'bFloors', 'bDoor', 'edgeN'].map(sec);
@@ -79,7 +81,7 @@ export class Town {
         rings.push(bXY.subarray(v * 2, (v + ringLen[r]) * 2));
         v += ringLen[r];
       }
-      const bd = { rings, floors: bFloors[b], eave: eaves[b] || 0, rise: rises[b] || 0, year: years[b] ? 1850 + years[b] : 0, use: (uses[b] || 0) as Use, door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
+      const bd = { rings, floors: bFloors[b], eave: eaves[b] || 0, rise: rises[b] || 0, year: years[b] ? 1850 + years[b] : 0, use: (uses[b] || 0) as Use, roof: m.roofs?.[roofs[b]] ?? '', door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
       this.buildings.push(bd);
       this.index(bd);
     }

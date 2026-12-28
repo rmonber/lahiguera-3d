@@ -61,6 +61,26 @@ def mdt():
     print("MDT05 OK")
 
 
+def ortho():
+    """Ortofoto del casco, para el color de los tejados."""
+    side = 2 * c.ORTHO_HALF / c.ORTHO_SIDE
+    for j in range(c.ORTHO_SIDE):  # de norte a sur
+        for i in range(c.ORTHO_SIDE):
+            dst = c.RAW / f"orto-{j}{i}.jpg"
+            if dst.exists():
+                continue
+            x, y = c.SEED[0] - c.ORTHO_HALF + i * side, c.SEED[1] + c.ORTHO_HALF - (j + 1) * side
+            r = S.get(c.ORTHO_WMS, timeout=120, params={
+                "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": c.ORTHO_LAYER, "STYLES": "",
+                "CRS": "EPSG:25830", "BBOX": f"{x},{y},{x + side},{y + side}",
+                "WIDTH": c.ORTHO_PX, "HEIGHT": c.ORTHO_PX, "FORMAT": "image/jpeg"})
+            r.raise_for_status()
+            if r.content[:2] != b"\xff\xd8":
+                sys.exit("IGN: la ortofoto no es un JPEG:\n" + r.text[:600])
+            dst.write_bytes(r.content)
+            print("Ortofoto OK:", dst.name)
+
+
 def osm():
     dst = c.RAW / "osm.json"
     if dst.exists():
@@ -159,5 +179,6 @@ if __name__ == "__main__":
     catastro(c.CATASTRO_FEED, "building.gml", "building.gml")  # año y uso
     catastro(c.ADDRESS_FEED, ".gml", "address.gml")
     mdt()
+    ortho()
     osm()
     poi()

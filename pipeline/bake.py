@@ -19,6 +19,7 @@ from shapely.geometry.polygon import orient
 
 import config as c
 import lidar
+import ortho
 
 SCALE = 0.05
 WIDTHS = {"primary": 8, "secondary": 7.5, "tertiary": 7, "residential": 5.5, "living_street": 5,
@@ -320,6 +321,11 @@ def main():
             trees = [(x, y) for x, y, _ in found]
             tree_h = [z for _, _, z in found]
 
+    roof_pal, roof_idx = [], np.full(len(parts), 255, "u1")
+    if ortho.files():
+        roof_pal, roof_idx = ortho.palette(ortho.colours(parts, o))
+        print(f"Ortofoto: {(roof_idx < 255).sum()}/{len(parts)} cubiertas con color")
+
     tree = STRtree([p for p, _ in parts])
     rtree = STRtree([r[0] for r in roads]) if roads else None
     rings_per, ring_len, floors, doors, xy, neigh = [], [], [], [], [], []
@@ -363,6 +369,7 @@ def main():
         "bRise": np.array([round(z * 10) for z in rise], "u1"),
         "bYear": np.array([min(max(y - 1850, 1), 255) if y else 0 for y, _ in facts], "u1"),  # 1850 + n; 0 = sin dato
         "bUse": np.array([u for _, u in facts], "u1"),  # índice de USES; 0 = sin dato
+        "bRoof": roof_idx,  # índice de roofs; 255 = sin dato
     }
     index, blob = {}, b""
     for k, a in sections.items():
@@ -370,7 +377,7 @@ def main():
         blob += a.tobytes()
         blob += b"\0" * (-len(blob) % 4)
     meta = json.dumps({"origin": o.tolist(), "alt": alt, "n": n, "step": c.STEP, "scale": SCALE,
-                       "demo": args.demo, "names": names, "places": places, "portals": portals, "sections": index},
+                       "demo": args.demo, "names": names, "roofs": roof_pal, "places": places, "portals": portals, "sections": index},
                       ensure_ascii=False, separators=(",", ":")).encode()
     meta += b" " * (-len(meta) % 4)
     c.OUT.parent.mkdir(parents=True, exist_ok=True)

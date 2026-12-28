@@ -3,6 +3,7 @@ import { buildAmbient } from './ambient';
 import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
+import { lampLight } from './lamplight';
 import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
@@ -69,6 +70,8 @@ export async function start() {
   scene.add(body.group);
   const vehicles = buildVehicles();
   scene.add(vehicles.group);
+  const lamps = lampLight(town, ambient.heads);
+  lamps.apply(scene);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch, places.spots);
   let mode = MODES[prefs.hour] ? prefs.hour : 0, night = 0, fade = 0;
@@ -98,6 +101,7 @@ export async function start() {
     night = 1 - day;
     litMat.emissiveIntensity = night * 1.4;
     ambient.night(night);
+    lamps.night(night);
     fade = Math.max(w.fog, (w.rain + w.snow) * 0.35);
     $('weather').textContent = prefs.weather === 'real' ? w.label : '';
     renderer.shadowMap.needsUpdate = true;

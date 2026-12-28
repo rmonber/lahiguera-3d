@@ -36,6 +36,19 @@ const WOOD = ['#5a3823', '#6e4527', '#4b2f1f', '#8a5a33', '#2f4a38'];
 
 /** `area`: superficie del volumen, en m². */
 export function styleOf(b: Building, id: number, area: number): Style {
+  const s = byAge(b, id, area);
+  if (!b.roof) return s;
+  // Color real, de la foto aérea. Gris o azulado: chapa o fibrocemento; pardo o rojizo: teja o azotea.
+  return { ...s, roof: b.roof, terrace: b.roof, roofSkin: isSheet(b.roof) ? 'chapa' : 'teja' };
+}
+
+function isSheet(hex: string) {
+  const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const top = Math.max(r, g, bl);
+  return bl >= r || (top - Math.min(r, g, bl)) / top < 0.12;
+}
+
+function byAge(b: Building, id: number, area: number): Style {
   const big = area > 400;
   const s: Style = {
     wall: pick(MIXED, id, 1), wallSkin: 'cal',
