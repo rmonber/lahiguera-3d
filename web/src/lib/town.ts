@@ -1,9 +1,14 @@
 /** Decodifica town.bin y resuelve consultas espaciales (altura, colisión, calle). */
+/** Uso según el Catastro, con los números de USES en bake.py. */
+export const Use = { Unknown: 0, Home: 1, Industrial: 2, Farm: 3, Public: 4, Shop: 5 } as const;
+export type Use = (typeof Use)[keyof typeof Use];
 export interface Building {
   rings: Float32Array[]; // [e0,n0,e1,n1,...]; exterior CCW, huecos CW
   floors: number;
   eave: number; // altura de fachada medida con LiDAR (m); 0 = sin dato
   rise: number; // desnivel del tejado (m); 0 = plano
+  year: number; // año de construcción según el Catastro (los antiguos, redondeados); 0 = sin dato
+  use: Use;
   door: number; // índice global de arista dentro del edificio, -1 si no tiene
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
@@ -62,6 +67,7 @@ export class Town {
     this.olives = m.sections.olives ? metres('olives') : new Float32Array();
     this.oliveH = dm('oliveH');
     const eaves = dm('bEave'), rises = dm('bRise');
+    const years = m.sections.bYear ? sec('bYear') : [], uses = m.sections.bUse ? sec('bUse') : [];
 
     const [bRings, ringLen, bFloors, bDoor, edgeN] =
       ['bRings', 'ringLen', 'bFloors', 'bDoor', 'edgeN'].map(sec);
@@ -73,7 +79,7 @@ export class Town {
         rings.push(bXY.subarray(v * 2, (v + ringLen[r]) * 2));
         v += ringLen[r];
       }
-      const bd = { rings, floors: bFloors[b], eave: eaves[b] || 0, rise: rises[b] || 0, door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
+      const bd = { rings, floors: bFloors[b], eave: eaves[b] || 0, rise: rises[b] || 0, year: years[b] ? 1850 + years[b] : 0, use: (uses[b] || 0) as Use, door: bDoor[b], neigh: edgeN.subarray(v0, v) as Uint8Array };
       this.buildings.push(bd);
       this.index(bd);
     }

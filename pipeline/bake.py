@@ -38,12 +38,38 @@ def ring(el):
     return None
 
 
+USES = {"1_residential": 1, "3_industrial": 2, "2_agriculture": 3, "4_3_publicServices": 4, "4_2_retail": 5}
+
+
+def read_buildings():
+    """Año de construcción y uso de cada edificio del Catastro: {referencia: (año, uso)}. 0 = sin dato."""
+    path, out = c.RAW / "building.gml", {}
+    if not path.exists():
+        return out
+    for _, el in etree.iterparse(str(path), events=("end",)):
+        if local(el) != "Building":
+            continue
+        ref = next((v for k, v in el.attrib.items() if k.endswith("}id")), "")
+        year = use = 0
+        for d in el.iter():
+            n, text = local(d), (d.text or "").strip()
+            if n == "beginning" and text[:4].isdigit():
+                year = int(text[:4])
+            elif n == "currentUse":
+                use = USES.get(text, 0)
+        out[ref] = (year, use)
+        el.clear()
+    return out
+
+
 def read_parts():
-    parts = []
+    """Volúmenes [(polígono, plantas)] y, en paralelo, la referencia de su edificio."""
+    parts, refs = [], []
     for _, el in etree.iterparse(str(c.RAW / "buildingpart.gml"), events=("end",)):
         if local(el) != "BuildingPart":
             continue
         floors, polys = 0, []
+        ref = next((v for k, v in el.attrib.items() if k.endswith("}id")), "").rsplit("_part", 1)[0]
         for d in el.iter():
             n = local(d)
             if n == "numberOfFloorsAboveGround" and (d.text or "").strip():
@@ -65,9 +91,10 @@ def read_parts():
             for g in getattr(p, "geoms", [p]):
                 if g.geom_type == "Polygon" and g.area > 4:
                     parts.append((orient(g), min(floors, 20)))
+                    refs.append(ref)
     if not parts:
         raise SystemExit("No hay BuildingPart con plantas sobre rasante")
-    return parts
+    return parts, refs
 
 
 def recenter(parts):
@@ -256,11 +283,15 @@ def main():
     ap.add_argument("--demo", action="store_true", help="marca los datos como sintéticos")
     args = ap.parse_args()
 
-    raw = read_parts()
+    raw, refs = read_parts()
     o = recenter(raw)
     from shapely.affinity import translate
     parts = [(translate(p, -o[0], -o[1]), f) for p, f in raw]
-    parts = [(p, f) for p, f in parts if p.centroid.distance(Point(0, 0)) < c.RADIUS]
+    keep = [i for i, (p, _) in enumerate(parts) if p.centroid.distance(Point(0, 0)) < c.RADIUS]
+    parts = [parts[i] for i in keep]
+    known = read_buildings()
+    facts = [known.get(refs[i], (0, 0)) for i in keep]
+    print(f"Catastro: {sum(y > 0 for y, _ in facts)}/{len(parts)} volúmenes con año y {sum(u > 0 for _, u in facts)} con uso")
     h, alt, n = terrain(o)
     roads, trees = read_osm(o)
     places = read_places(o)
@@ -330,6 +361,8 @@ def main():
         "oliveH": np.array([min(round(z * 10), 255) for _, _, z in olives], "u1"),
         "bEave": np.array([min(round(z * 10), 255) for z in eave], "u1"),  # decímetros; 0 = sin dato
         "bRise": np.array([round(z * 10) for z in rise], "u1"),
+        "bYear": np.array([min(max(y - 1850, 1), 255) if y else 0 for y, _ in facts], "u1"),  # 1850 + n; 0 = sin dato
+        "bUse": np.array([u for _, u in facts], "u1"),  # índice de USES; 0 = sin dato
     }
     index, blob = {}, b""
     for k, a in sections.items():

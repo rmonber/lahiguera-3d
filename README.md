@@ -16,7 +16,7 @@ docker compose up
 cd pipeline
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python fetch.py   # Catastro (edificios y portales) + MDT05 + OSM (calles y sitios) -> raw/
+python fetch.py   # Catastro (edificios, año, uso y portales) + MDT05 + OSM (calles y sitios) -> raw/
 python bake.py    # raw/ -> web/public/data/town.bin
 
 # Datos reales en contenedor (sin instalar nada)
@@ -44,6 +44,8 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/facades.ts`, `geo.ts` | Rejas, balcones, persianas, puertas y portones (lo menudo, solo de cerca) |
+| `web/src/lib/textures.ts` | Texturas de cal, piedra, teja, chapa y suelos, generadas al arrancar (no se descargan) |
+| `web/src/lib/styles.ts` | Aspecto de cada edificio según su año y su uso en el Catastro |
 | `web/src/lib/life.ts` | Coches aparcados, gatos, golondrinas y chimeneas con humo |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil; andar y conducir |
 | `web/src/lib/vehicles.ts` | Bicicleta, ciclomotor (tipo Derbi Variant) y todoterreno (tipo Santana) |
@@ -69,9 +71,11 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 
 ## Qué es dato y qué es invención
 
-- **Dato:** planta de los edificios, número de plantas, número y sitio de cada portal (ahí van las puertas), relieve, calles y sus nombres; dónde están los parques, pistas,
+- **Dato:** planta de los edificios, número de plantas, año de construcción (los antiguos, redondeados por el Catastro) y uso, número y sitio de cada portal (ahí van las puertas), relieve, calles y sus nombres; dónde están los parques, pistas,
   piscinas, bancos y fuentes, y cómo se llaman los sitios (OpenStreetMap).
 - **Medido con LiDAR (2024):** altura de fachada, azotea o tejado inclinado, árboles y olivares.
+- **Aproximación por época y uso:** el año y el uso son dato, pero el aspecto que se les da (casa encalada, enfoscado y
+  zócalo de piedra, nave de chapa…) es lo habitual de cada época, no cómo es esa casa. Las texturas son dibujadas, no fotos.
 - **Aproximación:** forma de los tejados (dos aguas o plano), colores, puertas, ventanas, rejas, balcones, persianas y zócalos. Donde no hay LiDAR, 3 m por planta.
 - **Ambiente, no es dato:** aceras y farolas se colocan solas a lo largo de las calles con nombre; la especie
   de los árboles del campo (olivo) se da por supuesta. El color y las líneas

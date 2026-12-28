@@ -148,6 +148,17 @@
 - Capturas con el reloj fijado: `tools/astros-test.mjs`.
 - No se modelan los cerros lejanos (más de 750 m): en la realidad pueden retrasar unos minutos la salida.
 
+## Texturas, época y uso de los edificios (28-12, sin publicar: esperando el visto bueno)
+- Cal, piedra, teja, chapa, asfalto, baldosa, tierra y hormigón generados al arrancar: no se descarga nada y no hay
+  triángulos ni llamadas de más (PC a pie: 242 llamadas y 545 mil triángulos; producción, 242 y 550 mil).
+- `fetch.py` guarda también `building.gml`; `bake.py` añade `bYear` y `bUse` (2.498 y 2.495 de 2.499 volúmenes;
+  1,7 KB más con gzip). El resto de `town.bin` sale idéntico.
+- Antes de 1950, casas encaladas con madera y rejas; desde 1980, enfoscado, zócalo de piedra, persianas y cochera.
+  Naves (más de 150 m²) con portón alto y cubierta de chapa; los «industriales» pequeños, como cocheras y almacenes.
+- Capturas con `tools/texturas-test.mjs` (PC, móvil y noche; vale contra producción para comparar): 0 errores.
+- `notas-test` y `sitios-test` no terminan a tiempo sin GPU, ni con esta versión ni con la anterior; sin errores de consola.
+- Arranque: unos 0,3 s más de cálculo en el servidor de pruebas. Sin probar: fps y arranque en el Pixel 9a.
+
 ## Fachadas locales (23-12, publicado)
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda

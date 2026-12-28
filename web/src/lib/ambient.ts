@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { byTile } from './tiles';
 import { isDirt, type Road, type Town } from './town';
 import { delante } from './locales';
+import { MASK, TEX, skinned } from './textures';
 
 /** Puntos cada `gap` metros de una calle, con la dirección del tramo. */
 export function* along(r: Road, gap: number) {
@@ -31,17 +32,21 @@ export function onRoad(t: Town, own: Road, e: number, n: number) {
 }
 
 function sidewalks(t: Town) {
-  const tiles = byTile(() => ({ pos: [] as number[], col: [] as number[] }));
+  const tiles = byTile(() => ({ pos: [] as number[], col: [] as number[], tuv: [] as number[], skin: [] as number[] }));
   const top = new THREE.Color('#b9b2a4'), curb = new THREE.Color('#d6d0c2');
-  const put = (c: THREE.Color, ...v: number[][]) => {
-    const { pos, col } = tiles.at(v[0][0], v[0][2]);
-    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(v[i][0], v[i][1], -v[i][2]); col.push(c.r, c.g, c.b); }
+  // La baldosa (canal 2 del suelo) sigue la calle; `uv` va en metros.
+  const put = (c: THREE.Color, v: number[][], uv: number[][]) => {
+    const { pos, col, tuv, skin } = tiles.at(v[0][0], v[0][2]);
+    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(v[i][0], v[i][1], -v[i][2]); col.push(c.r, c.g, c.b);
+      tuv.push(uv[i][0] / TEX, uv[i][1] / TEX); skin.push(...(c === top ? MASK.piedra : MASK.liso));
+    }
   };
   for (const r of t.roads) {
     if (!r.name || isDirt(r)) continue;
     for (const side of [1, -1]) {
-      let prev: number[][] | null = null;
+      let prev: number[][] | null = null, run = 0;
       for (const p of along(r, 2)) {
+        run += 2;
         const at = (off: number, up: number) => {
           const e = p.e - p.uy * off * side, n = p.n + p.ux * off * side;
           return [e, t.height(e, n) + up, n];
@@ -52,7 +57,8 @@ function sidewalks(t: Town) {
         if (prev) {
           // Se ordena según el lado para que las caras miren hacia fuera.
           const face = (c: THREE.Color, a: number, b: number) =>
-            side > 0 ? put(c, prev![a], now[a], now[b], prev![b]) : put(c, now[a], prev![a], prev![b], now[b]);
+            side > 0 ? put(c, [prev![a], now[a], now[b], prev![b]], [[run - 2, 0], [run, 0], [run, 0.8], [run - 2, 0.8]])
+              : put(c, [now[a], prev![a], prev![b], now[b]], [[run, 0], [run - 2, 0], [run - 2, 0.8], [run, 0.8]]);
           face(curb, 0, 1);
           face(curb, 1, 2);
           face(top, 2, 3);
@@ -61,12 +67,14 @@ function sidewalks(t: Town) {
       }
     }
   }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const material = skinned(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), true);
   const group = new THREE.Group();
-  for (const { pos, col } of tiles.all()) {
+  for (const { pos, col, tuv, skin } of tiles.all()) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('tuv', new THREE.Float32BufferAttribute(tuv, 2));
+    g.setAttribute('skin', new THREE.Uint8BufferAttribute(skin, 4));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, material);
     m.receiveShadow = true;

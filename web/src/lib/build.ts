@@ -1,40 +1,47 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
-import { BLINDS, DOORS, FRAMES, GATES, facadeDetail } from './facades';
+import { facadeDetail } from './facades';
 import { LOCALES } from './locales';
 import { plaques } from './portals';
+import { rnd, styleOf, type Style } from './styles';
+import { MASK, TEX, grounded, skinned, type Skin } from './textures';
 import { byTile, TILE } from './tiles';
 import { isDirt, type Building, type Town } from './town';
 
 const FLOOR = 3;
-const WALLS = ['#f6f2e8', '#fbf9f3', '#f1eadb', '#f7f4ee', '#ead9b8', '#e3c9a0'];
-const PLINTH = ['#8d8378', '#a8694a', '#b9a88c', '#6f7d86'];
-const ROOFS = ['#a9623f', '#b57049', '#99583a', '#b98058'];
-const TERRACES = ['#b9927a', '#c3ad98', '#a98a76', '#bdb3a6'];
-
-/** Ruido determinista: el pueblo sale idéntico en cada carga. */
-const rnd = (i: number, k = 0) => {
-  const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
-const pick = (a: string[], i: number, k: number) => a[Math.floor(rnd(i, k) * a.length)];
-
+type P3 = number[];
 class Mesher {
-  pos: number[] = []; col: number[] = [];
+  pos: number[] = []; col: number[] = []; tuv: number[] = []; mask: number[] = [];
   private c = new THREE.Color();
-  /** v = [este, altura, norte]; antihorario visto desde fuera. */
-  tri(a: number[], b: number[], c: number[]) {
-    for (const p of [a, b, c]) {
+  private m = MASK.liso;
+  /** v = [este, altura, norte]; antihorario visto desde fuera. `axis`: dirección (este, norte) de la textura en horizontal. */
+  tri(a: P3, b: P3, c: P3, axis?: number[]) { this.face([a, b, c], axis ?? this.along(a, b, c), !!axis); }
+  quad(a: P3, b: P3, c: P3, d: P3) { this.face([a, b, c, a, c, d], this.along(a, b, c)); }
+  color(hex: string, skin: Skin = 'liso') { this.c.set(hex); this.m = MASK[skin]; }
+  /** Horizontal de la cara, hacia la derecha según se mira desde fuera. */
+  private along(a: P3, b: P3, c: P3) {
+    const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const ne = uz * vy - uy * vz, nn = uy * vx - ux * vy, l = Math.hypot(ne, nn); // normal, hacia fuera
+    return l > 1e-6 ? [-nn / l, ne / l] : [1, 0];
+  }
+  /** `flat`: cubierta horizontal de varios triángulos; comparten origen para que la textura no se corte. */
+  private face(pts: P3[], [te, tn]: number[], flat = false) {
+    const [e0, y0, n0] = flat ? [0, pts[0][1], 0] : pts[0], shift = flat ? 0 : (e0 * 0.37 + n0 * 0.73) % 1;
+    for (const p of pts) {
+      const de = p[0] - e0, dn = p[2] - n0, deep = dn * te - de * tn, up = p[1] - y0;
       this.pos.push(p[0], p[1], -p[2]);
       this.col.push(this.c.r, this.c.g, this.c.b);
+      // En vertical cuenta la altura; en los faldones, lo que se sube por ellos.
+      this.tuv.push((de * te + dn * tn) / TEX + shift, (flat ? deep : Math.hypot(up, deep) * (up < 0 ? -1 : 1)) / TEX);
+      this.mask.push(...this.m);
     }
   }
-  quad(a: number[], b: number[], c: number[], d: number[]) { this.tri(a, b, c); this.tri(a, c, d); }
-  color(hex: string) { this.c.set(hex); }
   mesh(m0: THREE.Material) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('tuv', new THREE.Float32BufferAttribute(this.tuv, 2));
+    g.setAttribute('skin', new THREE.Uint8BufferAttribute(this.mask, 4));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, m0);
     m.castShadow = m.receiveShadow = true;
@@ -68,13 +75,12 @@ class Panels {
 }
 
 /** `eaveEdge`: arista que debe quedar con alero (si no, la cumbrera va paralela al lado largo). */
-function roof(ms: Mesher, b: Building, y: number, id: number, eaveEdge?: number) {
+function roof(ms: Mesher, b: Building, y: number, st: Style, area: number, eaveEdge?: number) {
   const r = b.rings[0];
   const P = (i: number, h = y) => [r[(i % 4) * 2], h, r[(i % 4) * 2 + 1]];
   const len = (i: number) => Math.hypot(P(i + 1)[0] - P(i)[0], P(i + 1)[2] - P(i)[2]);
-  const area = Math.abs(THREE.ShapeUtils.area(toV2(r)));
   const flat = b.eave > 0 && b.rise === 0; // azotea medida
-  ms.color(area > 400 ? '#a39c92' : flat ? pick(TERRACES, id, 3) : pick(ROOFS, id, 3));
+  flat ? ms.color(st.terrace, st.roofSkin === 'chapa' ? 'chapa' : 'cal') : ms.color(st.roof, st.roofSkin);
   if (!flat && b.rings.length === 1 && r.length === 8 && area < 400) {
     // Cuadrilátero: dos aguas con cumbrera paralela al lado largo.
     const k = eaveEdge !== undefined ? eaveEdge % 2 : len(0) + len(2) >= len(1) + len(3) ? 0 : 1;
@@ -84,17 +90,23 @@ function roof(ms: Mesher, b: Building, y: number, id: number, eaveEdge?: number)
     const m0 = mid(p3, p0), m1 = mid(p1, p2);
     ms.quad(p0, p1, m1, m0);
     ms.quad(p2, p3, m0, m1);
-    ms.color(pick(WALLS, id, 1)); // hastiales
+    ms.color(st.wall, st.wallSkin); // hastiales
     ms.tri(p1, p2, m1);
     ms.tri(p3, p0, m0);
     return;
+  }
+  // Tejado sin faldones conocidos: la textura sigue la pared más larga.
+  let axis = [1, 0], best = 0;
+  for (let i = 0; i < r.length; i += 2) {
+    const j = (i + 2) % r.length, dx = r[j] - r[i], dy = r[j + 1] - r[i + 1], L = Math.hypot(dx, dy);
+    if (L > best) { best = L; axis = [dx / L, dy / L]; }
   }
   const holes = b.rings.slice(1).map(toV2);
   const all = [toV2(r), ...holes].flat();
   for (const t of THREE.ShapeUtils.triangulateShape(toV2(r), holes)) {
     const [p, q, s] = t.map((i) => [all[i].x, y, all[i].y]);
     const ccw = (q[0] - p[0]) * (s[2] - p[2]) - (q[2] - p[2]) * (s[0] - p[0]) > 0;
-    ccw ? ms.tri(p, q, s) : ms.tri(p, s, q);
+    ccw ? ms.tri(p, q, s, axis) : ms.tri(p, s, q, axis);
   }
 }
 
@@ -157,6 +169,7 @@ export function buildTown(t: Town) {
   });
 
   t.buildings.forEach((b, id) => {
+    const area = Math.abs(THREE.ShapeUtils.area(toV2(b.rings[0]))), st = styleOf(b, id, area);
     const { ms, lit, dark, frames } = tiles.at(b.rings[0][0], b.rings[0][1]);
     let sum = 0, cnt = 0, low = Infinity;
     for (const r of b.rings)
@@ -180,21 +193,21 @@ export function buildTown(t: Town) {
           continue;
         }
         const nx = dy / L, ny = -dx / L, nb = b.neigh[k];
-        ms.color(pick(WALLS, id, 1));
+        ms.color(st.wall, st.wallSkin);
         ms.quad([a[0], bot, a[1]], [c[0], bot, c[1]], [c[0], top, c[1]], [a[0], top, a[1]]);
         const street = nb === 0 && faces((a[0] + c[0]) / 2 + nx * 2, (a[1] + c[1]) / 2 + ny * 2);
         const q = (p: number[], h: number, off: number) => [p[0] + nx * off, h, p[1] + ny * off];
-        if (nb === 0 && rnd(id, 2) < (street ? 0.85 : 0.5)) {
+        if (nb === 0 && rnd(id, 2) < st.plinthOdds * (street ? 1 : 0.6)) {
           // Zócalo que acompaña la pendiente de la calle, con su remate.
           const za = t.height(a[0], a[1]) + 0.9, zc = t.height(c[0], c[1]) + 0.9;
-          ms.color(pick(PLINTH, id, 4));
+          ms.color(st.plinth, st.plinthSkin);
           ms.quad(q(a, bot, 0.03), q(c, bot, 0.03), q(c, zc, 0.03), q(a, za, 0.03));
           ms.color('#d9d2c3');
           ms.quad(q(a, za, 0.04), q(c, zc, 0.04), q(c, zc + 0.07, 0.04), q(a, za + 0.07, 0.04));
         }
         if (street) {
           // Alero: vuela un poco sobre la calle.
-          ms.color(pick(ROOFS, id, 7));
+          ms.color(st.roof);
           ms.quad(q(a, top - 0.06, 0.22), q(c, top - 0.06, 0.22), q(c, top + 0.05, 0.22), q(a, top + 0.05, 0.22));
           ms.color('#b8ac98');
           ms.quad(q(a, top - 0.06, 0), q(c, top - 0.06, 0), q(c, top - 0.06, 0.22), q(a, top - 0.06, 0.22));
@@ -206,14 +219,13 @@ export function buildTown(t: Town) {
         const doors = new Map<number, string>(); // hueco -> número (o vacío)
         for (const p of here ?? []) if (!doors.has(slotOf(p.along))) doors.set(slotOf(p.along), p.num);
         if (k === b.door && !portals.has(id)) doors.set(slots ? Math.floor(slots / 2) : 0, '');
-        const gateSlot = street && slots >= 2 && rnd(id, 8) < 0.3 ? (doors.size ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
-        const color = pick(DOORS, id, 11), trim = pick(FRAMES, id, 12), shade = pick(BLINDS, id, 13);
+        const gateSlot = street && slots >= 2 && rnd(id, 8) < st.gates ? (doors.size ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
         for (const [slot, num] of doors) {
           const s = slots ? (slot + 0.5) / slots : 0.5;
           const e = a[0] + dx * s, n = a[1] + dy * s, h = t.height(e, n);
           if (h + 2.45 < top) {
             frames.add(e, h + 1.17, n, nx, ny, 1.36, 2.36, 0.045, '#d3cbba'); // jambas de piedra
-            detail.add('door', e, h + 1.1, n, nx, ny, 0.065, 1.1, 2.2, color);
+            detail.add('door', e, h + 1.1, n, nx, ny, 0.065, 1.1, 2.2, st.door);
           }
           if (!num) continue;
           // La placa, a un lado de la puerta, sin salirse de la pared.
@@ -227,29 +239,31 @@ export function buildTown(t: Town) {
             const w = (s + 0.5) / slots, e = a[0] + dx * w, n = a[1] + dy * w;
             const h = t.height(e, n), y = g + f * floorH + 1.7;
             if (f === 0 && s === gateSlot && h + 2.5 < top) {
-              detail.add('gate', e, h + 1.15, n, nx, ny, 0.07, 2.2, 2.3, pick(GATES, id, 14));
+              // El portón de una nave es alto y ancho, si la pared da para ello.
+              const tall = st.shed === 'nave' ? Math.min(3.6, top - h - 0.4) : 2.3, wide = st.shed === 'nave' ? Math.min(3.4, L / slots * 1.4) : 2.2;
+              detail.add('gate', e, h + tall / 2, n, nx, ny, 0.07, wide, tall, st.gate);
               continue;
             }
-            if (rnd(seed, 5) < 0.15 || y - 0.6 < h + 0.95 || y + 0.7 > top) continue;
-            const balconied = street && f > nb && f > 0 && rnd(id + k, 15) < 0.55 && rnd(seed, 16) < 0.7;
+            if (rnd(seed, 5) >= st.windows || y - 0.6 < h + 0.95 || y + 0.7 > top) continue;
+            const balconied = street && f > nb && f > 0 && rnd(id + k, 15) < st.balcony && rnd(seed, 16) < 0.7;
             const tall = balconied ? 0.75 : 0; // puerta de balcón: baja hasta el suelo
-            frames.add(e, y - tall / 2, n, nx, ny, 1.1, 1.4 + tall, 0.05, trim);
+            frames.add(e, y - tall / 2, n, nx, ny, 1.1, 1.4 + tall, 0.05, st.frame);
             (rnd(seed, 6) < 0.35 ? lit : dark).add(e, y - tall / 2, n, nx, ny, 0.9, 1.2 + tall, 0.08);
             if (!street) continue;
             if (balconied) detail.add('balcony', e, y - 1.45, n, nx, ny, 0.02);
             else {
               detail.add('sill', e, y - 0.74, n, nx, ny, 0);
-              if (f === 0 && rnd(id, 17) < 0.8) detail.add('grille', e, y, n, nx, ny, 0);
+              if (f === 0 && rnd(id, 17) < st.grille) detail.add('grille', e, y, n, nx, ny, 0);
             }
-            if (rnd(seed, 18) < 0.6)
-              detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), shade);
+            if (rnd(seed, 18) < st.blinds)
+              detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), st.blind);
           }
       }
-    roof(ms, b, top, id, eaveEdge);
+    roof(ms, b, top, st, area, eaveEdge);
   });
 
   const litMat = new THREE.MeshLambertMaterial({ color: '#3a434a', emissive: '#ffb75e', emissiveIntensity: 0 });
-  const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const solid = skinned(new THREE.MeshLambertMaterial({ vertexColors: true }));
   const flat = (color: string) => new THREE.MeshLambertMaterial({ color });
   const frameMat = flat('#ffffff'), darkMat = flat('#3a434a');
   for (const p of tiles.all()) {
@@ -273,7 +287,7 @@ export function buildTerrain(t: Town, texSize: number) {
     }
   const position = new THREE.BufferAttribute(pos, 3), uvs = new THREE.BufferAttribute(uv, 2);
   const normals = new THREE.BufferAttribute(new Float32Array(n * n * 3), 3);
-  const material = new THREE.MeshLambertMaterial({ map: groundTexture(t, texSize) });
+  const material = grounded(new THREE.MeshLambertMaterial({ map: groundTexture(t, texSize) }));
   const group = new THREE.Group(), all: number[] = [], parts: number[][] = [];
   const span = Math.round(TILE / step), v = new THREE.Vector3();
   for (let j0 = 0; j0 < n - 1; j0 += span)

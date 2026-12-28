@@ -156,6 +156,7 @@ def osm_api(bbox):
 if __name__ == "__main__":
     c.RAW.mkdir(exist_ok=True)
     catastro(c.CATASTRO_FEED, "buildingpart.gml", "buildingpart.gml")
+    catastro(c.CATASTRO_FEED, "building.gml", "building.gml")  # año y uso
     catastro(c.ADDRESS_FEED, ".gml", "address.gml")
     mdt()
     osm()
