@@ -41,6 +41,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/ortho.py` | Color de cada tejado desde la ortofoto PNOA |
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/places.ts` | Pistas, piscinas, zonas infantiles, bancos, fuentes y rótulos con su nombre |
+| `web/src/lib/plaza.ts` | Plaza del 1 de Mayo, modelada a mano sobre la ortofoto |
 | `web/src/lib/portals.ts` | Placas con el número de portal |
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
@@ -77,6 +78,8 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
   piscinas, bancos y fuentes, y cómo se llaman los sitios (OpenStreetMap).
 - **De la ortofoto PNOA:** el color dominante de cada tejado, corregido de la neblina de la foto. Si es chapa o teja se
   deduce de ese color.
+- **Plaza del 1 de Mayo:** enlosado, árboles, bancos, jardineras y pérgola colocados a mano sobre la ortofoto, con alturas
+  de LiDAR. Los colores, las formas y que lo del centro sea una farola son aproximados.
 - **Medido con LiDAR (2024):** altura de fachada, azotea o tejado inclinado, árboles y olivares.
 - **Aproximación por época y uso:** el año y el uso son dato, pero el aspecto que se les da (casa encalada, enfoscado y
   zócalo de piedra, nave de chapa…) es lo habitual de cada época, no cómo es esa casa. Las texturas son dibujadas, no fotos.

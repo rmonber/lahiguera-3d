@@ -42,7 +42,7 @@ function sidewalks(t: Town) {
     }
   };
   for (const r of t.roads) {
-    if (!r.name || isDirt(r)) continue;
+    if (!r.name || !r.width || isDirt(r)) continue;
     for (const side of [1, -1]) {
       let prev: number[][] | null = null, run = 0;
       for (const p of along(r, 2)) {
@@ -86,7 +86,7 @@ function sidewalks(t: Town) {
 function lamps(t: Town) {
   const spots: [number, number, number, number][] = []; // este, norte, y hacia la calle
   for (const r of t.roads) {
-    if (!r.name || isDirt(r)) continue;
+    if (!r.name || !r.width || isDirt(r)) continue;
     let side = 1;
     for (const p of along(r, 24)) {
       side = -side;

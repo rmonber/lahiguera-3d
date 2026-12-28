@@ -36,7 +36,7 @@ function road(t: Town, p: P) {
 }
 
 /** Superficie pegada al terreno: se trocea hasta que los triángulos miden menos de 2,5 m. */
-function drape(t: Town, pos: number[], col: number[], tri: P[], color: THREE.Color, up: number) {
+export function drape(t: Town, pos: number[], col: number[], tri: P[], color: THREE.Color, up: number) {
   const [a, b, c] = tri;
   const sides = [dist(a, b), dist(b, c), dist(c, a)];
   const long = sides.indexOf(Math.max(...sides));
@@ -189,12 +189,12 @@ function benchGeometry() {
   return g.done();
 }
 
-/** Bancos mirando a la calle más cercana. */
-function benches(t: Town, list: P[]) {
+/** Bancos mirando a la calle más cercana, o a donde diga `face`. */
+export function benches(t: Town, list: P[], face = (p: P) => road(t, p).at) {
   const im = new THREE.InstancedMesh(benchGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), list.length);
   const o = new THREE.Object3D();
   list.forEach(([e, n], i) => {
-    const q = road(t, [e, n]).at, yaw = Math.atan2(-(q[0] - e), q[1] - n); // el respaldo, del otro lado
+    const q = face([e, n]), yaw = Math.atan2(-(q[0] - e), q[1] - n); // el respaldo, del otro lado
     o.position.set(e, t.height(e, n), -n);
     o.rotation.set(0, yaw, 0);
     o.updateMatrix();
@@ -281,7 +281,7 @@ function signs(t: Town, group: THREE.Group, g: Furniture) {
   const spots: Spot[] = [], hung: { e: number; n: number; up: number }[] = [];
   for (const p of t.places) {
     const name = p.n ?? (p.k === 'doctors' ? 'Consultorio médico' : p.k === 'viewpoint' ? 'Mirador' : '');
-    if (!name || p.k === 'pitch') continue;
+    if (!name || p.k === 'pitch' || p.k === 'square') continue; // las plazas ya salen como calle
     const outline = ring(p);
     // Edificios y puntos comerciales: en la pared. Parques, recintos y miradores: en un poste.
     const open = p.k === 'park' || p.k === 'viewpoint' || p.k === 'fuel' || p.k === 'swimming_pool' ||

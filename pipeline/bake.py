@@ -16,6 +16,7 @@ from pyproj import Transformer
 from shapely import STRtree, make_valid
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
 
 import config as c
 import lidar
@@ -142,20 +143,25 @@ def read_osm(o):
     data = json.loads((c.RAW / "osm.json").read_text(encoding="utf-8"))
     tr = Transformer.from_crs(4326, 25830, always_xy=True)
     area = box(-c.HALF, -c.HALF, c.HALF, c.HALF)
-    roads, trees = [], []
+    roads, trees, squares = [], [], []
     for el in data["elements"]:
         tags = el.get("tags", {})
         if el["type"] == "way" and tags.get("highway") in WIDTHS and len(el.get("geometry", [])) > 1:
             x, y = tr.transform([p["lon"] for p in el["geometry"]], [p["lat"] for p in el["geometry"]])
-            g = LineString(np.c_[x, y] - o).intersection(area)
+            xy, width = np.c_[x, y] - o, WIDTHS[tags["highway"]]
+            if tags.get("area") == "yes" and len(xy) > 3 and np.allclose(xy[0], xy[-1]):
+                # Plaza: el recinto es la superficie; su contorno se queda (ancho 0) para nombres y fachadas.
+                squares.append({"k": "square", "n": tags.get("name", ""), "xy": np.round(xy[:-1], 1).reshape(-1).tolist()})
+                width = 0
+            g = LineString(xy).intersection(area)
             for l in getattr(g, "geoms", [g]):
                 if l.geom_type == "LineString" and l.length > 1:
-                    roads.append((l, WIDTHS[tags["highway"]], tags.get("name", "")))
+                    roads.append((l, width, tags.get("name", "")))
         elif el["type"] == "node" and tags.get("natural") == "tree":
             x, y = tr.transform(el["lon"], el["lat"])
             if area.contains(Point(x - o[0], y - o[1])):
                 trees.append((x - o[0], y - o[1]))
-    return roads, trees
+    return roads, trees, squares
 
 
 # Lo que se lleva a la web de OSM, y lo que se dibuja como superficie.
@@ -294,8 +300,9 @@ def main():
     facts = [known.get(refs[i], (0, 0)) for i in keep]
     print(f"Catastro: {sum(y > 0 for y, _ in facts)}/{len(parts)} volúmenes con año y {sum(u > 0 for _, u in facts)} con uso")
     h, alt, n = terrain(o)
-    roads, trees = read_osm(o)
-    places = read_places(o)
+    roads, trees, squares = read_osm(o)
+    modelled = unary_union([area(s) for s in squares if s["n"] in c.MODELLED])
+    places = [p for p in read_places(o) if not (p["k"] == "bench" and modelled.contains(Point(p["xy"][:2])))] + squares
     portals = read_portals(o, roads)
     parks = [g for p in places if p["k"] == "park" and (g := area(p))]
     open_air = [g for p in places if p["k"] in GREEN and (g := area(p))]
@@ -308,8 +315,9 @@ def main():
         ground = lidar.Ground(h, alt)
         eave, rise = lidar.roofs(parts, pts[lidar.BUILDING], ground)
         found = lidar.trees(parts, roads, pts[lidar.VEGETATION], ground, parks)
+        found = [t for t in found if not modelled.buffer(1).contains(Point(t[:2]))]
         veg = np.concatenate([pts[lidar.MEDIUM], pts[lidar.VEGETATION]])
-        olives = lidar.olives(parts, roads, veg, ground, open_air)
+        olives = [t for t in lidar.olives(parts, roads, veg, ground, open_air) if not modelled.contains(Point(t[:2]))]
         ok = eave > 0
         floors_h = np.array([f for _, f in parts])
         for f in (1, 2, 3):

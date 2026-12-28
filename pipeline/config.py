@@ -18,6 +18,8 @@ CATASTRO_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/buildings/23/ES.SD
 ADDRESS_FEED = "https://www.catastro.hacienda.gob.es/INSPIRE/Addresses/23/ES.SDGC.ad.atom_23.xml"
 WCS = "https://servicios.idee.es/wcs-inspire/mdt"
 WCS_COVERAGE = "Elevacion25830_5"
+# Plazas modeladas a mano en la web (web/src/lib/plaza.ts): sus árboles y bancos no salen de aquí.
+MODELLED = {"Plaza del 1 de Mayo"}
 # Ortofoto PNOA (IGN, CC BY 4.0 scne.es): mosaico de ORTHO_SIDE x ORTHO_SIDE imágenes a 25 cm/píxel.
 ORTHO_WMS = "https://www.ign.es/wms-inspire/pnoa-ma"
 ORTHO_LAYER = "OI.OrthoimageCoverage"

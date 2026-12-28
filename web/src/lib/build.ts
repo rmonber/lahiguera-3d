@@ -350,7 +350,7 @@ function groundTexture(t: Town, size: number) {
   c.stroke(); c.fill();
   // Parques y recintos deportivos, debajo de las calles y sendas que los cruzan.
   for (const p of t.places) {
-    if ((p.k !== 'park' && p.k !== 'sports_centre') || p.b || p.xy.length < 6) continue;
+    if (!['park', 'sports_centre', 'square'].includes(p.k) || p.b || p.xy.length < 6) continue;
     c.fillStyle = p.k === 'park' ? '#7f9152' : '#b8ab95';
     c.beginPath(); path(Float32Array.from(p.xy)); c.closePath(); c.fill();
   }
@@ -358,7 +358,7 @@ function groundTexture(t: Town, size: number) {
   for (const [dirt, extra, color] of [[true, 0, '#94774f'], [false, 1.8, '#c3bcae'], [false, 0, '#8b8881']] as const) {
     c.strokeStyle = color;
     for (const r of t.roads) {
-      if (isDirt(r) !== dirt) continue;
+      if (isDirt(r) !== dirt || !r.width) continue;
       c.lineWidth = (r.width + extra) * s;
       c.beginPath(); path(r.pts); c.stroke();
     }

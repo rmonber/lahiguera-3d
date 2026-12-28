@@ -13,6 +13,7 @@ export interface Building {
   door: number; // índice global de arista dentro del edificio, -1 si no tiene
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
+/** `width` 0: contorno de una plaza peatonal (la superficie va en `places`, con k = 'square'). */
 export interface Road { pts: Float32Array; width: number; name: string }
 /** Sitio de OSM: `xy` es un punto o un anillo; `b`, si el recinto es un edificio. */
 export interface Place { k: string; n?: string; s?: string; b?: number; xy: number[] }
@@ -168,6 +169,7 @@ export class Town {
 
   /** Qué se pisa, con las mismas medidas con las que se pinta el suelo. */
   surface(e: number, n: number): Surface {
+    if (this.places.some((p) => p.k === 'square' && within(e, n, p.xy))) return 'acera';
     let paved = false, dirt = false;
     for (const r of this.roads) {
       const half = r.width / 2;
@@ -195,14 +197,15 @@ export class Town {
 
   street(e: number, n: number) {
     let best = 15, name = '';
+    const square = this.places.find((p) => p.k === 'square' && p.n && within(e, n, p.xy));
     for (const r of this.roads) {
       if (!r.name) continue;
       for (let i = 2; i < r.pts.length; i += 2) {
         const d = segDist(e, n, r.pts[i - 2], r.pts[i - 1], r.pts[i], r.pts[i + 1]);
-        if (d < best) { best = d; name = r.name; }
+        if (d < best && (r.width || !square)) { best = d; name = r.name; }
       }
     }
-    return name;
+    return square && best > 3.5 ? square.n! : name;
   }
 
   /** Salida: el punto de calle con nombre más cercano al centro, mirando a lo largo de ella. */

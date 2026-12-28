@@ -8,6 +8,7 @@ import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
 import { buildPlaces } from './places';
+import { buildPlaza } from './plaza';
 import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
 import { setupSound } from './sound';
@@ -65,12 +66,14 @@ export async function start() {
   scene.add(life.group);
   const places = buildPlaces(town); // bancos y piscinas también son obstáculos
   scene.add(places.group);
+  const plaza = buildPlaza(town);
+  scene.add(plaza.group);
   const walker = new Walker(cam, town, canvas);
   const body = buildBody();
   scene.add(body.group);
   const vehicles = buildVehicles();
   scene.add(vehicles.group);
-  const lamps = lampLight(town, ambient.heads);
+  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads]);
   lamps.apply(scene);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch, places.spots);
@@ -102,6 +105,7 @@ export async function start() {
     litMat.emissiveIntensity = night * 1.4;
     ambient.night(night);
     lamps.night(night);
+    plaza.night?.(night);
     fade = Math.max(w.fog, (w.rain + w.snow) * 0.35);
     $('weather').textContent = prefs.weather === 'real' ? w.label : '';
     renderer.shadowMap.needsUpdate = true;

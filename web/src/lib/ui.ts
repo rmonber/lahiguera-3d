@@ -16,7 +16,7 @@ function paint(c: CanvasRenderingContext2D, t: Town, s: number) {
   const dot = Math.max(3, 3 * s);
   for (let i = 0; i < t.oliveH.length; i++)
     c.fillRect((t.olives[i * 2] + t.half) * s - dot / 2, (t.half - t.olives[i * 2 + 1]) * s - dot / 2, dot, dot);
-  const green: Record<string, string> = { park: '#8fae5f', pitch: '#b5705a', swimming_pool: '#4aa8c4', playground: '#d3ac6c' };
+  const green: Record<string, string> = { park: '#8fae5f', pitch: '#b5705a', swimming_pool: '#4aa8c4', playground: '#d3ac6c', square: '#fff' };
   for (const p of t.places) {
     if (!green[p.k] || p.xy.length < 6) continue;
     c.fillStyle = green[p.k];
@@ -25,6 +25,7 @@ function paint(c: CanvasRenderingContext2D, t: Town, s: number) {
   c.lineCap = c.lineJoin = 'round';
   c.strokeStyle = '#fff';
   for (const r of t.roads) {
+    if (!r.width) continue;
     c.lineWidth = Math.max(r.width, 4) * s;
     c.beginPath(); path(r.pts); c.stroke();
   }
