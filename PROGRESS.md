@@ -148,7 +148,7 @@
 - Capturas con el reloj fijado: `tools/astros-test.mjs`.
 - No se modelan los cerros lejanos (más de 750 m): en la realidad pueden retrasar unos minutos la salida.
 
-## Texturas, época y uso de los edificios (28-12, sin publicar: esperando el visto bueno)
+## Texturas, época y uso de los edificios (28-12, publicado)
 - Cal, piedra, teja, chapa, asfalto, baldosa, tierra y hormigón generados al arrancar: no se descarga nada y no hay
   triángulos ni llamadas de más (PC a pie: 242 llamadas y 545 mil triángulos; producción, 242 y 550 mil).
 - `fetch.py` guarda también `building.gml`; `bake.py` añade `bYear` y `bUse` (2.498 y 2.495 de 2.499 volúmenes;
