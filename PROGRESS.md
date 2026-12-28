@@ -159,7 +159,7 @@
 - `notas-test` y `sitios-test` no terminan a tiempo sin GPU, ni con esta versión ni con la anterior; sin errores de consola.
 - Arranque: unos 0,3 s más de cálculo en el servidor de pruebas. Sin probar: fps y arranque en el Pixel 9a.
 
-## Color real de los tejados y luz de farolas (28-12, sin publicar: esperando el visto bueno)
+## Color real de los tejados y luz de farolas (28-12, publicado)
 - `fetch.py` baja la ortofoto PNOA (4 imágenes, 25 cm/píxel) y `ortho.py` saca el color dominante de cada tejado:
   2.483 de 2.499. Corrige 1,5 m de desfase con el Catastro. A la web solo va un color por volumen (1,5 KB con gzip).
 - `lamplight.ts`: mapa de luz de las farolas, tapado por las casas, sobre suelo, fachadas, coches y personas; sustituye
