@@ -167,7 +167,7 @@
 - Las farolas que no caben en su acera se ponen en la de enfrente. Su posición sigue siendo inventada.
 - Arranque: unos 0,3 s más (medido sin GPU en el servidor). Sin probar: fps de noche en el Pixel 9a.
 
-## Plaza del 1 de Mayo (28-12, sin publicar: esperando el visto bueno)
+## Plaza del 1 de Mayo (28-12, publicado)
 - OSM la define como superficie (`area=yes`) y se trataba como una calle que rodeaba un solar. Ahora las plazas van en
   `places` (k = `square`) y su contorno se queda con ancho 0, para los nombres y las fachadas.
 - `plaza.ts`: enlosado medido en la ortofoto (1,68 m; 13° y 10°), 18 árboles, 14 bancos, 4 jardineras, pérgola y farola
