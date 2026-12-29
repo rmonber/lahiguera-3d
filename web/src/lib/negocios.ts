@@ -39,6 +39,13 @@ export const NEGOCIOS: Negocio[] = [
     aviso: 'El horario de tarde puede variar.',
     revisado: '2026-12-29',
   },
+  {
+    id: 'unicaja', nombre: 'Unicaja', tipo: 'Servicios', que: 'Banco · agente financiero', icono: '€', color: '#1d5d82',
+    calle: 'Calle Ramón y Cajal', num: '4', at: [118.8, -24.98], hacia: [0.136, -0.991],
+    horario: [...Array(5).fill([['08:30', '14:00']]), [], []],
+    detalles: ['Cajero automático', 'Acceso para sillas de ruedas'],
+    antes: 'Unicaja Banco', revisado: '2026-12-29',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];

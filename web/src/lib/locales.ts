@@ -4,6 +4,7 @@ import { enAmargura, FACHADAS } from './amargura';
 import { coviran } from './coviran';
 import { farmacia } from './farmacia';
 import type { Town } from './town';
+import { UNICAJA } from './unicaja';
 import { VECINAS } from './vecinas';
 
 export interface Fachada {
@@ -14,6 +15,8 @@ export interface Fachada {
   radio?: number; // cuánto puede distar `at` del centro de la pared (1 m)
   terraza?: true; // sin tejado: el suelo de la terraza lo pone la fachada
   tono?: string; // color de las demás paredes de esa casa
+  obstaculo?: number[]; // anillo e, n, e, n… de lo que sale de la pared y no se puede atravesar
+  despejado?: number; // sin árboles a menos de esos metros de `at`: en las fotos no hay
   night?(k: number): void; // sus luces, de 0 (día) a 1
 }
 // Las de src/privado, hechas con fotos del mantenedor, van primero: mandan sobre las demás.
@@ -22,8 +25,15 @@ export const LOCALES: Fachada[] = [
   farmacia,
   coviran,
   ...VECINAS,
+  ...UNICAJA,
   ...FACHADAS,
 ];
+/** Antes de levantar el pueblo: sus obstáculos y los árboles que ya no están. */
+export function prepararLocales(t: Town) {
+  for (const f of LOCALES) if (f.obstaculo) t.addSolid(new Float32Array(f.obstaculo));
+  const lejos = (i: number) => !LOCALES.some((f) => f.despejado && Math.hypot(f.at[0] - t.trees[i], f.at[1] - t.trees[i + 1]) < f.despejado);
+  t.trees = t.trees.filter((_, k) => lejos(k - (k % 2)));
+}
 /** La fachada local que sustituye a la pared de centro (e, n) en una casa de `pisos` plantas. */
 export const localEn = (e: number, n: number, pisos: number) =>
   LOCALES.find((f) => (!f.pisos || f.pisos === pisos) && Math.hypot(f.at[0] - e, f.at[1] - n) < (f.radio ?? 1));

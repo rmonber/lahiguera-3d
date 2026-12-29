@@ -1,4 +1,4 @@
-// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|movil]
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|movil]
 import { chromium } from 'playwright';
 const [url, part = 'logica'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -22,6 +22,14 @@ if (part === 'vecinas') {
   await sitio(119, 25.5, 131, 29.5, 0.24); await foto('vec-lado');
   await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
   await sitio(153, 47, 142, 37, 0.25); await foto('vec-noche');
+} else if (part === 'unicaja') {
+  ok('el porche frena', await p.evaluate(() => window.town.blocked(122.6, -25.7, 0.3) && !window.town.blocked(119.4, -29, 0.4)));
+  await sitio(120.6, -34.6, 119.9, -25, 0.2); await foto('uni-frente');
+  await sitio(115.6, -34.3, 120.8, -25, 0.24); await foto('uni-izquierda');
+  await sitio(124.6, -32.3, 119.4, -25, 0.24); await foto('uni-derecha');
+  await sitio(118.5, -36, 114.2, -29.5, 0.36); await foto('uni-seis');
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(120.6, -34.6, 119.9, -25, 0.2); await foto('uni-noche');
 } else if (part === 'coviran') {
   await sitio(147, 45.5, 146.6, 37.5, 0.16); await foto('cov-frente');
   await sitio(150.6, 43, 146.8, 37.5, 0.14); await foto('cov-izquierda');
@@ -41,7 +49,7 @@ if (part === 'vecinas') {
   await p.click('#negociosbtn');
   ok('la lista se abre', await p.$eval('#negociosdlg', (d) => d.open));
   const nombres = await p.textContent('#negocioslista');
-  ok('salen los dos negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán'));
+  ok('salen los tres negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja'));
   if (movil) await foto('lista-movil');
   await p.click('.negocio');
   const texto = await p.textContent('#fichacuerpo');
@@ -72,6 +80,11 @@ if (part === 'vecinas') {
   ok('ficha del Covirán', cov.includes('Gran Vía, 24') && cov.includes('17:30–19:30') && cov.includes('694 40 50 36') &&
     (await p.$eval('.acciones a[href^="tel:"]', (x) => x.getAttribute('href'))) === 'tel:+34694405036');
   if (movil) await foto('cov-ficha');
+  await p.keyboard.press('Escape');
+  await sitio(119.7, -31, 118.8, -25); await p.waitForTimeout(500);
+  await p.$eval('#cerca', (x) => x.click());
+  const uni = await p.textContent('#fichacuerpo');
+  ok('ficha de Unicaja', uni.includes('Ramón y Cajal, 4') && uni.includes('lunes a viernes08:30–14:00') && uni.includes('sábado a domingoCerrado'));
   await p.keyboard.press('Escape');
   ok('Escape la cierra', !(await p.$eval('#ficha', (x) => x.open)));
   await p.click('#mapbtn'); await p.waitForTimeout(500);

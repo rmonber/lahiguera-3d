@@ -2,14 +2,12 @@
  *  capturas del mantenedor (2026) manda; el resto, según las fotos de fachada del Catastro. Medidas a ojo, en
  *  coordenadas de cada pared (ver fachada.ts). */
 import * as THREE from 'three';
-import { azar, enMetros, lienzo, marco, pared, placa, type Rect } from './fachada';
+import { azar, baranda, cerrar, enMetros, HIERRO, hueco, lienzo, marco, numero, pared, placa, reja, type Piezas, type Rect } from './fachada';
 import { merge, type V } from './geo';
 import type { Fachada } from './locales';
-import { pulir } from './realismo';
 
 type Pared = Parameters<Fachada['build']>[0];
-type Piezas = ReturnType<typeof merge>;
-const HIERRO = '#212327', ROSA = '#e2ad97', SOMBRA = '#b98672', PIEDRA = '#8a7468';
+const ROSA = '#e2ad97', SOMBRA = '#b98672', PIEDRA = '#8a7468';
 
 /** Aparejo de ladrillo: 1 x 1 m, con cuatro piezas por hilada. */
 const aparejo = (tono: [number, number, number], llaga: string, hiladas: number) => lienzo(256, 512, (c) => {
@@ -36,40 +34,6 @@ const granito = unico(() => material(lienzo(256, 256, (c) => {
   c.strokeStyle = '#8f908e'; c.lineWidth = 2;
   for (let y = 0; y < 3; y++) { c.strokeRect(0, y * 85, 256, 85); c.beginPath(); c.moveTo(y % 2 ? 64 : 192, y * 85); c.lineTo(y % 2 ? 64 : 192, y * 85 + 85); c.stroke(); }
 })));
-
-/** Barandilla de hierro entre dos puntos, con remate de volutas insinuado. */
-function baranda(m: Piezas, a: V, b: V, alto: number, volutas = false) {
-  const L = Math.hypot(b[0] - a[0], b[2] - a[2]), giro = Math.atan2(-(b[2] - a[2]), b[0] - a[0]), n = Math.max(2, Math.round(L / 0.12));
-  const en = (k: number, y: number): V => [a[0] + (b[0] - a[0]) * k, a[1] + y, a[2] + (b[2] - a[2]) * k];
-  for (const y of volutas ? [0.05, alto * 0.72, alto] : [0.05, alto]) m.box(HIERRO, [L, 0.03, 0.03], en(0.5, y), [0, giro, 0]);
-  for (let i = 0; i <= n; i++) m.box(HIERRO, [0.016, alto, 0.016], en(i / n, alto / 2));
-  if (volutas) for (let i = 0; i < n; i += 2) m.box(HIERRO, [0.09, 0.09, 0.012], en((i + 1) / n, alto * 0.86), [0, giro, Math.PI / 4]);
-}
-/** Reja de ventana, sobrepuesta a la pared. */
-function reja(m: Piezas, [x0, x1, y0, y1]: Rect, z = 0.09) {
-  const n = Math.round((x1 - x0) / 0.12);
-  for (let i = 0; i <= n; i++) m.box(HIERRO, [0.016, y1 - y0, 0.016], [x0 + ((x1 - x0) * i) / n, (y0 + y1) / 2, z]);
-  for (const y of [y0, y0 + 0.22, y1 - 0.22, y1]) m.box(HIERRO, [x1 - x0, 0.022, 0.022], [(x0 + x1) / 2, y, z]);
-  for (const x of [x0, x1]) for (const y of [y0 + 0.1, y1 - 0.1]) m.box(HIERRO, [0.02, 0.02, z], [x, y, z / 2]);
-}
-/** Hueco metido hacia dentro: jambas, cristal o persiana. */
-function hueco(m: Piezas, brillo: Piezas, [x0, x1, y0, y1]: Rect, jamba: string, persiana: string, bajada: number, z = 0) {
-  const F = 0.16, x = (x0 + x1) / 2, y = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0;
-  for (const [q, s] of [[x0, 1], [x1, -1]]) m.quad(jamba, F, h, [q, y, z - F / 2], [0, (s * Math.PI) / 2, 0]);
-  m.quad(jamba, w, F, [x, y1, z - F / 2], [Math.PI / 2, 0, 0]);
-  m.quad(jamba, w, F, [x, y0, z - F / 2], [-Math.PI / 2, 0, 0]);
-  brillo.quad('#2b333c', w, h, [x, y, z - F + 0.01]);
-  brillo.box('#5a4436', [0.05, h, 0.03], [x, y, z - F + 0.03]);
-  if (bajada) m.box(persiana, [w, h * bajada, 0.03], [x, y1 - (h * bajada) / 2, z - F + 0.05]);
-}
-function cerrar(put: ReturnType<typeof marco>['put'], mate: Piezas, brillo: Piezas) {
-  put(mate.done(), new THREE.MeshLambertMaterial({ vertexColors: true }));
-  put(brillo.done(), pulir(new THREE.MeshLambertMaterial({ vertexColors: true }), 'oscuro'));
-}
-const numero = (n: string) => pulir(new THREE.MeshLambertMaterial({ map: lienzo(128, 96, (c) => {
-  c.fillStyle = '#f7f3e8'; c.fillRect(0, 0, 128, 96); c.strokeStyle = '#2f4c86'; c.lineWidth = 6; c.strokeRect(6, 6, 116, 84);
-  c.fillStyle = '#1b222b'; c.font = '700 58px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 64, 51);
-}) }), 'azulejo');
 
 /** 24, planta baja: ventana con reja, porche con cancela y la terraza que hace de techo. */
 const bajo24: Fachada = {

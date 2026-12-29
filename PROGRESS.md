@@ -267,4 +267,10 @@
   la rosa de la esquina (cuerpos volados, medianera de ladrillo y el lateral de la calle Jacinto Benavente). `locales.ts` admite
   ahora `terraza` (sin tejado), `tono` (color del resto de la casa) y `pisos` (volúmenes pegados con la misma pared).
 - Decidido por el mantenedor: horario del Covirán, el de Google; persiana, bajada.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|movil]`.
+- Tercero: Unicaja (agente financiero), Ramón y Cajal, 4. `web/src/lib/unicaja.ts`: el local, la galería en arco, el remate curvo, el
+  porche de la vivienda, la casa del 6 y su costado con la cenefa. Con capturas del mantenedor (octubre de 2026); lo que no
+  se ve en ellas, de las fotos del Catastro. Horario de Google; el viernes solo salía como festivo (1 de enero) y se ha puesto
+  igual que el resto de la semana: por confirmar. Teléfono sin poner: solo está en directorios de terceros.
+- `locales.ts` admite `obstaculo` (lo que sale de la pared frena, como el porche) y `despejado` (quita árboles que ya no están:
+  delante del banco había uno). Barandillas, rejas y huecos comunes pasan a `fachada.ts`.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|movil]`.

@@ -9,7 +9,7 @@ import { setupGamepad } from './gamepad';
 import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
-import { LOCALES } from './locales';
+import { LOCALES, prepararLocales } from './locales';
 import { paradas, prepararNegocios, setupNegocios } from './negocios';
 import { buildPlaces } from './places';
 import { buildAmargura, prepararAmargura } from './amargura';
@@ -51,6 +51,7 @@ export async function start() {
   levelPlaza(town);
   prepararAmargura(town);
   prepararNegocios(town);
+  prepararLocales(town);
   simplify(town);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
