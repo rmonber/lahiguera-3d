@@ -190,7 +190,7 @@
   casas, forja y paneles (sin su texto).
 - El mantenedor confirma que lo del centro es una farola. Probado en `tools/plaza-test.mjs`.
 
-## Calle Amargura modelada a mano (29-12, solo en desarrollo)
+## Calle Amargura modelada a mano (29-12, publicado)
 - Primer intento (solo cambiar colores) rechazado por el mantenedor: no se parecía. Rehecha en `amargura.ts`.
 - Trece fachadas con sus huecos, rejas, balcones, zócalos y recercos en el sitio en que están en las fotos de fachada del
   Catastro (2015; se quedan en `pipeline/raw/fachadas/` del servidor, fuera de git y de la web). Entran por `LOCALES`.
@@ -204,7 +204,7 @@
   derecho. Sin hacer: nº 3 y las casas de la acera oeste entre Canalejas y la tapia, que siguen siendo genéricas.
 - Las fotos y capturas del mantenedor mandan siempre sobre esto. Pruebas: `tools/amargura-test.mjs`, `tools/calle-real-test.mjs`.
 
-## Calles sin baches ni rampas (29-12, solo en desarrollo)
+## Calles sin baches ni rampas (29-12, publicado)
 - Causa: la malla del MDT es de 5 m, más ancha que las calles, y mezclaba la calzada con los solares de al lado.
 - `pipeline/streets.py`: rasante de cada vial con los puntos de suelo (clase 2) del LiDAR sobre la calzada (6.276 de 6.333
   puntos medidos), suavizada y continua en los cruces. Va en `town.bin` (`roadZn`, `roadZ`); el resto no cambia.
@@ -216,7 +216,7 @@
 - Pendiente: aceras generadas que se cruzan en algunos cruces (San Juan con Huerta Caniles).
 - Pruebas largas repartidas por partes: `plaza-test`, `portales-test` y `baches-test` (`1/2`, `2/2`), `vehiculos-test` (1-5), `vida-test` (estación).
 
-## Tapias macizas (29-12, solo en desarrollo)
+## Tapias macizas (29-12, publicado)
 - El mantenedor vio la tapia del 1D hueca: eran dos caras sueltas separadas 40 cm, sin cantos. Ahora son macizas, de un
   ladrillo (12 cm; 18 la enfoscada), con remate, cantos y esquinas unidas. Se rehacen las tres de Amargura.
 - La del 1D dobla la esquina y cierra el solar por Blas de Otero hasta la casa de al lado, con su puerta metálica: confirmado
@@ -251,7 +251,7 @@
 - Probado con un mando simulado (`tools/mando-test.mjs`); con uno real, pendiente del mantenedor. Algún navegador solo da
   acceso a los mandos con HTTPS.
 
-## Negocios del pueblo (29-12, solo en desarrollo)
+## Negocios del pueblo (29-12, publicado)
 - `web/src/lib/negocios.ts`: lista `NEGOCIOS` con los datos de cada uno. De ahí salen la ficha (horario, «abierto ahora» con
   la hora de Lahiguera, cómo llegar, teléfono, redes), el botón «Negocios» con la lista por tipos, la chincheta del mapa, el
   buscador y el aviso al pasar por delante (F, tocar, o ○ / B en el mando). `antes` quita el rótulo antiguo de OpenStreetMap.
