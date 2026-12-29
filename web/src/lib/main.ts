@@ -9,6 +9,8 @@ import { setupGamepad } from './gamepad';
 import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
+import { LOCALES } from './locales';
+import { paradas, prepararNegocios, setupNegocios } from './negocios';
 import { buildPlaces } from './places';
 import { buildAmargura, prepararAmargura } from './amargura';
 import { levelStreets, simplify } from './rasante';
@@ -48,6 +50,7 @@ export async function start() {
   levelStreets(town);
   levelPlaza(town);
   prepararAmargura(town);
+  prepararNegocios(town);
   simplify(town);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
@@ -86,7 +89,8 @@ export async function start() {
   const lamps = lampLight(town, [...ambient.heads, ...plaza.heads, ...amargura.heads]);
   lamps.apply(scene);
   const dir = new THREE.Vector3();
-  const ui = setupUI(town, walker, touch, places.spots);
+  const ui = setupUI(town, walker, touch, [...places.spots, ...paradas(town)].sort((a, b) => a.name.localeCompare(b.name, 'es')), (g) => negocios.ver(g));
+  const negocios = setupNegocios(town, walker);
   let mode = MODES[prefs.hour] ? prefs.hour : 0, night = 0, fade = 0;
   $('time').textContent = MODES[mode];
   const sound = setupSound(walker, town);
@@ -120,6 +124,7 @@ export async function start() {
     real.light(night, w.rain);
     plaza.night?.(night);
     amargura.night(night);
+    for (const f of LOCALES) f.night?.(night);
     fade = Math.max(w.fog, (w.rain + w.snow) * 0.35);
     $('weather').textContent = prefs.weather === 'real' ? w.label : '';
     renderer.shadowMap.needsUpdate = true;
@@ -217,8 +222,8 @@ export async function start() {
   };
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
-    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, E vehículo, T 3ª persona, V aérea, M mapa, B calles, P foto, Esc menú.';
-  const pad = setupGamepad(walker, { notify: ui.toast, sound: () => sound.apply(), map: ui.map });
+    : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, E vehículo, F ficha de un negocio, T 3ª persona, V aérea, M mapa, B calles, P foto, Esc menú.';
+  const pad = setupGamepad(walker, { notify: ui.toast, sound: () => sound.apply(), map: ui.map, near: negocios.abrirCerca });
   $('demo').hidden = !town.demo;
   $('jump').hidden = !touch;
   $('loading').remove();
@@ -250,6 +255,7 @@ export async function start() {
     body.update(walker, dt);
     vehicles.update(walker);
     garage();
+    negocios.update();
     if (touch) $('jump').hidden = !!walker.ride;
     // La niebla, la lluvia y la nieve acortan la vista (desde el aire, menos).
     const clear = walker.aerial ? 1600 : 900;

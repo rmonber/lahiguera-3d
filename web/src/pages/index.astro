@@ -24,6 +24,7 @@ const title = 'Lahiguera en 3D';
       <button id="time" type="button">Hora real</button>
       <button id="view3" type="button">3ª persona</button>
       <button id="ridebtn" type="button">Vehículo</button>
+      <button id="negociosbtn" type="button">Negocios</button>
       <button id="streets" type="button">Calles</button>
       <button id="share" type="button">Compartir</button>
       <button id="mutebtn" type="button" aria-label="Silenciar">🔊</button>
@@ -32,6 +33,7 @@ const title = 'Lahiguera en 3D';
     <button id="jump" type="button" hidden>Saltar</button>
     <button id="mapbtn" type="button" aria-label="Abrir el mapa"><canvas id="minimap"></canvas></button>
     <div id="cross" hidden aria-hidden="true"></div>
+    <button id="cerca" type="button" hidden></button>
     <div id="photobar" hidden>
       <button id="shoot" type="button">Hacer foto</button>
       <button id="photoexit" type="button">Salir</button>
@@ -70,9 +72,9 @@ const title = 'Lahiguera en 3D';
         </details>
         <details>
           <summary>Controles</summary>
-          <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · E vehículo (subir y bajar) · T 3ª persona · V vista aérea · M mapa · B buscar calle · P modo foto (Intro dispara) · Esc menú.</p>
-          <p><b>Móvil:</b> pulgar izquierdo camina (a fondo, corre) · pulgar derecho mira · botón Saltar · botón Vehículo (al volante, adelante acelera, atrás frena y a los lados tuerce; solo el todoterreno va marcha atrás) · toca el minimapa para abrirlo.</p>
-          <p><b>Mando (PlayStation / Xbox):</b> conéctalo por cable o Bluetooth y pulsa un botón · palanca izquierda anda, derecha mira · R2 / RT corre · ✕ / A salta · □ / X vehículo · △ / Y 3ª persona · L1 / LB vista aérea · cruceta: arriba foto, izquierda calles, derecha hora, abajo sonido · Create / Vista mapa · Options / Menú menú. Al volante: R2 / RT acelera, L2 / LT frena, R1 / RB va más rápido. En los menús: ✕ / A elige y ○ / B vuelve.</p>
+          <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · E vehículo (subir y bajar) · T 3ª persona · V vista aérea · M mapa · B buscar calle · F ficha del negocio que tienes delante · P modo foto (Intro dispara) · Esc menú.</p>
+          <p><b>Móvil:</b> pulgar izquierdo camina (a fondo, corre) · pulgar derecho mira · botón Saltar · botón Vehículo (al volante, adelante acelera, atrás frena y a los lados tuerce; solo el todoterreno va marcha atrás) · toca el minimapa para abrirlo · botón Negocios para ver la lista.</p>
+          <p><b>Mando (PlayStation / Xbox):</b> conéctalo por cable o Bluetooth y pulsa un botón · palanca izquierda anda, derecha mira · R2 / RT corre · ✕ / A salta · □ / X vehículo · △ / Y 3ª persona · L1 / LB vista aérea · cruceta: arriba foto, izquierda calles, derecha hora, abajo sonido · Create / Vista mapa · Options / Menú menú. Al volante: R2 / RT acelera, L2 / LT frena, R1 / RB va más rápido. ○ / B abre la ficha del negocio que tienes delante. En los menús: ✕ / A elige y ○ / B vuelve.</p>
         </details>
         <details>
           <summary>Información</summary>
@@ -137,6 +139,14 @@ const title = 'Lahiguera en 3D';
       <input id="q" type="text" inputmode="search" enterkeyhint="search" aria-label="Buscar calle o sitio" placeholder="Calle y número, o sitio…" autocomplete="off" />
       <ul id="list"></ul>
       <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <dialog id="negociosdlg" aria-label="Negocios del pueblo">
+      <div id="negocioslista" class="panel"></div>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <dialog id="ficha" aria-labelledby="fichatitulo">
+      <div id="fichacuerpo" class="panel"></div>
+      <form method="dialog"><button>Seguir paseando</button></form>
     </dialog>
     <dialog id="linkdlg" aria-label="Enlace para compartir">
       <p>Copia este enlace:</p>
@@ -239,7 +249,7 @@ const title = 'Lahiguera en 3D';
   @media (max-width: 400px) { #photobar { bottom: calc(env(safe-area-inset-bottom) + 112px); } } /* los créditos ocupan más líneas */
   #shoot { background: #ffd28a; color: #1f2933; font-weight: 700; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
-  body.photo :is(nav, #mapbtn, #street, #stats, #cross, #jump, #help, #toast) { display: none; }
+  body.photo :is(nav, #mapbtn, #street, #stats, #cross, #jump, #help, #toast, #cerca) { display: none; }
   #photobtn, #installbtn, #dressbtn, #introbtn { width: 100%; margin-bottom: 8px; background: #3e4c59; }
   #intro[open] { width: min(94vw, 460px); grid-template-rows: minmax(0, 1fr) auto auto; padding: 20px; }
   #intro::backdrop { background: #0b1424cc; }
@@ -247,6 +257,31 @@ const title = 'Lahiguera en 3D';
   #intro h2 { font-size: 13px; margin: 14px 0 4px; color: #ffd28a; text-transform: uppercase; letter-spacing: 0.05em; }
   #intro a { color: #ffd28a; }
   #introgo { background: #ffd28a; color: #1f2933; font-weight: 700; }
+  #cerca { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 118px); transform: translateX(-50%); max-width: min(62vw, 420px); min-height: 48px; padding: 6px 18px; border: 2px solid #ffd28a; border-radius: 24px; font-weight: 600; }
+  body:has(#cerca:not([hidden])) #toast { bottom: calc(env(safe-area-inset-bottom) + 180px); }
+  @media (pointer: coarse) and (orientation: portrait) { /* por encima del botón de saltar */
+    #cerca { bottom: calc(env(safe-area-inset-bottom) + 190px); }
+    body:has(#cerca:not([hidden])) #toast { bottom: calc(env(safe-area-inset-bottom) + 250px); }
+  }
+  #negociosdlg[open], #ficha[open] { width: min(94vw, 420px); grid-template-rows: minmax(0, 1fr) auto; }
+  #negociosdlg h3 { margin: 4px 0 6px; font-size: 13px; color: #ffd28a; text-transform: uppercase; letter-spacing: 0.05em; }
+  .negocio { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-bottom: 6px; text-align: left; background: #2b3642; }
+  .negocio i { flex: none; display: grid; place-content: center; width: 38px; height: 38px; border-radius: 50%; font: 700 18px/1 system-ui, sans-serif; }
+  .negocio span { display: grid; }
+  .negocio small { color: #c3ccd5; }
+  #ficha { padding: 18px; }
+  #fichacuerpo { display: grid; gap: 10px; align-content: start; }
+  #fichacuerpo h2 { font-size: 22px; line-height: 1.2; }
+  #fichacuerpo ul { padding-left: 18px; }
+  #fichacuerpo dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
+  #fichacuerpo dd { margin: 0; white-space: pre-line; text-align: right; }
+  #ficha .nota { font-size: 13px; color: #c3ccd5; }
+  :is(.negocio small, #ficha p).abierto { color: #7fe0a8; font-weight: 600; }
+  :is(.negocio small, #ficha p).cerrado { color: #ffb4a2; font-weight: 600; }
+  .acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .accion { display: grid; place-content: center; min-height: 46px; padding: 0 12px; border-radius: 8px; background: #3e4c59; color: #fff; text-align: center; text-decoration: none; }
+  .accion:focus-visible { outline: 2px solid #ffd28a; outline-offset: 2px; }
+  .accion:first-child { background: #ffd28a; color: #1f2933; font-weight: 700; }
   #garage[open] { width: min(92vw, 320px); }
   #wardrobe[open] { width: 340px; margin: auto 16px auto auto; grid-template-rows: minmax(0, 1fr) auto; }
   #wardrobe::backdrop { background: transparent; }

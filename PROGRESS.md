@@ -250,3 +250,14 @@
   Botones en Menú → Controles; al conectarlo cambia la ayuda del pie. Sin escribir en los cuadros de texto.
 - Probado con un mando simulado (`tools/mando-test.mjs`); con uno real, pendiente del mantenedor. Algún navegador solo da
   acceso a los mandos con HTTPS.
+
+## Negocios del pueblo (29-12, solo en desarrollo)
+- `web/src/lib/negocios.ts`: lista `NEGOCIOS` con los datos de cada uno. De ahí salen la ficha (horario, «abierto ahora» con
+  la hora de Lahiguera, cómo llegar, teléfono, redes), el botón «Negocios» con la lista por tipos, la chincheta del mapa, el
+  buscador y el aviso al pasar por delante (F, tocar, o ○ / B en el mando). `antes` quita el rótulo antiguo de OpenStreetMap.
+- Regla: solo datos confirmados y con permiso del dueño; lo que falta no se enseña. `revisado` sale en la ficha.
+- «Abierto ahora» conoce los festivos de fecha fija de Andalucía, no los que cambian de día ni los locales.
+- Primera: Farmacia Pilar Lanagrán. Fachada en `web/src/lib/farmacia.ts`, con las fotos del mantenedor (medidas a ojo; las
+  fotos no están en el proyecto). Los carteles de medicamentos del escaparate no se reproducen a propósito.
+- Horario: de su ficha de Google, pasado por el mantenedor. Pendiente: teléfono y permiso de la farmacia.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|movil]`.

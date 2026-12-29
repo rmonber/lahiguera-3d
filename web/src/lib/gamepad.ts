@@ -13,6 +13,7 @@ type Tools = {
   notify: (text: string) => void;
   sound: () => void;
   map: { move: (dx: number, dy: number) => void; zoom: (factor: number) => void; go: () => void };
+  near: () => boolean;
 };
 
 /** Palanca sin holgura en el centro y hasta 1 en el borde. */
@@ -23,7 +24,7 @@ function stick(x = 0, y = 0): [number, number] {
   return [x * k, y * k];
 }
 
-export function setupGamepad(walker: Walker, { notify, sound, map }: Tools) {
+export function setupGamepad(walker: Walker, { notify, sound, map, near }: Tools) {
   let before: boolean[] = [], running = false, held = '', again = 0, current = -1;
   const name = (id: string) => /054c|playstation|dualshock|dualsense|wireless controller/i.test(id) ? 'ps' : 'xbox';
   const help = $('help'), usual = help.textContent;
@@ -141,7 +142,7 @@ export function setupGamepad(walker: Walker, { notify, sound, map }: Tools) {
       return;
     }
     if (hit(B.ok)) walker.jump();
-    if (hit(B.back) && walker.aerial) walker.aerial = false;
+    if (hit(B.back)) { if (walker.aerial) walker.aerial = false; else if (near()) return; }
     for (const [b, id] of [[B.ride, 'ridebtn'], [B.view, 'view3'], [B.aerial, 'aerial'], [B.map, 'mapbtn'], [B.menu, 'menubtn'],
       [B.up, 'photobtn'], [B.left, 'streets'], [B.right, 'time'], [B.down, 'mutebtn']] as const)
       if (hit(b)) { $(id).click(); return; }

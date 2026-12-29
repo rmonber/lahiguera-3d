@@ -99,7 +99,7 @@ La primera visita muestra una presentación (creador y datos) y el vestuario.
 
 ## Controles
 
-- **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea, M para el mapa,
+- **Escritorio:** clic para mirar, WASD o flechas para caminar, Mayús para correr, V para la vista aérea, M para el mapa, F para la ficha de un negocio,
   B para buscar una calle, un portal («ancha 5») o un sitio (ayuntamiento, farmacia, parques…), Espacio para saltar,
   T para la tercera persona, E para subir a un vehículo o bajar y Esc para el menú.
 - **Táctil:** mitad izquierda para caminar (a fondo, corre), mitad derecha para mirar, botones «Saltar» y «Vehículo».
@@ -132,6 +132,11 @@ Los efectos de `realismo.ts` se apagan en Menú → «Efectos realistas» (y con
 
 El detalle está en [PROGRESS.md](PROGRESS.md). Queda modelar la iglesia, el ayuntamiento y la plaza a partir de
 fotos. Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Añadir un negocio
+En `web/src/lib/negocios.ts`, una entrada en `NEGOCIOS`: nombre, tipo, calle y número, punto medio de la fachada (`at`), hacia
+dónde mira (`hacia`) y, si se saben, horario, teléfono y redes. Solo datos confirmados y con permiso del dueño. La fachada
+modelada es opcional: ver `farmacia.ts` y añadirla a `LOCALES` en `locales.ts`.
 
 ## Notas de corrección (solo en desarrollo)
 Con `docker compose up`, pulsa **N** (o el botón «Nota») mirando lo que esté mal y escríbelo. Se guardan posición,

@@ -1,0 +1,94 @@
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|movil]
+import { chromium } from 'playwright';
+const [url, part = 'logica'] = process.argv.slice(2);
+const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const movil = part === 'movil';
+const c = await b.newContext(movil ? { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true } : { viewport: { width: 960, height: 640 } });
+await c.addInitScript((h) => localStorage.setItem('lahiguera-ajustes', JSON.stringify({ welcomed: true, sound: false, weather: 'despejado', hour: h })), 1);
+c.setDefaultTimeout(15000);
+const p = await c.newPage(), errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+let bad = 0;
+const ok = (what, cond, extra = '') => { if (!cond) bad++; console.log(cond ? 'ok   ' : 'FALLO', what, extra); };
+await p.goto(url); await p.waitForSelector('#loading', { state: 'detached', timeout: 120000 });
+const sitio = (e, n, he, hn, pitch = 0.1) => p.evaluate(([e, n, he, hn, q]) => window.walker.goTo(e, n, Math.atan2(-(he - e), hn - n), q), [e, n, he, hn, pitch]);
+const foto = async (name) => { await p.waitForTimeout(2500); await p.screenshot({ path: `out/negocio-${name}.png`, timeout: 90000 }); };
+
+if (part === 'fotos') {
+  await sitio(58.6, -48, 60.9, -54.5, 0.16); await foto('frente');
+  await sitio(57.9, -50.6, 59.6, -55, 0.1); await foto('entrada');
+  await sitio(66.5, -48.8, 60, -55, 0.1); await foto('lado');
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(58.6, -48, 60.9, -54.5, 0.16); await foto('noche');
+} else {
+  await p.evaluate(() => { window.pinta = window.renderer.render; window.renderer.render = () => {}; }); // la lógica no necesita dibujar
+  await sitio(200, 60, 210, 60); await p.waitForTimeout(500);
+  ok('lejos no hay botón', await p.$eval('#cerca', (x) => x.hidden));
+  await p.click('#negociosbtn');
+  ok('la lista se abre', await p.$eval('#negociosdlg', (d) => d.open));
+  ok('sale la farmacia', (await p.textContent('#negocioslista')).includes('Farmacia Pilar Lanagrán'));
+  if (movil) await foto('lista-movil');
+  await p.click('.negocio');
+  const texto = await p.textContent('#fichacuerpo');
+  ok('ficha con dirección y horario', texto.includes('Ramón y Cajal, 23') && texto.includes('09:00–13:30\n17:00–20:00') && texto.includes('sábado'));
+  ok('la lista se cierra', !(await p.$eval('#negociosdlg', (d) => d.open)));
+  const over = await p.evaluate(() => { const d = document.getElementById('ficha').getBoundingClientRect(), k = document.getElementById('fichacuerpo'); return [d.left >= 0 && d.right <= innerWidth && d.bottom <= innerHeight, k.scrollWidth <= k.clientWidth]; });
+  ok('la ficha cabe', over.every(Boolean), over);
+  if (movil) await foto('ficha-movil');
+  await p.click('.accion:first-child'); await p.waitForTimeout(900);
+  const d = await p.evaluate(() => Math.hypot(window.walker.e - 60.92, window.walker.n + 54.55));
+  ok('«Ir a la puerta» lleva a la puerta', d < 8, d.toFixed(1));
+  ok('aparece el botón', !(await p.$eval('#cerca', (x) => x.hidden)));
+  if (movil) { await p.evaluate(() => { window.renderer.render = window.pinta; }); await foto('cerca-movil'); await p.evaluate(() => { window.renderer.render = () => {}; }); }
+  const solape = await p.evaluate(() => {
+    const a = document.getElementById('cerca').getBoundingClientRect();
+    return [...document.querySelectorAll('nav button, #jump, #mapbtn')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; }).map((x) => x.id);
+  });
+  ok('el botón no tapa otros', !solape.length, solape);
+  const nav = await p.$eval('nav', (x) => x.getBoundingClientRect().bottom <= innerHeight);
+  ok('los botones caben en pantalla', nav);
+  if (movil) await p.click('#cerca'); else await p.keyboard.press('KeyF');
+  ok('F o el botón abren la ficha', await p.$eval('#ficha', (x) => x.open));
+  ok('delante no ofrece ir', !(await p.textContent('.acciones')).includes('Ir a la puerta'));
+  await p.keyboard.press('Escape');
+  ok('Escape la cierra', !(await p.$eval('#ficha', (x) => x.open)));
+  await p.click('#mapbtn'); await p.waitForTimeout(500);
+  // Dónde cae la chincheta: el mapa se abre centrado en los edificios.
+  const r = await p.evaluate(() => {
+    let w = 1e9, e = -1e9, s = 1e9, n = -1e9;
+    for (const b of window.town.buildings) for (let i = 0; i < b.rings[0].length; i += 2) {
+      w = Math.min(w, b.rings[0][i]); e = Math.max(e, b.rings[0][i]); s = Math.min(s, b.rings[0][i + 1]); n = Math.max(n, b.rings[0][i + 1]);
+    }
+    const q = document.getElementById('bigmap').getBoundingClientRect(), k = q.width / (Math.max(e - w, n - s) + 80);
+    return [q.left + q.width / 2 + (60.92 - (w + e) / 2) * k, q.top + q.height / 2 + (54.55 + (s + n) / 2) * k];
+  });
+  await foto(movil ? 'mapa-movil' : 'mapa');
+  await p.mouse.click(r[0] + 3, r[1]); await p.waitForTimeout(400);
+  ok('la chincheta del mapa abre la ficha', await p.$eval('#ficha', (x) => x.open));
+  await p.keyboard.press('Escape');
+  await p.$eval('#streets', (x) => x.click()); // en el móvil está dentro del menú
+  await p.waitForTimeout(200);
+  const sitios = await p.$$eval('#list button', (l) => l.map((x) => x.textContent).filter((x) => x.includes('Farmacia')));
+  ok('el buscador solo tiene el nombre bueno', sitios.length === 1 && sitios[0].includes('Lanagrán'), sitios);
+  await p.keyboard.press('Escape');
+  if (!movil) {
+    await p.evaluate(() => { let i = 0; const g = { id: 'PlayStation', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; window.gp = g; navigator.getGamepads = () => [{ ...g, timestamp: i++ }]; dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: g })); });
+    await p.waitForTimeout(400);
+    await p.evaluate(() => { window.gp.buttons[1] = { pressed: true, value: 1 }; }); await p.waitForTimeout(400);
+    ok('○ / B abre la ficha', await p.$eval('#ficha', (x) => x.open));
+    await p.evaluate(() => { window.gp.buttons[1] = { pressed: false, value: 0 }; }); await p.keyboard.press('Escape');
+    const h = await p.evaluate(async () => {
+      const m = await import('/src/lib/negocios.ts'), g = m.NEGOCIOS[0].horario;
+      return ['2026-12-29T09:00Z', '2026-12-29T13:00Z', '2026-12-29T19:36Z', '2027-01-01T10:00Z', '2027-01-02T13:00Z', '2026-07-06T07:30Z', '2027-01-03T10:00Z']
+        .map((x) => m.estado(g, new Date(x)).texto).concat(m.estado(Array(7).fill([['20:00', '02:00']]), new Date('2026-12-29T00:30Z')).texto);
+    });
+    ['Abierto · cierra a las 13:30', 'Cerrado · abre hoy a las 17:00', 'Cerrado · abre mañana a las 09:00', 'Hoy es festivo: el horario puede variar',
+      'Cerrado · abre el lunes a las 09:00', 'Abierto · cierra a las 13:30', 'Cerrado · abre mañana a las 09:00', 'Abierto · cierra a las 02:00']
+      .forEach((x, i) => ok(`horario ${i + 1}`, h[i] === x, h[i]));
+  }
+}
+ok('sin errores', !errors.length, errors.join(' | '));
+console.log(bad ? `${bad} fallos` : 'todo bien');
+await b.close();
+process.exit(bad ? 1 : 0);

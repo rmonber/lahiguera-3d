@@ -1,5 +1,6 @@
 /** Minimapa, buscador de calles y enlace para compartir el sitio donde estás. */
 import type { Walker } from './controls';
+import { NEGOCIOS, type Negocio } from './negocios';
 import type { Spot } from './places';
 import type { Portal, Town } from './town';
 
@@ -78,7 +79,7 @@ function drawMap(t: Town) {
   return cv;
 }
 
-export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot[]) {
+export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot[], ver: (g: Negocio) => void) {
   const base = drawMap(town), scale = MAP / (2 * town.half);
   const mini = $<HTMLCanvasElement>('minimap'), big = $<HTMLCanvasElement>('bigmap');
   const mapDlg = $<HTMLDialogElement>('mapdlg'), streetDlg = $<HTMLDialogElement>('streetdlg');
@@ -106,6 +107,20 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
     c.setTransform(1, 0, 0, 1, 0, 0);
   }
 
+  /** Chincheta de cada negocio en el mapa grande y punto en el minimapa. `sitio` pasa de metros a píxeles. */
+  function chinchetas(c: CanvasRenderingContext2D, r: number, sitio: (e: number, n: number) => [number, number]) {
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `700 ${r * 1.3}px system-ui, sans-serif`;
+    for (const g of NEGOCIOS) {
+      const [x, y] = sitio(...g.at);
+      c.beginPath(); c.arc(x, y, r, 0, 7);
+      c.fillStyle = g.color; c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = r / 5; c.stroke();
+      c.fillStyle = '#fff'; c.fillText(g.icono, x, y + r * 0.06);
+    }
+  }
+
   // El plano grande se centra en los edificios.
   let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity;
   for (const b of town.buildings)
@@ -126,6 +141,7 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
     const dpr = size / big.clientWidth;
     if (cam.side < 700) labels(c, town, k, 12 * dpr);
     arrow(c, size, cam.e, cam.n, cam.side);
+    chinchetas(c, 12 * dpr, (e, n) => [size / 2 + (e - cam.e) * k, size / 2 - (n - cam.n) * k]);
   }
   let queued = false;
   function redraw() {
@@ -186,9 +202,14 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
   big.onpointerup = (ev) => {
     if (!fingers.delete(ev.pointerId) || fingers.size || travelled > 8) return;
     const p = where(ev.clientX, ev.clientY);
+    const cerca = negocio(p.e, p.n, 20);
+    if (cerca) { mapDlg.close(); ver(cerca); return; }
     walker.goTo(p.e, p.n);
     mapDlg.close();
   };
+  /** El negocio cuya chincheta está a menos de `px` píxeles de ese punto. */
+  const negocio = (e: number, n: number, px: number) =>
+    NEGOCIOS.find((g) => Math.hypot(g.at[0] - e, g.at[1] - n) < (px * cam.side) / big.clientWidth);
   big.onpointercancel = (ev) => fingers.delete(ev.pointerId);
   big.addEventListener('wheel', (ev) => {
     ev.preventDefault();
@@ -339,12 +360,18 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
     c.setTransform(k, 0, 0, k, size / 2, size / 2);
     c.drawImage(base, -(walker.e + town.half) * scale, -(town.half - walker.n) * scale);
     arrow(c, size, walker.e, walker.n, side);
+    chinchetas(c, size * 0.04, (e, n) => [size / 2 + ((e - walker.e) / side) * size, size / 2 - ((n - walker.n) / side) * size]);
   }
   /** Mapa con el mando: la mira está en el centro. */
   const map = {
     move: (dx: number, dy: number) => pan(cam.e + dx * cam.side * 0.7, cam.n - dy * cam.side * 0.7),
     zoom: (factor: number) => zoom(factor),
-    go: () => { walker.goTo(cam.e, cam.n); mapDlg.close(); },
+    go: () => {
+      const g = negocio(cam.e, cam.n, 14);
+      if (!g) walker.goTo(cam.e, cam.n);
+      mapDlg.close();
+      if (g) ver(g);
+    },
   };
   return { update, toast, map };
 }
