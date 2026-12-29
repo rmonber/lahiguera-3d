@@ -8,6 +8,7 @@ import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
 import { buildPlaces } from './places';
+import { buildAmargura, prepararAmargura } from './amargura';
 import { buildPlaza, levelPlaza } from './plaza';
 import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
@@ -42,6 +43,7 @@ export async function start() {
   const touch = matchMedia('(pointer: coarse)').matches;
   const town = await Town.load('/data/town.bin');
   levelPlaza(town);
+  prepararAmargura(town);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; // se activan o no en la luz (ajustes)
@@ -69,12 +71,14 @@ export async function start() {
   scene.add(places.group);
   const plaza = buildPlaza(town);
   scene.add(plaza.group);
+  const amargura = buildAmargura(town);
+  scene.add(amargura.group);
   const walker = new Walker(cam, town, canvas);
   const body = buildBody();
   scene.add(body.group);
   const vehicles = buildVehicles();
   scene.add(vehicles.group);
-  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads]);
+  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads, ...amargura.heads]);
   lamps.apply(scene);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch, places.spots);
@@ -107,6 +111,7 @@ export async function start() {
     ambient.night(night);
     lamps.night(night);
     plaza.night?.(night);
+    amargura.night(night);
     fade = Math.max(w.fog, (w.rain + w.snow) * 0.35);
     $('weather').textContent = prefs.weather === 'real' ? w.label : '';
     renderer.shadowMap.needsUpdate = true;

@@ -101,6 +101,12 @@ export class Town {
     return Math.floor(e / CELL) * 4096 + Math.floor(n / CELL);
   }
 
+  /** Añade una casa que falta en los datos. */
+  addBuilding(b: Building) {
+    this.buildings.push(b);
+    this.index(b);
+  }
+
   /** Añade un obstáculo (anillo CCW o CW, da igual) que frena igual que una pared. */
   addSolid(ring: Float32Array) {
     this.index({ rings: [ring] } as Building, this.solids);

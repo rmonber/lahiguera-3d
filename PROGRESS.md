@@ -190,8 +190,13 @@
   casas, forja y paneles (sin su texto).
 - El mantenedor confirma que lo del centro es una farola. Probado en `tools/plaza-test.mjs`.
 
-## Fachadas reales: calle Amargura (29-12, prueba solo en desarrollo)
-- `calles.ts`: pared, zócalo, recerco, puerta, portón y rejas de 13 casas, mirando las fotos de fachada del Catastro (2015),
-  una petición cada 4 s. Las fotos se quedan en `pipeline/raw/fachadas/` del servidor, fuera de git y de la web.
-- Las fotos y capturas del mantenedor mandan siempre sobre esto.
-- Sin hacer: nº 2 (foto dudosa) y 4 (sin foto), barandillas de la cuesta. Capturas con `tools/calle-real-test.mjs`.
+## Calle Amargura modelada a mano (29-12, solo en desarrollo)
+- Primer intento (solo cambiar colores) rechazado por el mantenedor: no se parecía. Rehecha en `amargura.ts`.
+- Trece fachadas con sus huecos, rejas, balcones, zócalos y recercos en el sitio en que están en las fotos de fachada del
+  Catastro (2015; se quedan en `pipeline/raw/fachadas/` del servidor, fuera de git y de la web). Entran por `LOCALES`.
+- El nº 8 no salía: el Catastro no trae su cuerpo principal. Se añade con `Town.addBuilding`. Se quita un árbol que no existe.
+- Adoquín gris con cintas amarillentas, aceras de baldosa, tapias con colisión (nº 1, 1D y solar del 4), escalones y
+  barandillas del nº 8 al 2.
+- Aproximado: medidas a ojo; número, alto y ancho de los escalones (no se ven bien en ninguna foto). Sin hacer: nº 3 y las
+  casas de la acera oeste entre Canalejas y la tapia, que siguen siendo genéricas.
+- Las fotos y capturas del mantenedor mandan siempre sobre esto. Pruebas: `tools/amargura-test.mjs`, `tools/calle-real-test.mjs`.

@@ -42,7 +42,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/places.ts` | Pistas, piscinas, zonas infantiles, bancos, fuentes y rótulos con su nombre |
 | `web/src/lib/plaza.ts` | Plaza del 1 de Mayo, modelada a mano sobre la ortofoto |
-| `web/src/lib/calles.ts` | Colores casa a casa sacados de las fotos de fachada del Catastro (prueba: calle Amargura) |
+| `web/src/lib/amargura.ts` | Calle Amargura modelada a mano: fachadas, adoquín, escalones, barandillas y tapias |
 | `web/src/lib/plaza-floor.ts` | Sus dos niveles llanos y las escaleras |
 | `web/src/lib/plaza-front.ts` | Su frente a Ramón y Cajal: pilares, reja, escudo, arcos y barandillas |
 | `web/src/lib/portals.ts` | Placas con el número de portal |

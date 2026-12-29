@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { byTile } from './tiles';
 import { isDirt, type Road, type Town } from './town';
+import { enAmargura } from './amargura';
 import { delante } from './locales';
 import { MASK, TEX, skinned } from './textures';
 
@@ -52,7 +53,7 @@ function sidewalks(t: Town) {
           return [e, t.height(e, n) + up, n];
         };
         const mid = at(r.width / 2 + 0.45, 0);
-        if (t.blocked(mid[0], mid[2], 0.05) || onRoad(t, r, mid[0], mid[2])) { prev = null; continue; }
+        if (enAmargura(mid[0], mid[2]) || t.blocked(mid[0], mid[2], 0.05) || onRoad(t, r, mid[0], mid[2])) { prev = null; continue; }
         const now = [at(r.width / 2, 0), at(r.width / 2, 0.09), at(r.width / 2 + 0.16, 0.09), at(r.width / 2 + 0.95, 0.09)];
         if (prev) {
           // Se ordena según el lado para que las caras miren hacia fuera.
