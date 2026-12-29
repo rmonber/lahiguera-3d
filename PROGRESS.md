@@ -229,3 +229,12 @@
 - De 140 a 84, y ninguno donde no queden al menos 4,6 m libres a su lado: las calles estrechas se quedan sin coches.
   El paso más justo junto a uno sube de 1,4 a 5,7 m. Prueba: `tools/coches-test.mjs`.
 - Publicado junto con Amargura, las calles sin baches y las tapias.
+
+## Efectos realistas (29-12, solo en desarrollo)
+- `web/src/lib/realismo.ts`: relieve, rincones en sombra, tono ACES suavizado, cristales, coches y piscinas que reflejan el
+  cielo, suelo mojado con charcos al llover, hojas a contraluz, lejanía con luz del Sol y halo de farolas; nubes con
+  sombras en `sky.ts`. Todo en la pasada que ya había, sin descargas. Interruptor en el menú.
+- Descartados por caros en el móvil: reflejos planos (dibujar el pueblo dos veces) y desenfoque de movimiento.
+- Coste por imagen, sin GPU: entre -2 y +6 % (`tools/realismo-test.mjs`, argumento `coste`). Sin medir en el móvil.
+- Para compensar: la malla fina vuelve a ser gruesa donde el suelo ya es plano y no se dibuja bajo las casas; de 835 a 710 mil
+  triángulos en `calle-test`, con las mismas cifras de baches.

@@ -1,6 +1,7 @@
-// Sitios de OSM: consola limpia, buscador con sitios y capturas. Uso: node sitios-test.mjs http://web:4321
+// Sitios de OSM: consola limpia, buscador con sitios y capturas. Uso: node sitios-test.mjs http://web:4321 [1|2|3] (sin parte, todo)
 import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
+const part = process.argv[3], now = (n) => !part || part === n;
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const context = await browser.newContext({ viewport: { width: 1200, height: 750 } });
 await context.addInitScript(() => localStorage.setItem('lahiguera-ajustes', '{"welcomed":true,"sound":false,"weather":"despejado","hour":1}'));
@@ -18,14 +19,14 @@ console.log(`sitios en el buscador: ${names.length}`, names.join(' | '));
 await shot('buscador');
 await page.$eval('#streetdlg form button', (b) => b.click());
 
-for (const part of ['Ayuntamiento', 'Farmacia', 'Caja Rural', 'Iglesia Nueva', 'Pablo Iglesias', 'Colegio', 'Piscina']) {
+if (now('1')) for (const part of ['Ayuntamiento', 'Farmacia', 'Caja Rural', 'Iglesia Nueva', 'Pablo Iglesias', 'Colegio', 'Piscina']) {
   await page.$eval('#streets', (b) => b.click());
   const found = await page.$$eval('#list button', (bs, part) => { const b = bs.find((x) => x.textContent.startsWith('📍') && x.textContent.includes(part)); b?.click(); return !!b; }, part);
   if (!found) { problems++; console.log('falta', part); await page.$eval('#streetdlg form button', (b) => b.click()); continue; }
   await shot(part.toLowerCase().replace(/ /g, '-'));
 }
 // Desde el aire, encima de cada tipo de superficie (la cámara aérea mira hacia delante).
-for (const kind of ['pitch', 'swimming_pool', 'playground', 'park']) {
+if (now('2')) for (const kind of ['pitch', 'swimming_pool', 'playground', 'park']) {
   await page.evaluate((kind) => {
     const p = window.town.places.find((x) => x.k === kind && x.xy.length >= 6);
     const n = p.xy.length / 2;
@@ -37,7 +38,7 @@ for (const kind of ['pitch', 'swimming_pool', 'playground', 'park']) {
   await shot(`aerea-${kind}`);
 }
 // A pie: pista, columpios, bancos y fuente, desde unos metros al sur.
-for (const [kind, back] of [['pitch', 20], ['playground', 12], ['bench', 5], ['drinking_water', 4]]) {
+if (now('3')) for (const [kind, back] of [['pitch', 20], ['playground', 12], ['bench', 5], ['drinking_water', 4]]) {
   await page.evaluate(([kind, back]) => {
     const p = window.town.places.find((x) => x.k === kind);
     const n = p.xy.length / 2;

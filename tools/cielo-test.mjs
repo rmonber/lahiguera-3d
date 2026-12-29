@@ -1,6 +1,6 @@
-// Cielo y meteorología (contra el entorno de desarrollo). Uso: node cielo-test.mjs http://ip:8130
+// Cielo y meteorología (contra el entorno de desarrollo). Uso: node cielo-test.mjs http://ip:8130 [astros|tiempo1|tiempo2] (sin nada, todo)
 import { chromium } from 'playwright';
-const url = process.argv[2] ?? 'http://web:4321';
+const url = process.argv[2] ?? 'http://web:4321', part = process.argv[3];
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let problems = 0;
 const check = (ok, text) => { console.log(ok ? 'ok ' : 'MAL', text); if (!ok) problems++; };
@@ -28,6 +28,7 @@ const lookAt = (what) => page.evaluate(async ({ what }) => {
   window.walker.pitch = Math.max(0.1, Math.min(1.3, p.alt));
   return { alt: p.alt, lit: p.lit };
 }, { what });
+if (!part || part === 'astros') {
 await click('#time');
 await lookAt('sun');
 await shot('2-sol');
@@ -41,11 +42,14 @@ await shot('4-luna');
 await page.evaluate(() => { window.walker.yaw = 0; window.walker.pitch = 0.7; });
 await shot('5-estrellas');
 await click('#time'); // vuelve a la hora real
+}
 await click('#time'); // mediodía
-for (const [n, w] of [['6-nubes', 'nubes'], ['7-tormenta', 'tormenta'], ['8-nieve', 'nieve'], ['9-niebla', 'niebla']]) {
+const skies = [['6-nubes', 'nubes'], ['7-tormenta', 'tormenta'], ['8-nieve', 'nieve'], ['9-niebla', 'niebla']];
+for (const [n, w] of part === 'astros' ? [] : part === 'tiempo1' ? skies.slice(0, 2) : part === 'tiempo2' ? skies.slice(2) : skies) {
   await click('#menubtn');
-  await page.click('#menu select[data-pref="weather"] ~ .drop', { timeout: 180_000 });
-  await page.click(`#menu select[data-pref="weather"] ~ .options [value="${w}"]`, { timeout: 180_000 });
+  await click('#menu select[data-pref="weather"] ~ .drop');
+  await click(`#menu select[data-pref="weather"] ~ .options [value="${w}"]`);
+  check(await page.$eval('#menu select[data-pref="weather"]', (x) => x.value) === w, `tiempo elegido: ${w}`);
   await click('#menu form button');
   await page.evaluate(() => { window.walker.yaw = window.walker.town.spawn()[2]; window.walker.pitch = 0.2; });
   await shot(n);

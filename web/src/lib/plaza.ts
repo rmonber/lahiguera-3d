@@ -75,7 +75,7 @@ export function buildPlaza(t: Town) {
     leaves.push([e, y + top - h, n, r, h]);
     block([e, n], 0.2, 0.2, 0);
   });
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#4c7038', flatShading: true }), leaves.length);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), Object.assign(new THREE.MeshLambertMaterial({ color: '#4c7038', flatShading: true }), { userData: { luz: 'hoja' } }), leaves.length);
   const o = new THREE.Object3D();
   leaves.forEach(([e, y, n, r, h], i) => {
     o.position.set(e, y, -n);

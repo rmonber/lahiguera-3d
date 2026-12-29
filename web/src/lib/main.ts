@@ -4,12 +4,13 @@ import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
 import { lampLight } from './lamplight';
+import { fx, realism } from './realismo';
 import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
 import { buildPlaces } from './places';
 import { buildAmargura, prepararAmargura } from './amargura';
-import { levelStreets } from './rasante';
+import { levelStreets, simplify } from './rasante';
 import { buildPlaza, levelPlaza } from './plaza';
 import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
@@ -46,6 +47,7 @@ export async function start() {
   levelStreets(town);
   levelPlaza(town);
   prepararAmargura(town);
+  simplify(town);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; // se activan o no en la luz (ajustes)
@@ -90,6 +92,8 @@ export async function start() {
   const garage = setupGarage(walker, ui.toast);
   const heavens = buildSky(touch);
   scene.add(heavens.group);
+  const real = realism(heavens.uniforms);
+  real.apply(scene);
   const weather = setupWeather(() => light());
 
   function light() {
@@ -112,6 +116,7 @@ export async function start() {
     litMat.emissiveIntensity = night * 1.4;
     ambient.night(night);
     lamps.night(night);
+    real.light(night, w.rain);
     plaza.night?.(night);
     amargura.night(night);
     fade = Math.max(w.fog, (w.rain + w.snow) * 0.35);
@@ -134,6 +139,7 @@ export async function start() {
   function apply() {
     const top = { baja: 1, media: touch ? 1.5 : 2, alta: 3 }[prefs.quality] ?? 2;
     renderer.setPixelRatio(prefs.quality === 'baja' ? Math.min(devicePixelRatio, top) * 0.75 : Math.min(devicePixelRatio, top));
+    fx.value = prefs.fx && prefs.quality !== 'baja' ? 1 : 0;
     key.castShadow = prefs.shadows;
     renderer.shadowMap.needsUpdate = true;
     cam.fov = prefs.fov;
@@ -234,6 +240,7 @@ export async function start() {
       if (flash > lastFlash + 0.2) sound.thunder(); // solo al empezar el relámpago
       lastFlash = flash;
     }
+    real.update(now / 1000, canvas.height);
     sound.update(night, weather.now.rain);
     life.update(dt, walker.e, walker.n, night, weather.now.rain, weather.now.wind, canvas.height);
     frame();
@@ -283,7 +290,7 @@ export async function start() {
     }
   });
   if (import.meta.env.DEV) {
-    Object.assign(window, { walker, renderer, town, sound, life });
+    Object.assign(window, { walker, renderer, town, sound, life, scene, cam, fx, light, prefs });
     import('./notes').then((m) => m.setupNotes({ town, walker, renderer, scene, cam }));
   }
 }

@@ -1,6 +1,7 @@
 /** Cielo: degradado, Sol, Luna con su fase, nubes, estrellas reales, lluvia y nieve.
  *  El cielo se dibuja en el plano lejano (z = w), así no depende de la distancia de dibujado. */
 import * as THREE from 'three';
+import { fx } from './realismo';
 import { apparent, starMatrix } from './sun';
 import type { Weather } from './weather';
 
@@ -34,7 +35,7 @@ function dome() {
     zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, glow: { value: new THREE.Color() },
     cloudColor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) },
     moonDir: { value: new THREE.Vector3(0, -1, 0) }, night: { value: 0 }, cover: { value: 0 }, haze: { value: 0 },
-    flash: { value: 0 }, drift: { value: new THREE.Vector2() }, clouds: { value: noise() },
+    flash: { value: 0 }, drift: { value: new THREE.Vector2() }, clouds: { value: noise() }, fx,
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -43,7 +44,7 @@ function dome() {
     vertexShader: `varying vec3 vDir; void main() { vec3 dir = position; vDir = dir; ${FAR} }`,
     fragmentShader: `
       uniform vec3 zenith, horizon, glow, cloudColor, sunDir, moonDir;
-      uniform float night, cover, haze, flash;
+      uniform float night, cover, haze, flash, fx;
       uniform vec2 drift;
       uniform sampler2D clouds;
       varying vec3 vDir;
@@ -76,6 +77,11 @@ function dome() {
           float thick = smoothstep(edge, edge + 0.22, n);
           thick = max(thick, smoothstep(0.75, 1.0, cover));
           vec3 cloud = cloudColor * (1.12 - 0.35 * n);
+          if (fx > 0.5 && thick > 0.0) { // volumen: más gris donde hay nube entre el punto y el Sol, y borde encendido
+            float n2 = texture2D(clouds, uv + sunDir.xz * 0.035).r * 0.7 + texture2D(clouds, uv * 2.7 + drift + sunDir.xz * 0.06).r * 0.3;
+            cloud *= 1.0 - clamp((n2 - edge) * 0.9, 0.0, 0.3) + clamp((n - n2) * 0.9, -0.15, 0.2);
+            cloud += glow * pow(s, 12.0) * (1.0 - thick) * 0.5;
+          }
           col = mix(col, cloud, thick * smoothstep(0.0, 0.12, d.y));
         }
         col = mix(col, horizon, haze);
@@ -246,5 +252,5 @@ export function buildSky(touch: boolean) {
     return u.flash.value;
   }
 
-  return { group, set, update };
+  return { group, set, update, uniforms: sky.uniforms };
 }

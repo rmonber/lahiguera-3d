@@ -338,7 +338,7 @@ function signs(t: Town, group: THREE.Group, g: Furniture) {
 }
 
 export function buildPlaces(t: Town) {
-  const group = new THREE.Group(), s = surface(), g = merge();
+  const group = new THREE.Group(), s = surface(), water = surface(), g = merge();
   const seats: P[] = [];
   for (const p of t.places) {
     if (p.k === 'bench' && p.xy.length === 2) seats.push([p.xy[0], p.xy[1]]);
@@ -350,12 +350,17 @@ export function buildPlaces(t: Town) {
       g.rod('#8a6d3b', [e, y + 0.8, -n - 0.15], [e, y + 0.74, -n - 0.33], 0.025);
     } else if (p.xy.length < 6) continue;
     else if (p.k === 'pitch') court(t, s, g, p);
-    else if (p.k === 'swimming_pool') pool(t, s, g, p);
+    else if (p.k === 'swimming_pool') pool(t, water, g, p);
     else if (p.k === 'playground') playground(t, s, g, p);
   }
   const spots = signs(t, group, g);
   if (seats.length) group.add(benches(t, seats));
   if (s.pos.length) group.add(s.mesh());
+  if (water.pos.length) {
+    const m = water.mesh();
+    m.material.userData.luz = 'agua';
+    group.add(m);
+  }
   g.box('#000', [0.001, 0.001, 0.001], [0, -50, 0]); // nunca vacío
   const solid = new THREE.Mesh(g.done(), new THREE.MeshLambertMaterial({ vertexColors: true }));
   solid.castShadow = solid.receiveShadow = true;

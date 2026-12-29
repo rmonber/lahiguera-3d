@@ -67,6 +67,7 @@ function parked(t: Town) {
   const tiles = byTile<typeof spots>(() => []);
   for (const s of spots) tiles.at(s.e, s.n).push(s);
   const geo = carGeometry(), mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.userData.luz = 'chapa';
   const group = new THREE.Group(), o = new THREE.Object3D(), c = new THREE.Color();
   o.rotation.order = 'YXZ';
   for (const list of tiles.all()) {

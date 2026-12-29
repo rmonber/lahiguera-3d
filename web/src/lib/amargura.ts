@@ -544,7 +544,8 @@ export function buildAmargura(t: Town) {
     c.fillStyle = '#a9906a'; c.fillRect(0, 0, S, S);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { c.fillStyle = `hsl(36 42% ${70 + azar(i + j * 3) * 7}%)`; c.fillRect((i * S) / 3 + 1.5, (j * S) / 3 + 1.5, S / 3 - 3, S / 3 - 3); }
   });
-  for (const [l, m] of [[suelo.adoquin, adoquin], [suelo.acera, losa]] as const) group.add(mallaTextura(l, m));
+  const mojable = (m: ReturnType<typeof mallaTextura>) => { m.material.userData.luz = 'suelo'; return m; };
+  for (const [l, m] of [[suelo.adoquin, adoquin], [suelo.acera, losa]] as const) group.add(mojable(mallaTextura(l, m)));
 
   // Escalinata: huellas de adoquín con cerco amarillento y centro gris, y bordillo gris en cada canto.
   const punto = (s: number, d: number, y: number): V => { const { p } = sobre(ESTE, s, d); return [p[0], y, -p[1]]; };
@@ -560,7 +561,7 @@ export function buildAmargura(t: Town) {
     canto.cara(GRIS, [punto(sc, b0, yc(b0)), punto(sc, b1, yc(b1)), punto(s1, b1, baja(b1) + 0.006), punto(s1, b0, baja(b0) + 0.006)]);
     canto.cara(GRIS2, [punto(s1, b0, baja(b0) - pie), punto(s1, b1, baja(b1) - pie), punto(s1, b1, baja(b1) + 0.006), punto(s1, b0, baja(b0) + 0.006)]);
   }
-  group.add(mallaTextura(escalones, lienzo(512, (c, S) => {
+  group.add(mojable(mallaTextura(escalones, lienzo(512, (c, S) => {
     c.fillStyle = '#8f8a7c'; c.fillRect(0, 0, S, S);
     const C = 13, F = 11, a = S / C, h = S / F;
     for (let j = 0; j < F; j++) for (let i = -1; i < C; i++) {
@@ -568,7 +569,7 @@ export function buildAmargura(t: Town) {
       c.fillStyle = gris ? `hsl(60 3% ${52 + v}%)` : `hsl(41 34% ${62 + v}%)`;
       c.fillRect(x * a + 1.5, S - (j + 1) * h + 1.5, a - 3, h - 3);
     }
-  })));
+  }))));
   // Bordillos entre los peldaños y las aceras, y remate de estas en Ramón y Cajal.
   for (let s = DESDE; s < HASTA - 0.01; s += 0.5) {
     const e = Math.min(HASTA - 0.001, s + 0.5);

@@ -4,6 +4,7 @@ export const prefs = {
   cross: true,
   bob: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   fps: false,
+  fx: true, // efectos de realismo.ts
   shadows: !matchMedia('(pointer: coarse)').matches,
   sens: 1,
   fov: 70,

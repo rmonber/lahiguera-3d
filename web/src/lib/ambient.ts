@@ -147,6 +147,7 @@ function olives(t: Town, touch: boolean) {
   const crown = touch ? new THREE.OctahedronGeometry(1) : new THREE.IcosahedronGeometry(1, 0);
   const trunk = new THREE.CylinderGeometry(0.1, 0.16, 1, 4, 1, true);
   const leaf = new THREE.MeshLambertMaterial({ color: '#fff', flatShading: true });
+  leaf.userData.luz = 'hoja';
   const wood = new THREE.MeshLambertMaterial({ color: '#6b5642' });
   const tones = ['#6f7d52', '#7b885c', '#66744b'].map((c) => new THREE.Color(c));
   const group = new THREE.Group();

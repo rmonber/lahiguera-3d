@@ -54,6 +54,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/textures.ts` | Texturas de cal, piedra, teja, chapa y suelos, generadas al arrancar (no se descargan) |
 | `web/src/lib/styles.ts` | Aspecto de cada edificio según su año y su uso en el Catastro |
 | `web/src/lib/lamplight.ts` | Luz de las farolas sobre calles y fachadas, con sus sombras |
+| `web/src/lib/realismo.ts` | Efectos de luz en la misma pasada: tono de cine, rincones en sombra, reflejos, suelo mojado, aire y halo de farolas |
 | `web/src/lib/life.ts` | Coches aparcados, gatos, golondrinas y chimeneas con humo |
 | `web/src/lib/controls.ts` | Teclado, ratón y táctil; andar y conducir |
 | `web/src/lib/vehicles.ts` | Bicicleta, ciclomotor (tipo Derbi Variant) y todoterreno (tipo Santana) |
@@ -119,6 +120,9 @@ botones van en dos columnas y el menú, la presentación y el mapa se reparten a
 
 Añade `?fps` a la dirección para ver el contador. Medido en diciembre de 2026: 257 KB de descarga total y
 60-105 fps en un Pixel 9a (unos 100 de media con la app instalada) y 60 fps fijos en ordenador.
+
+Los efectos de `realismo.ts` se apagan en Menú → «Efectos realistas» (y con la calidad baja). Comparativas y coste:
+`tools/realismo-test.mjs`.
 
 ## Estado y siguientes pasos
 

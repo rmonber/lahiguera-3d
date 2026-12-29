@@ -274,6 +274,7 @@ export function buildTown(t: Town) {
   const solid = skinned(new THREE.MeshLambertMaterial({ vertexColors: true }));
   const flat = (color: string) => new THREE.MeshLambertMaterial({ color });
   const frameMat = flat('#ffffff'), darkMat = flat('#3a434a');
+  litMat.userData.luz = darkMat.userData.luz = 'vidrio';
   for (const p of tiles.all()) {
     group.add(p.ms.mesh(solid));
     for (const [panels, mat] of [[p.frames, frameMat], [p.dark, darkMat], [p.lit, litMat]] as const)
@@ -301,6 +302,7 @@ export function buildTerrain(t: Town, texSize: number) {
     if (v === undefined) { made.set(q, (v = pos.length / 3)); add(x / f!.k, y / f!.k, f!.h[q]); }
     return v;
   };
+  const under = f && indoors(t);
   const group = new THREE.Group(), all: number[] = [], parts: number[][] = [];
   const span = Math.round(TILE / step), v = new THREE.Vector3();
   for (let j0 = 0; j0 < n - 1; j0 += span)
@@ -309,9 +311,13 @@ export function buildTerrain(t: Town, texSize: number) {
       const cell = (a: number, b: number, c: number, d: number) => { idx.push(a, b, c, b, d, c); }; // misma diagonal que Town.ground()
       for (let j = j0; j < Math.min(j0 + span, n - 1); j++)
         for (let i = i0; i < Math.min(i0 + span, n - 1); i++) {
+          if (under && [0, 1, 2, 3, 4].every((y) => [0, 1, 2, 3, 4].every((x) => under[(j * f!.k + y) * f!.n + i * f!.k + x]))) continue;
           if (!f?.cell[j * (n - 1) + i]) { const a = j * n + i; cell(a, a + 1, a + n, a + n + 1); continue; }
           for (let y = j * f.k; y < (j + 1) * f.k; y++)
-            for (let x = i * f.k; x < (i + 1) * f.k; x++) cell(at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1));
+            for (let x = i * f.k; x < (i + 1) * f.k; x++) {
+              const q = y * f.n + x;
+              if (!(under![q] && under![q + 1] && under![q + f.n] && under![q + f.n + 1])) cell(at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1));
+            }
         }
       parts.push(idx);
       for (const x of idx) all.push(x);
@@ -340,6 +346,27 @@ export function buildTerrain(t: Town, texSize: number) {
     group.add(m);
   }
   return group;
+}
+
+/** Puntos de la malla fina que caen dentro de una casa: ahí el suelo no se ve y no se dibuja. */
+function indoors(t: Town) {
+  const { k, n } = t.fine!, step = t.step / k, inside = new Uint8Array(n * n);
+  for (const b of t.buildings) {
+    const r0 = b.rings[0];
+    if (LOCALES.some((f) => { for (let i = 0; i < r0.length; i += 2) if (Math.hypot(r0[i] - f.at[0], r0[i + 1] - f.at[1]) < 12) return true; return false; })) continue; // pueden tener la entrada abierta
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 1; i < r0.length; i += 2) { lo = Math.min(lo, r0[i]); hi = Math.max(hi, r0[i]); }
+    for (let y = Math.max(0, Math.ceil((lo + t.half) / step)); y <= Math.min(n - 1, Math.floor((hi + t.half) / step)); y++) {
+      const v = y * step - t.half, cuts: number[] = [];
+      for (const r of b.rings)
+        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+          if (r[i + 1] > v !== r[j + 1] > v) cuts.push(((r[j] - r[i]) * (v - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]);
+      cuts.sort((p, q) => p - q);
+      for (let c = 0; c + 1 < cuts.length; c += 2)
+        for (let x = Math.max(0, Math.ceil((cuts[c] + t.half) / step)); x <= Math.min(n - 1, (cuts[c + 1] + t.half) / step); x++) inside[y * n + x] = 1;
+    }
+  }
+  return inside;
 }
 
 /** Pinta calles y suelo urbano en una textura: así no hay z-fighting con el relieve. */
@@ -391,6 +418,7 @@ export function buildTrees(t: Town) {
   const trunkGeo = new THREE.CylinderGeometry(0.12, 0.18, 2.4, 5), crownGeo = new THREE.IcosahedronGeometry(1.6, 1);
   const wood = new THREE.MeshLambertMaterial({ color: '#6b4f38' });
   const leaf = new THREE.MeshLambertMaterial({ color: '#5d7441', flatShading: true });
+  leaf.userData.luz = 'hoja';
   const tiles = byTile<number[]>(() => []);
   for (let i = 0; i < t.trees.length / 2; i++) tiles.at(t.trees[i * 2], t.trees[i * 2 + 1]).push(i);
   const g = new THREE.Group(), o = new THREE.Object3D();

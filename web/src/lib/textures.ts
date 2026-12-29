@@ -107,6 +107,7 @@ let walls: THREE.Texture | undefined, floor: THREE.Texture | undefined;
 
 /** Material cuya geometría trae `tuv` (posición en repeticiones) y `skin` (canal: ver MASK). */
 export function skinned<M extends THREE.Material>(m: M, ground = false): M {
+  if (ground) m.userData.luz = 'suelo';
   const map = ground ? (floor ??= bake([asfalto, baldosa, tierra, hormigon])) : (walls ??= bake([cal, piedra, teja, chapa]));
   m.onBeforeCompile = (s) => {
     s.uniforms.skins = { value: map };
@@ -114,14 +115,17 @@ export function skinned<M extends THREE.Material>(m: M, ground = false): M {
       + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTuv = tuv; vSkin = skin;');
     s.fragmentShader = 'uniform sampler2D skins; varying vec2 vTuv; varying vec4 vSkin;\n'
       + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb *= 1.0 + dot(vSkin, texture2D(skins, vTuv) * 2.0 - 1.0);`);
+        vec4 grano = texture2D(skins, vTuv) * 2.0 - 1.0;
+        diffuseColor.rgb *= 1.0 + dot(vSkin, grano);
+        float relieve = dot(vSkin * ${ground ? 'vec4(0.006, 0.012, 0.009, 0.006)' : 'vec4(0.02, 0.05, 0.06, 0.05)'}, grano);`);
   };
-  m.customProgramCacheKey = () => 'skinned';
+  m.customProgramCacheKey = () => `skinned${ground}`; // cada uno con su relieve
   return m;
 }
 
 /** Grano del suelo. El material se deduce del color pintado: gris = asfalto, beis = hormigón, ocre y verde = tierra. */
 export function grounded<M extends THREE.Material>(m: M): M {
+  m.userData.luz = 'suelo';
   const map = (floor ??= bake([asfalto, baldosa, tierra, hormigon]));
   m.onBeforeCompile = (s) => {
     s.uniforms.skins = { value: map };
@@ -134,7 +138,9 @@ export function grounded<M extends THREE.Material>(m: M): M {
         float earth = smoothstep(0.42, 0.58, gs), road = 1.0 - smoothstep(0.17, 0.21, gs);
         vec4 near = texture2D(skins, vGround) * 2.0 - 1.0;
         vec4 wide = texture2D(skins, vGround * 0.093) * 2.0 - 1.0; // manchas grandes: disimulan la repetición
-        diffuseColor.rgb *= 1.0 + dot(near + wide * vec4(0.25, 0.0, 0.6, 0.5), vec4(road, 0.0, earth, (1.0 - earth) * (1.0 - road)));`);
+        vec4 kind = vec4(road, 0.0, earth, (1.0 - earth) * (1.0 - road));
+        diffuseColor.rgb *= 1.0 + dot(near + wide * vec4(0.25, 0.0, 0.6, 0.5), kind);
+        float relieve = dot(near * vec4(0.006, 0.0, 0.009, 0.008), kind);`);
   };
   m.customProgramCacheKey = () => 'grounded';
   return m;

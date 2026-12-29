@@ -12,7 +12,7 @@ export function lampLight(t: Town, spots: [number, number][]) {
     lampGround: { value: ground(t) },
     lampNight: { value: 0 },
   };
-  const size = (2 * t.half).toFixed(1), step = t.step.toFixed(1), n = t.n.toFixed(1);
+  const fine = t.fine, size = (2 * t.half).toFixed(1), step = (fine ? t.step / fine.k : t.step).toFixed(3), n = (fine?.n ?? t.n).toFixed(1);
 
   function patch(m: THREE.Material) {
     const before = m.onBeforeCompile, key = m.customProgramCacheKey();
@@ -29,7 +29,7 @@ export function lampLight(t: Town, spots: [number, number][]) {
           vec3 ln = normalize(inverseTransformDirection(transformedNormal, viewMatrix));
           float lg = texture2D(lampGround, (vec2(lw.x + ${size} * 0.5, ${size} * 0.5 - lw.z) / ${step} + 0.5) / ${n}).r;
           vLamp = vec4(lw.xz + ln.xz * 0.6, lw.y - lg, ln.y); // un poco por delante de la pared, no dentro`);
-      s.fragmentShader = 'uniform sampler2D lampMap; uniform float lampNight; varying vec4 vLamp;\n'
+      s.fragmentShader = `#define LAMP_SIZE ${size}\n` + 'uniform sampler2D lampMap; uniform float lampNight; varying vec4 vLamp;\n'
         + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           if (lampNight > 0.0) {
             float ll = texture2D(lampMap, vLamp.xy / ${size} + 0.5).r;
@@ -57,7 +57,8 @@ export function lampLight(t: Town, spots: [number, number][]) {
 
 /** Altura del terreno, para saber a qué altura del suelo está cada punto. */
 function ground(t: Town) {
-  const tex = new THREE.DataTexture(Uint16Array.from(t.heights, (h) => THREE.DataUtils.toHalfFloat(h)), t.n, t.n, THREE.RedFormat, THREE.HalfFloatType);
+  const { h, n } = t.fine ?? { h: t.heights, n: t.n };
+  const tex = new THREE.DataTexture(Uint16Array.from(h, (v) => THREE.DataUtils.toHalfFloat(v)), n, n, THREE.RedFormat, THREE.HalfFloatType);
   tex.minFilter = tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
@@ -110,9 +111,23 @@ function draw(t: Town, spots: [number, number][]) {
       c.fill();
     }
   }
-  const px = c.getImageData(0, 0, SIZE, SIZE).data, red = new Uint8Array(SIZE * SIZE);
-  for (let i = 0; i < red.length; i++) red[i] = px[i * 4];
-  const tex = new THREE.DataTexture(red, SIZE, SIZE, THREE.RedFormat); // primera fila = norte = z menor
+  // Verde: rincones, el suelo pegado a las casas, que recibe menos cielo.
+  const ink = document.createElement('canvas');
+  ink.width = ink.height = SIZE;
+  const a = ink.getContext('2d', { willReadFrequently: true })!;
+  a.globalCompositeOperation = 'lighter';
+  a.strokeStyle = 'rgb(60,0,0)';
+  a.lineJoin = 'round';
+  a.beginPath();
+  for (const b of t.buildings)
+    for (const r of b.rings) {
+      for (let i = 0; i < r.length; i += 2) a[i ? 'lineTo' : 'moveTo']((r[i] + t.half) * s, (t.half - r[i + 1]) * s);
+      a.closePath();
+    }
+  for (const w of [5, 3.6, 2.4, 1.3]) { a.lineWidth = w * s; a.stroke(); }
+  const px = c.getImageData(0, 0, SIZE, SIZE).data, dark = a.getImageData(0, 0, SIZE, SIZE).data, both = new Uint8Array(SIZE * SIZE * 2);
+  for (let i = 0; i < SIZE * SIZE; i++) { both[i * 2] = px[i * 4]; both[i * 2 + 1] = dark[i * 4]; }
+  const tex = new THREE.DataTexture(both, SIZE, SIZE, THREE.RGFormat); // primera fila = norte = z menor
   tex.minFilter = tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;

@@ -113,6 +113,7 @@ export function brickMap() {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.userData.relieve = -0.03; // la junta, clara, queda hundida
   return map;
 }
 
@@ -174,7 +175,7 @@ export function buildFloor(t: Town, p: Plaza, at: (p: P) => P, slabs: THREE.Text
     o.receiveShadow = true;
     group.add(o);
   };
-  mesh(floor, new THREE.MeshLambertMaterial({ map: slabs }), false);
+  mesh(floor, Object.assign(new THREE.MeshLambertMaterial({ map: slabs }), { userData: { luz: 'suelo' } }), false);
   mesh(mergeGeometries(bricks)!, new THREE.MeshLambertMaterial({ map: brickMap() }));
   mesh(mergeGeometries(stones)!, new THREE.MeshLambertMaterial({ color: '#b3aa98' }));
   return group;

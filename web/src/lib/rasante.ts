@@ -73,3 +73,25 @@ export function reshape(t: Town, [e0, n0]: [number, number], [e1, n1]: [number, 
       if (!(x % k) && !(y % k)) t.heights[(y / k) * t.n + x / k] = h[q];
     }
 }
+
+/** Devuelve a la malla gruesa los cuadros que ya son casi planos: menos triángulos con el mismo suelo.
+ *  Después de asentar calles, plaza y Amargura. */
+export function simplify(t: Town, slack = 0.02) {
+  const f = t.fine!, { k, n, h, cell } = f, m = t.n - 1, H = t.heights;
+  /** Altura en el punto (x, y) del cuadro (i, j) sobre los dos triángulos gruesos. */
+  const flat = (i: number, j: number, x: number, y: number) => {
+    const a = H[j * t.n + i], b = H[j * t.n + i + 1], c = H[(j + 1) * t.n + i], d = H[(j + 1) * t.n + i + 1], u = x / k, v = y / k;
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  };
+  const plain = (i: number, j: number) => {
+    for (let y = 0; y <= k; y++) for (let x = 0; x <= k; x++) if (Math.abs(h[(j * k + y) * n + i * k + x] - flat(i, j, x, y)) > slack) return false;
+    return true;
+  };
+  const freed: [number, number][] = [];
+  for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) if (cell[j * m + i] && plain(i, j)) freed.push([i, j]);
+  for (const [i, j] of freed) {
+    cell[j * m + i] = 0;
+    // El borde queda recto también para el cuadro fino de al lado: sin grietas.
+    for (let y = 0; y <= k; y++) for (let x = 0; x <= k; x++) h[(j * k + y) * n + i * k + x] = flat(i, j, x, y);
+  }
+}
