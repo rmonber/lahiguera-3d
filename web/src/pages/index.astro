@@ -235,6 +235,7 @@ const title = 'Lahiguera en 3D';
   #photobar:not([hidden]) { display: flex; }
   #photobar { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 64px); transform: translateX(-50%); gap: 8px; }
   #photobar button { white-space: nowrap; }
+  @media (max-width: 400px) { #photobar { bottom: calc(env(safe-area-inset-bottom) + 112px); } } /* los créditos ocupan más líneas */
   #shoot { background: #ffd28a; color: #1f2933; font-weight: 700; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   body.photo :is(nav, #mapbtn, #street, #stats, #cross, #jump, #help, #toast) { display: none; }

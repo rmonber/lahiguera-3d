@@ -16,7 +16,8 @@ const sizes = {
   'tablet-v': { ...touch, viewport: { width: 800, height: 1280 } },
   'tablet-h': { ...touch, viewport: { width: 1280, height: 800 } },
 };
-const only = process.argv[3]?.split(',');
+const [names, half] = (process.argv[3] ?? '').split('/'); // «pc-1920/1» y «/2»: media prueba cada una
+const only = names ? names.split(',') : null;
 for (const [name, profile] of Object.entries(sizes)) {
   if (only && !only.includes(name)) continue;
   const context = await browser.newContext(profile);
@@ -51,14 +52,18 @@ for (const [name, profile] of Object.entries(sizes)) {
     await page.screenshot({ path: `out/r-${name}-${s}.png`, ...t });
   };
   const close = () => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+  if (half !== '2') {
   await state('juego');
   await click('#menubtn'); await state('menu'); await close();
   await click('#ridebtn'); await state('vehiculos'); await click('[data-ride="variant"]'); await state('moto'); await click('#ridebtn');
   await click('#dressbtn'); await state('personaje'); await close();
+  }
+  if (half !== '1') {
   await click('#introbtn'); await state('presentacion'); await close();
   await click('#mapbtn'); await state('mapa'); await close();
   await click('#streets'); await state('calles'); await close();
   await click('#photobtn'); await state('foto');
+  }
   await context.close();
 }
 await browser.close();

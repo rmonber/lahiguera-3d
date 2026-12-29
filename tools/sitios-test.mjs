@@ -1,4 +1,4 @@
-// Sitios de OSM: consola limpia, buscador con sitios y capturas. Uso: node sitios-test.mjs http://web:4321 [1|2|3] (sin parte, todo)
+// Sitios de OSM: consola limpia, buscador con sitios y capturas. Uso: node sitios-test.mjs http://web:4321 [1a|1b|2|3] (sin parte, todo)
 import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
 const part = process.argv[3], now = (n) => !part || part === n;
@@ -19,7 +19,8 @@ console.log(`sitios en el buscador: ${names.length}`, names.join(' | '));
 await shot('buscador');
 await page.$eval('#streetdlg form button', (b) => b.click());
 
-if (now('1')) for (const part of ['Ayuntamiento', 'Farmacia', 'Caja Rural', 'Iglesia Nueva', 'Pablo Iglesias', 'Colegio', 'Piscina']) {
+const visits = ['Ayuntamiento', 'Farmacia', 'Caja Rural', 'Iglesia Nueva', 'Pablo Iglesias', 'Colegio', 'Piscina'];
+for (const part of visits.filter((_, i) => now(i < 4 ? '1a' : '1b'))) {
   await page.$eval('#streets', (b) => b.click());
   const found = await page.$$eval('#list button', (bs, part) => { const b = bs.find((x) => x.textContent.startsWith('📍') && x.textContent.includes(part)); b?.click(); return !!b; }, part);
   if (!found) { problems++; console.log('falta', part); await page.$eval('#streetdlg form button', (b) => b.click()); continue; }
