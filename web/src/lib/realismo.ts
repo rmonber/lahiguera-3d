@@ -10,6 +10,15 @@ export const fx = { value: 1 };
 /** Lo que refleja o deja pasar un material: `m.userData.luz`. */
 export type Luz = 'vidrio' | 'chapa' | 'agua' | 'hoja' | 'suelo';
 
+/** Brillo de cada acabado: cuánto refleja y cómo de pulido es (más = destello más pequeño). Lo demás es mate.
+ *  Con `oscuro` solo brilla lo oscuro: mallas que juntan hierro y madera con paredes de cal. */
+const BRILLO = {
+  barniz: { fuerza: 0.5, pulido: 40 }, metal: { fuerza: 0.6, pulido: 28 }, azulejo: { fuerza: 0.55, pulido: 140 },
+  plastico: { fuerza: 0.25, pulido: 14 }, oscuro: { fuerza: 0.5, pulido: 30, oscuro: true },
+};
+/** Da brillo a un material: `m.userData.brillo`. */
+export function pulir<M extends THREE.Material>(m: M, brillo: keyof typeof BRILLO): M { m.userData.brillo = brillo; return m; }
+
 type SkyUniforms = Record<'zenith' | 'horizon' | 'glow' | 'sunDir' | 'cover' | 'haze', THREE.IUniform>;
 
 const COMMON = /* glsl */`
@@ -26,6 +35,16 @@ const COMMON = /* glsl */`
     return c * mix(0.42, 1.0, smoothstep(0.0, 0.3, d.y));
   }
 `;
+
+/** Destello del Sol (solo donde da: `sol` ya trae la sombra) y cielo reflejado, borroso y más fuerte de lado. */
+const gloss = (fuerza: string, pulido: number) => `
+  {
+    float g = ${fuerza};
+    vec3 H = normalize(sunWay - V), R = reflect(V, N);
+    float sol = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / max(dot(diffuseColor.rgb, vec3(1.0)), 0.02), 0.0, 1.0) * step(0.0, sunWay.y);
+    outgoingLight += sol * g * pow(max(dot(N, H), 0.0), ${pulido.toFixed(1)}) * 0.3 * (0.35 + 0.65 * airGlow);
+    outgoingLight += mix(airHorizon, airZenith, sqrt(max(R.y, 0.0))) * mix(0.35, 1.0, smoothstep(-0.1, 0.4, R.y)) * g * (0.05 + 0.3 * F);
+  }`;
 
 const SHADE: Record<Luz, string> = {
   vidrio: `outgoingLight = mix(outgoingLight, cielo(reflect(V, N)), 0.12 + 0.7 * F);`,
@@ -59,6 +78,10 @@ export function realism(sky: SkyUniforms) {
 
   function patch(m: THREE.MeshLambertMaterial) {
     const before = m.onBeforeCompile, key = m.customProgramCacheKey(), luz = m.userData.luz as Luz | undefined;
+    const acabado = m.userData.brillo as keyof typeof BRILLO | undefined, b = acabado && BRILLO[acabado];
+    // Los tejados de chapa van en la misma malla que las paredes: se distinguen por su textura.
+    const shine = b ? gloss(`${b.fuerza}${'oscuro' in b ? ' * (1.0 - smoothstep(0.03, 0.16, dot(diffuseColor.rgb, vec3(0.333))))' : ''}`, b.pulido)
+      : m.userData.chapas ? `if (vSkin.w > 0.5) ${gloss('0.3', 22)}` : '';
     const bump = (m.map?.userData.relieve as number | undefined) ?? 0; // m; negativo = lo claro queda hundido
     m.onBeforeCompile = (s, r) => {
       before.call(m, s, r);
@@ -69,7 +92,8 @@ export function realism(sky: SkyUniforms) {
       if (f.includes('float relieve')) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-          vec2 dh = vec2(dFdx(relieve), dFdy(relieve)) * fx * (1.0 - smoothstep(9.0, 26.0, vViewPosition.z)); // de lejos solo daría ruido
+          vec2 dh = vec2(dFdx(relieve), dFdy(relieve)) * fx * (1.0 - smoothstep(9.0, 26.0, vViewPosition.z))
+            * (1.0 - smoothstep(0.02, 0.07, max(length(sx), length(sy)))); // de lejos o muy de lado solo daría ruido
           vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
           float det = dot(sx, r1);
           vec3 lean = sign(det) * (dh.x * r1 + dh.y * r2);
@@ -84,9 +108,9 @@ export function realism(sky: SkyUniforms) {
         }`);
       f = f.replace('#include <opaque_fragment>', `
         if (fx > 0.5) {
-          ${luz ? `vec3 V = normalize(vRay), N = inverseTransformDirection(normal, viewMatrix);
+          ${luz || shine ? `vec3 V = normalize(vRay), N = inverseTransformDirection(normal, viewMatrix);
           float F = pow(1.0 - clamp(-dot(V, N), 0.0, 1.0), 5.0);
-          ${SHADE[luz]}` : ''}
+          ${luz ? SHADE[luz] : ''}${shine}` : ''}
           outgoingLight = cine(outgoingLight);
         }
         #include <opaque_fragment>`);
@@ -103,7 +127,7 @@ export function realism(sky: SkyUniforms) {
         #endif`);
       s.fragmentShader = f;
     };
-    m.customProgramCacheKey = () => `${key}|real:${luz ?? ''}:${bump}`;
+    m.customProgramCacheKey = () => `${key}|real:${luz ?? ''}:${bump}:${acabado ?? ''}${m.userData.chapas ?? ''}`;
     m.needsUpdate = true;
   }
 

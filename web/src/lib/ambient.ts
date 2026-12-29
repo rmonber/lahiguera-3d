@@ -5,6 +5,7 @@ import { isDirt, type Road, type Town } from './town';
 import { enAmargura } from './amargura';
 import { delante } from './locales';
 import { MASK, TEX, skinned } from './textures';
+import { pulir } from './realismo';
 
 /** Puntos cada `gap` metros de una calle, con la dirección del tramo. */
 export function* along(r: Road, gap: number) {
@@ -107,7 +108,7 @@ function lamps(t: Town) {
       }
     }
   }
-  const iron = new THREE.MeshLambertMaterial({ color: '#2f3236' });
+  const iron = pulir(new THREE.MeshLambertMaterial({ color: '#2f3236' }), 'metal');
   const bulb = new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 });
   const count = spots.length;
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.07, 3.4, 6), iron, count);

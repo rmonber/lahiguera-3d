@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { merge, type V } from './geo';
 import { along, brickBox, brickMap, LENGTH, OPENINGS, PILLARS, U, type P } from './plaza-floor';
 import type { Town } from './town';
+import { pulir } from './realismo';
 
 // Escudo municipal (BOJA 20-12-2004), de Wikimedia Commons: ver el crédito en README.md.
 const ARMS = '/escudo.png', ARMS_RATIO = 0.57; // ancho entre alto
@@ -97,12 +98,12 @@ export function buildFront(t: Town, at: (p: P) => P, level: number) {
     group.add(o);
   };
   mesh(mergeGeometries(bricks)!, new THREE.MeshLambertMaterial({ map: brickMap() }));
-  mesh(mergeGeometries(panels)!, new THREE.MeshLambertMaterial({ map: panelMap() }), false);
-  mesh(g.done(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh(mergeGeometries(panels)!, pulir(new THREE.MeshLambertMaterial({ map: panelMap() }), 'azulejo'), false);
+  mesh(g.done(), pulir(new THREE.MeshLambertMaterial({ vertexColors: true }), 'oscuro'));
   const shield = new THREE.TextureLoader().load(ARMS);
   shield.colorSpace = THREE.SRGBColorSpace;
   shield.anisotropy = 8;
-  mesh(mergeGeometries(arms)!, new THREE.MeshLambertMaterial({ map: shield, transparent: true, alphaTest: 0.5 }), false);
+  mesh(mergeGeometries(arms)!, pulir(new THREE.MeshLambertMaterial({ map: shield, transparent: true, alphaTest: 0.5 }), 'azulejo'), false);
   const glass = new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 });
   mesh(bulbs.done(), glass, false);
   return { group, heads, night: (k: number) => { glass.emissiveIntensity = k * 1.8; } };

@@ -9,6 +9,7 @@ import { benches } from './places';
 import { buildFloor, flatten, floorAt, layout, type Plaza } from './plaza-floor';
 import { buildFront } from './plaza-front';
 import type { Town } from './town';
+import { pulir } from './realismo';
 
 type P = [number, number];
 export const NAME = 'Plaza del 1 de Mayo'; // también en MODELLED, en pipeline/config.py
@@ -136,7 +137,7 @@ export function buildPlaza(t: Town) {
 }
 
 function solid(g: THREE.BufferGeometry) {
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const m = new THREE.Mesh(g, pulir(new THREE.MeshLambertMaterial({ vertexColors: true }), 'oscuro'));
   m.castShadow = m.receiveShadow = true;
   return m;
 }

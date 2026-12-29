@@ -2,6 +2,7 @@
  *  Todo es aproximado (no es dato). Lo menudo va en celdas pequeñas y solo se dibuja de cerca. */
 import * as THREE from 'three';
 import { merge } from './geo';
+import { pulir } from './realismo';
 import { byTile } from './tiles';
 
 const CELL = 60, RANGE = 110; // m
@@ -92,13 +93,15 @@ export function facadeDetail() {
     sill.box('#cfc7b8', [1.25, 0.07, 0.13], [0, 0, 0.065]);
     const geos: Record<Kind, THREE.BufferGeometry> =
       { grille: grille(), balcony: balcony(), blind: blind(), sill: sill.done(), door: door(), gate: gate() };
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const metal = pulir(mat(), 'metal'), mats: Record<Kind, THREE.Material> = {
+      grille: metal, gate: metal, balcony: pulir(mat(), 'oscuro'), blind: pulir(mat(), 'plastico'), sill: mat(), door: pulir(mat(), 'barniz') };
     const group = new THREE.Group();
     const meshes = (l: Record<Kind, Item[]>) => {
       const g = new THREE.Group();
       for (const [kind, items] of Object.entries(l) as [Kind, Item[]][]) {
         if (!items.length) continue;
-        const im = new THREE.InstancedMesh(geos[kind], mat, items.length);
+        const im = new THREE.InstancedMesh(geos[kind], mats[kind], items.length);
         items.forEach((it, i) => { im.setMatrixAt(i, it.m); im.setColorAt(i, it.c); });
         im.computeBoundingSphere();
         g.add(im);

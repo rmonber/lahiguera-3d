@@ -22,7 +22,7 @@ export const VEHICLES = {
 };
 
 const black = '#17181a', chrome = '#c3c7cc', iron = '#3a3d42';
-const mat = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+const mat = () => Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { luz: 'chapa' } });
 function mesh(geo: THREE.BufferGeometry, parent: THREE.Object3D, m: THREE.Material, pos: V = [0, 0, 0]) {
   const o = new THREE.Mesh(geo, m);
   o.position.set(...pos);

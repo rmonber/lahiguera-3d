@@ -9,6 +9,7 @@ import type { Fachada } from './locales';
 import { brickMap } from './plaza-floor';
 import { reshape } from './rasante';
 import type { Building, Town } from './town';
+import { pulir } from './realismo';
 
 type P = [number, number];
 export const CALLE = 'Calle Amargura';
@@ -677,7 +678,11 @@ export function buildAmargura(t: Town) {
   group.add(mallaTextura(ladrillos, brickMap()));
 
   // Fachadas acumuladas por construir().
-  for (const [clave, c] of texturas) group.add(mallaTextura(c, textura(clave)));
+  for (const [clave, c] of texturas) {
+    const m = mallaTextura(c, textura(clave));
+    if (/^(azulejo|marmol|terrazo|rombo|espiga)/.test(clave)) pulir(m.material, 'azulejo');
+    group.add(m);
+  }
   const sueltas = [...lisos].map(([color, pos]) => {
     const b = new THREE.BufferGeometry(), c = new THREE.Color(color), col = new Float32Array(pos.length);
     for (let i = 0; i < pos.length; i += 3) col.set([c.r, c.g, c.b], i);
@@ -686,7 +691,7 @@ export function buildAmargura(t: Town) {
     b.computeVertexNormals();
     return b;
   });
-  const color = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const color = pulir(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'oscuro');
   group.add(new THREE.Mesh(mergeGeometries(sueltas)!, color));
 
   const cristal = merge();

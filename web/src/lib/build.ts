@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { facadeDetail } from './facades';
 import { LOCALES } from './locales';
 import { plaques } from './portals';
+import { pulir } from './realismo';
 import { rnd, styleOf, type Style } from './styles';
 import { MASK, TEX, grounded, skinned, type Skin } from './textures';
 import { byTile, TILE } from './tiles';
@@ -272,8 +273,9 @@ export function buildTown(t: Town) {
 
   const litMat = new THREE.MeshLambertMaterial({ color: '#3a434a', emissive: '#ffb75e', emissiveIntensity: 0 });
   const solid = skinned(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  solid.userData.chapas = true;
   const flat = (color: string) => new THREE.MeshLambertMaterial({ color });
-  const frameMat = flat('#ffffff'), darkMat = flat('#3a434a');
+  const frameMat = pulir(flat('#ffffff'), 'plastico'), darkMat = flat('#3a434a');
   litMat.userData.luz = darkMat.userData.luz = 'vidrio';
   for (const p of tiles.all()) {
     group.add(p.ms.mesh(solid));

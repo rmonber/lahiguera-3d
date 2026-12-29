@@ -1,6 +1,7 @@
 /** Placas con el número de portal. El número y dónde está el portal son dato (Catastro); la placa, inventada.
  *  Todos los números van en una sola textura y solo se dibujan de cerca. */
 import * as THREE from 'three';
+import { pulir } from './realismo';
 
 const CELL = 60, RANGE = 70, W = 128, H = 96, COLS = 16; // m, m y px
 
@@ -29,7 +30,7 @@ export function plaques() {
     const map = new THREE.CanvasTexture(cv);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
-    const material = new THREE.MeshLambertMaterial({ map });
+    const material = pulir(new THREE.MeshLambertMaterial({ map }), 'azulejo');
     const cells = new Map<string, typeof list>();
     for (const p of list) {
       const k = `${Math.floor(p.e / CELL)},${Math.floor(p.n / CELL)}`;
