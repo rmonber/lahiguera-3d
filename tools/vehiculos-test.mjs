@@ -18,7 +18,8 @@ async function open(profile) {
 const page = await open({ viewport: { width: 1100, height: 700 } });
 const state = () => page.evaluate(() => { const w = window.walker; return { e: w.e, n: w.n, h: w.heading, v: w.speed, ride: w.ride }; });
 const shot = async (n) => { await page.screenshot({ path: `out/veh-${n}.png`, timeout: 180_000 }); };
-for (const id of ['bici', 'variant', 'santana']) {
+const part = Number(process.argv[3] ?? 0); // 1, 2 o 3: un vehículo; 4: la vuelta larga; 5: el móvil; sin él, todo
+for (const id of ['bici', 'variant', 'santana'].filter((_, i) => !part || part === i + 1)) {
   await page.evaluate(() => { const w = window.walker, s = w.town.spawn(); w.mount(null); w.goTo(s[0], s[1], s[2]); });
   await page.click('#ridebtn', { timeout: 180_000 });
   await page.click(`[data-ride="${id}"]`, { timeout: 180_000 });
@@ -65,6 +66,7 @@ for (const id of ['bici', 'variant', 'santana']) {
   await page.waitForTimeout(500);
   if ((await state()).ride) fail(`${id}: no baja`);
 }
+if (!part || part === 4) {
 // Vuelta larga con el todoterreno girando: no debe acabar dentro de una casa.
 const stuck = await page.evaluate(() => {
   const w = window.walker;
@@ -83,10 +85,14 @@ const stuck = await page.evaluate(() => {
 });
 console.log('fotogramas dentro de una pared:', stuck);
 if (stuck) fail('atraviesa paredes');
+}
+if (!part || part === 5) {
+await page.close(); // sin GPU, dos páginas a la vez no avanzan
 const phone = await open({ ...devices['Pixel 7'], viewport: { width: 412, height: 915 } });
 await phone.tap('#ridebtn', { timeout: 180_000 });
 await phone.tap('[data-ride="variant"]', { timeout: 180_000 });
 await phone.waitForTimeout(3000);
 await phone.screenshot({ path: 'out/veh-movil.png', timeout: 180_000 });
+}
 await browser.close();
 console.log(`errores, avisos y fallos: ${problems}`);

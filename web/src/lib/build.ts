@@ -171,18 +171,21 @@ export function buildTown(t: Town) {
   t.buildings.forEach((b, id) => {
     const area = Math.abs(THREE.ShapeUtils.area(toV2(b.rings[0]))), st = styleOf(b, id, area);
     const { ms, lit, dark, frames } = tiles.at(b.rings[0][0], b.rings[0][1]);
-    let sum = 0, cnt = 0, low = Infinity;
+    let sum = 0, cnt = 0, low = Infinity, high = -Infinity;
     for (const r of b.rings)
       for (let i = 0; i < r.length; i += 2) {
-        const h = t.height(r[i], r[i + 1]);
-        sum += h; cnt++; low = Math.min(low, h);
+        const h = t.height(r[i], r[i + 1]), j = (i + 2) % r.length;
+        // El alero se midió desde el terreno sin asentar las calles: así el tejado queda a su cota real.
+        sum += b.eave && t.floor?.(r[i], r[i + 1]) === undefined ? t.natural(r[i], r[i + 1]) : h;
+        cnt++; high = Math.max(high, h);
+        low = Math.min(low, h, t.height((r[i] + r[j]) / 2, (r[i + 1] + r[j + 1]) / 2));
       }
     const own = LOCALES.find((f) => f.top && b.rings.some((r) => r.some((_, i) => {
       if (i % 2) return false;
       const j = (i + 2) % r.length;
       return Math.hypot(f.at[0] - (r[i] + r[j]) / 2, f.at[1] - (r[i + 1] + r[j + 1]) / 2) < 1;
     })));
-    const g = sum / cnt, bot = low - 0.5, top = own?.top?.((e, n) => t.height(e, n)) ?? g + (b.eave || b.floors * FLOOR);
+    const g = sum / cnt, bot = low - 0.5, top = own?.top?.((e, n) => t.height(e, n)) ?? Math.max(g + (b.eave || b.floors * FLOOR), Math.min(high, low + 1.5) + 2.2);
     const floorH = b.eave ? Math.min(Math.max(b.eave / b.floors, 2.4), 3.8) : FLOOR;
     let k = 0, eaveEdge: number | undefined;
     for (const r of b.rings)
@@ -283,29 +286,39 @@ export function buildTown(t: Town) {
 }
 
 export function buildTerrain(t: Town, texSize: number) {
-  const { n, step, half } = t;
-  const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
-  for (let j = 0, k = 0; j < n; j++)
-    for (let i = 0; i < n; i++, k++) {
-      pos.set([i * step - half, t.heights[k], half - j * step], k * 3);
-      uv.set([i / (n - 1), j / (n - 1)], k * 2);
-    }
-  const position = new THREE.BufferAttribute(pos, 3), uvs = new THREE.BufferAttribute(uv, 2);
-  const normals = new THREE.BufferAttribute(new Float32Array(n * n * 3), 3);
-  const material = grounded(new THREE.MeshLambertMaterial({ map: groundTexture(t, texSize) }));
+  const { n, step, half, fine: f } = t, pos: number[] = [], uv: number[] = [];
+  const add = (x: number, y: number, h: number) => { // en cuadros de la malla gruesa
+    pos.push(x * step - half, h, half - y * step);
+    uv.push(x / (n - 1), y / (n - 1));
+  };
+  for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) add(i, j, t.heights[k]);
+  // Los puntos de la malla fina se crean al usarlos; los que coinciden con la gruesa son los mismos.
+  const made = new Map<number, number>();
+  const at = (x: number, y: number) => {
+    if (!(x % f!.k) && !(y % f!.k)) return (y / f!.k) * n + x / f!.k;
+    const q = y * f!.n + x;
+    let v = made.get(q);
+    if (v === undefined) { made.set(q, (v = pos.length / 3)); add(x / f!.k, y / f!.k, f!.h[q]); }
+    return v;
+  };
   const group = new THREE.Group(), all: number[] = [], parts: number[][] = [];
   const span = Math.round(TILE / step), v = new THREE.Vector3();
   for (let j0 = 0; j0 < n - 1; j0 += span)
     for (let i0 = 0; i0 < n - 1; i0 += span) {
       const idx: number[] = [];
+      const cell = (a: number, b: number, c: number, d: number) => { idx.push(a, b, c, b, d, c); }; // misma diagonal que Town.ground()
       for (let j = j0; j < Math.min(j0 + span, n - 1); j++)
         for (let i = i0; i < Math.min(i0 + span, n - 1); i++) {
-          const a = j * n + i; // misma diagonal que Town.height()
-          idx.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
+          if (!f?.cell[j * (n - 1) + i]) { const a = j * n + i; cell(a, a + 1, a + n, a + n + 1); continue; }
+          for (let y = j * f.k; y < (j + 1) * f.k; y++)
+            for (let x = i * f.k; x < (i + 1) * f.k; x++) cell(at(x, y), at(x + 1, y), at(x, y + 1), at(x + 1, y + 1));
         }
       parts.push(idx);
       for (const x of idx) all.push(x);
     }
+  const position = new THREE.Float32BufferAttribute(pos, 3), uvs = new THREE.Float32BufferAttribute(uv, 2);
+  const normals = new THREE.BufferAttribute(new Float32Array(pos.length), 3);
+  const material = grounded(new THREE.MeshLambertMaterial({ map: groundTexture(t, texSize) }));
   // Las normales se calculan con todo el terreno, para que no se noten las juntas.
   const whole = new THREE.BufferGeometry();
   whole.setAttribute('position', position);

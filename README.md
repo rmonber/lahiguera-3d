@@ -38,6 +38,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/fetch.py` | Descarga; omite lo que ya esté en `raw/` |
 | `pipeline/bake.py` | Recentra, limpia, detecta medianeras y puertas, y exporta el binario |
 | `pipeline/lidar.py` | Alturas, tejados y árboles desde PNOA-LiDAR (opcional) |
+| `pipeline/streets.py` | Rasante de cada calle con los puntos de suelo del LiDAR (o el MDT si no hay) |
 | `pipeline/ortho.py` | Color de cada tejado desde la ortofoto PNOA |
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/places.ts` | Pistas, piscinas, zonas infantiles, bancos, fuentes y rótulos con su nombre |
@@ -47,6 +48,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `web/src/lib/plaza-front.ts` | Su frente a Ramón y Cajal: pilares, reja, escudo, arcos y barandillas |
 | `web/src/lib/portals.ts` | Placas con el número de portal |
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
+| `web/src/lib/rasante.ts` | Asienta las calles: llanas de lado a lado, con su rasante, sobre una malla de 1,25 m |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |
 | `web/src/lib/facades.ts`, `geo.ts` | Rejas, balcones, persianas, puertas y portones (lo menudo, solo de cerca) |
 | `web/src/lib/textures.ts` | Texturas de cal, piedra, teja, chapa y suelos, generadas al arrancar (no se descargan) |

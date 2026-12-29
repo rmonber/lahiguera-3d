@@ -14,7 +14,7 @@ export interface Building {
   neigh: Uint8Array; // plantas del volumen colindante por arista
 }
 /** `width` 0: contorno de una plaza peatonal (la superficie va en `places`, con k = 'square'). */
-export interface Road { pts: Float32Array; width: number; name: string }
+export interface Road { pts: Float32Array; width: number; name: string; z?: Float32Array } // z: cota del eje, a distancias iguales
 /** Sitio de OSM: `xy` es un punto o un anillo; `b`, si el recinto es un edificio. */
 export interface Place { k: string; n?: string; s?: string; b?: number; xy: number[] }
 export interface Portal { street: string; num: string; e: number; n: number; nx?: number; ny?: number } // nx, ny: hacia fuera de su pared
@@ -25,6 +25,16 @@ export const isDirt = (r: Road) => r.width === 3 || r.width === 1.5;
 const TYPES = { i2: Int16Array, u2: Uint16Array, u1: Uint8Array } as const;
 const CELL = 20;
 
+/** Malla `k` veces más fina que la del terreno. Solo cuenta donde `cell` (una por cuadro de la gruesa) no es 0. */
+export interface Fine { k: number; n: number; h: Float32Array; cell: Uint8Array }
+
+/** Altura en una malla de `n` por lado, en (x, y) cuadros, sobre los triángulos que se dibujan. */
+function sample(H: Float32Array, n: number, x: number, y: number) {
+  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * n + i;
+  const a = H[k], b = H[k + 1], c = H[k + n], d = H[k + n + 1];
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+}
+
 export class Town {
   buildings: Building[] = [];
   roads: Road[] = [];
@@ -33,6 +43,8 @@ export class Town {
   trees: Float32Array;
   treeH: Float32Array; // altura de cada árbol (m); vacío si no vienen del LiDAR
   heights: Float32Array;
+  relief: Float32Array; // el terreno medido, antes de asentar las calles
+  fine?: Fine; // malla fina por donde pasan las calles (ver rasante.ts)
   olives: Float32Array; // árboles del campo, medidos con LiDAR
   oliveH: Float32Array;
   n: number; step: number; half: number; demo: boolean;
@@ -62,6 +74,7 @@ export class Town {
       ({ street: m.portals.streets[s], num, e, n }));
     this.half = ((m.n - 1) * m.step) / 2;
     this.heights = metres('terrain');
+    this.relief = this.heights.slice();
     this.trees = metres('trees');
     // Secciones opcionales: no existen si se horneó sin LiDAR.
     const dm = (k: string) => (m.sections[k] ? Float32Array.from(sec(k), (v) => v / 10) : new Float32Array());
@@ -87,12 +100,13 @@ export class Town {
       this.index(bd);
     }
     const [roadLen, roadW, roadName] = ['roadLen', 'roadW', 'roadName'].map(sec);
-    const roadXY = metres('roadXY');
-    for (let i = 0, p = 0; i < roadLen.length; i++) {
+    const roadXY = metres('roadXY'), zn = m.sections.roadZn ? sec('roadZn') : [], roadZ = zn.length ? Float32Array.from(sec('roadZ'), (v) => v / 100) : null;
+    for (let i = 0, p = 0, q = 0; i < roadLen.length; i++) {
       this.roads.push({
         pts: roadXY.subarray(p * 2, (p + roadLen[i]) * 2), width: roadW[i] / 10,
-        name: roadName[i] < 0 ? '' : m.names[roadName[i]],
+        name: roadName[i] < 0 ? '' : m.names[roadName[i]], z: roadZ?.subarray(q, q + zn[i]),
       });
+      q += zn[i] ?? 0;
       p += roadLen[i];
     }
   }
@@ -141,12 +155,16 @@ export class Town {
 
   /** Altura exacta sobre los mismos triángulos que dibuja la malla del terreno. */
   ground(e: number, n: number) {
-    const max = this.n - 1.0001;
+    const max = this.n - 1.0001, f = this.fine;
     const x = Math.min(Math.max((e + this.half) / this.step, 0), max);
     const y = Math.min(Math.max((n + this.half) / this.step, 0), max);
-    const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * this.n + i;
-    const H = this.heights, a = H[k], b = H[k + 1], c = H[k + this.n], d = H[k + this.n + 1];
-    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+    return f?.cell[Math.floor(y) * (this.n - 1) + Math.floor(x)] ? sample(f.h, f.n, x * f.k, y * f.k) : sample(this.heights, this.n, x, y);
+  }
+
+  /** Terreno medido, sin asentar las calles. */
+  natural(e: number, n: number) {
+    const max = this.n - 1.0001;
+    return sample(this.relief, this.n, Math.min(Math.max((e + this.half) / this.step, 0), max), Math.min(Math.max((n + this.half) / this.step, 0), max));
   }
 
   blocked(e: number, n: number, rad = 0.35) {

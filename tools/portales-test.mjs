@@ -1,6 +1,7 @@
-// Portales: búsqueda por calle y número, consola limpia y capturas. Uso: node portales-test.mjs http://web:4321
+// Portales: búsqueda por calle y número, consola limpia y capturas. Uso: node portales-test.mjs http://web:4321 [1/2]
 import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
+const [part, parts] = (process.argv[3] ?? '1/1').split('/').map(Number); // «1/2» y «2/2» reparten las capturas para lanzarlas a la vez
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const context = await browser.newContext({ viewport: { width: 1000, height: 640 } });
 await context.addInitScript(() => localStorage.setItem('lahiguera-ajustes', '{"welcomed":true,"sound":false,"weather":"despejado","hour":1}'));
@@ -12,6 +13,7 @@ await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('#loading', { state: 'detached', timeout: 180_000 });
 const asks = ['ramon y cajal 12', 'blas infante 2', 'manuel de falla 7', 'ancha 5', 'canalejas, 20', 'gran via 3'];
 for (const [i, ask] of asks.entries()) {
+  if (i % parts !== part - 1) continue;
   await page.$eval('#streets', (b) => b.click());
   await page.fill('#q', ask);
   const found = await page.$$eval('#list button', (bs) => bs.map((b) => b.textContent));

@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let problems = 0;
-for (const season of ['verano', 'invierno']) {
+for (const season of process.argv[3] ? [process.argv[3]] : ['verano', 'invierno']) {
   const context = await browser.newContext({ viewport: { width: 1100, height: 700 } });
   await context.addInitScript((s) => localStorage.setItem('lahiguera-ajustes', `{"welcomed":true,"weather":"despejado","sound":false,"season":"${s}"}`), season);
   const page = await context.newPage();

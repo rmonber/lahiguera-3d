@@ -4,6 +4,7 @@
  *  salen de la altura de la calle y son aproximadas. Todo en metros desde (412981, 4203038), EPSG:25830. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { reshape } from './rasante';
 import type { Town } from './town';
 
 export type P = [number, number];
@@ -71,18 +72,21 @@ export function floorAt(p: Plaza, e: number, n: number) {
   return p.levels.find((l) => inside(l.ring, e, n))?.y;
 }
 
-/** Aplana el terreno que asomaría por encima del suelo (la malla es de 5 m: margen de una celda y media). */
+/** Aplana el terreno que asomaría por encima del suelo (malla de 1,25 m: margen de una celda y media). */
 export function flatten(t: Town, p: Plaza, at: (p: P) => P) {
-  for (let j = 0; j < t.n; j++)
-    for (let i = 0; i < t.n; i++) {
-      const e = i * t.step - t.half, n = j * t.step - t.half, k = j * t.n + i;
-      for (const l of p.levels) {
-        const r = l.ring.map(at);
-        const close = inside(r, e, n) || r.some(([a, b]) => Math.hypot(a - e, b - n) < 7.5)
-          || r.some(([a, b], x) => { const [c, d] = r[(x + 1) % r.length]; return Math.hypot((a + c) / 2 - e, (b + d) / 2 - n) < 7.5; });
-        if (close) t.heights[k] = Math.min(t.heights[k], l.y - 0.15);
-      }
+  const rings = p.levels.map((l) => ({ y: l.y, r: l.ring.map(at) }));
+  const all = rings.flatMap(({ r }) => r), lim = (k: 0 | 1, s: number) => Math[s > 0 ? 'max' : 'min'](...all.map((q) => q[k])) + 8 * s;
+  const [e0, e1, n0, n1] = [lim(0, -1), lim(0, 1), lim(1, -1), lim(1, 1)];
+  reshape(t, [e0, n0], [e1, n1], (e, n, h) => {
+    for (const { r, y } of rings) {
+      const close = inside(r, e, n) || r.some(([a, b], x) => {
+        const [c, d] = r[(x + 1) % r.length], dx = c - a, dy = d - b, k = Math.min(1, Math.max(0, ((e - a) * dx + (n - b) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(e - a - dx * k, n - b - dy * k) < 1.8;
+      });
+      if (close) h = Math.min(h, y - 0.15);
     }
+    return h;
+  });
 }
 
 /** Caja de ladrillo de `long` (según `turn`) × `high` × `deep`, con la textura a escala de metros. */

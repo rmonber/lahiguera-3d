@@ -9,6 +9,7 @@ import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
 import { buildPlaces } from './places';
 import { buildAmargura, prepararAmargura } from './amargura';
+import { levelStreets } from './rasante';
 import { buildPlaza, levelPlaza } from './plaza';
 import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
@@ -42,6 +43,7 @@ export async function start() {
   const canvas = $('view') as HTMLCanvasElement;
   const touch = matchMedia('(pointer: coarse)').matches;
   const town = await Town.load('/data/town.bin');
+  levelStreets(town);
   levelPlaza(town);
   prepararAmargura(town);
 

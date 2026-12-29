@@ -203,3 +203,15 @@
 - Aproximado: medidas a ojo; número de peldaños (unos 20) y altura de cada uno; la fachada a Ramón y Cajal salvo su extremo
   derecho. Sin hacer: nº 3 y las casas de la acera oeste entre Canalejas y la tapia, que siguen siendo genéricas.
 - Las fotos y capturas del mantenedor mandan siempre sobre esto. Pruebas: `tools/amargura-test.mjs`, `tools/calle-real-test.mjs`.
+
+## Calles sin baches ni rampas (29-12, solo en desarrollo)
+- Causa: la malla del MDT es de 5 m, más ancha que las calles, y mezclaba la calzada con los solares de al lado.
+- `pipeline/streets.py`: rasante de cada vial con los puntos de suelo (clase 2) del LiDAR sobre la calzada (6.276 de 6.333
+  puntos medidos), suavizada y continua en los cruces. Va en `town.bin` (`roadZn`, `roadZ`); el resto no cambia.
+- `web/src/lib/rasante.ts`: calles llanas de lado a lado; la malla se afina a 1,25 m solo por donde pasan.
+- Medido en 110 tramos (`tools/baches-test.mjs`): 19 pasan del 8 % de ladeo (casi todos en cruces con cuesta) y 4 tienen
+  ondas de más de 0,3 m. Con otra medida parecida, antes eran 107 y 95 de 127. Queda el paso bajo la carretera, en las afueras:
+  el túnel no se modela.
+- Cuesta más: de 574 a 836 mil triángulos en la vista de `calle-test`. Sin medir en el móvil.
+- Pendiente: aceras generadas que se cruzan en algunos cruces (San Juan con Huerta Caniles).
+- Pruebas largas repartidas por partes: `plaza-test`, `portales-test` y `baches-test` (`1/2`, `2/2`), `vehiculos-test` (1-5), `vida-test` (estación).

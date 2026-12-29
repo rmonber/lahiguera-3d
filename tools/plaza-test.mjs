@@ -1,7 +1,9 @@
 // Plaza del 1 de Mayo: consola limpia, capturas del frente a Ramón y Cajal y subida a pie por las escalinatas.
-// Uso: node plaza-test.mjs http://web:4321
+// Uso: node plaza-test.mjs http://web:4321 [1/2]
 import { chromium } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
+const [part, parts] = (process.argv[3] ?? '1/1').split('/').map(Number); // «1/2» y «2/2» reparten las capturas para lanzarlas a la vez
+let turn = 0;
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const context = await browser.newContext({ viewport: { width: 1200, height: 750 } });
 await context.addInitScript(() => localStorage.setItem('lahiguera-ajustes', '{"welcomed":true,"sound":false,"weather":"despejado","hour":1}'));
@@ -21,6 +23,7 @@ const go = (s, d, look, pitch, aerial = false) => page.evaluate(([s, d, look, pi
 const shot = async (name) => { await page.waitForTimeout(3500); await page.screenshot({ path: `out/plaza-${name}.png`, timeout: 180_000 }); };
 // En metros de referencia: punto, giro (0 = norte, +π/2 = oeste) e inclinación.
 const view = async (name, e, n, yaw, pitch, aerial = false) => {
+  if (turn++ % parts !== part - 1) return;
   await page.evaluate(([e, n, yaw, pitch, aerial]) => {
     const t = window.town;
     window.walker.goTo(e + 412981 - t.origin[0], n + 4203038 - t.origin[1], yaw, pitch);

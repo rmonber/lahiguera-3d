@@ -21,6 +21,7 @@ from shapely.ops import unary_union
 import config as c
 import lidar
 import ortho
+import streets
 
 SCALE = 0.05
 WIDTHS = {"primary": 8, "secondary": 7.5, "tertiary": 7, "residential": 5.5, "living_street": 5,
@@ -143,7 +144,7 @@ def read_osm(o):
     data = json.loads((c.RAW / "osm.json").read_text(encoding="utf-8"))
     tr = Transformer.from_crs(4326, 25830, always_xy=True)
     area = box(-c.HALF, -c.HALF, c.HALF, c.HALF)
-    roads, trees, squares = [], [], []
+    roads, trees, squares, buried = [], [], [], set()
     for el in data["elements"]:
         tags = el.get("tags", {})
         if el["type"] == "way" and tags.get("highway") in WIDTHS and len(el.get("geometry", [])) > 1:
@@ -156,12 +157,14 @@ def read_osm(o):
             g = LineString(xy).intersection(area)
             for l in getattr(g, "geoms", [g]):
                 if l.geom_type == "LineString" and l.length > 1:
+                    if tags.get("tunnel", "no") != "no":
+                        buried.add(len(roads))  # pasa por debajo: no asienta el terreno
                     roads.append((l, width, tags.get("name", "")))
         elif el["type"] == "node" and tags.get("natural") == "tree":
             x, y = tr.transform(el["lon"], el["lat"])
             if area.contains(Point(x - o[0], y - o[1])):
                 trees.append((x - o[0], y - o[1]))
-    return roads, trees, squares
+    return roads, trees, squares, buried
 
 
 # Lo que se lleva a la web de OSM, y lo que se dibuja como superficie.
@@ -300,7 +303,8 @@ def main():
     facts = [known.get(refs[i], (0, 0)) for i in keep]
     print(f"Catastro: {sum(y > 0 for y, _ in facts)}/{len(parts)} volúmenes con año y {sum(u > 0 for _, u in facts)} con uso")
     h, alt, n = terrain(o)
-    roads, trees, squares = read_osm(o)
+    roads, trees, squares, buried = read_osm(o)
+    grades = streets.profiles(roads, o, h, alt, buried)
     modelled = unary_union([area(s) for s in squares if s["n"] in c.MODELLED])
     places = [p for p in read_places(o) if not (p["k"] == "bench" and modelled.contains(Point(p["xy"][:2])))] + squares
     portals = read_portals(o, roads)
@@ -369,6 +373,8 @@ def main():
         "roadW": np.array([round(r[1] * 10) for r in roads], "u1"),
         "roadName": np.array([names.index(r[2]) if r[2] else -1 for r in roads], "<i2"),
         "roadXY": q16([pt[:2] for r in roads for pt in r[0].coords]),
+        "roadZn": np.array([len(z) for z in grades], "<u2"),  # cotas por vial, a distancias iguales
+        "roadZ": np.round(np.concatenate(grades) * 100).astype("<i2"),  # cm
         "trees": q16(trees),
         "treeH": np.array([min(round(z * 10), 255) for z in tree_h], "u1"),
         "olives": q16([(x, y) for x, y, _ in olives]),

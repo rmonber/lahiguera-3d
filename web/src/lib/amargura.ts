@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { merge, type V } from './geo';
 import type { Fachada } from './locales';
 import { brickMap } from './plaza-floor';
+import { reshape } from './rasante';
 import type { Building, Town } from './town';
 
 type P = [number, number];
@@ -195,17 +196,23 @@ export function prepararAmargura(t: Town) {
   const larga = t.buildings.find((b) => Math.hypot(b.rings[0][0] + 223.2, b.rings[0][1] + 86) < 0.2);
   if (larga) larga.rise = 0;
 
-  // Plano entre las dos aceras, subido lo justo para que no asome el terreno; suavizado a lo largo.
+  // Plano entre las dos aceras. El primer peldaño queda a una tabica de Ramón y Cajal, siguiendo su pendiente.
   const crudo = (s: number) => {
-    const A = ancho(s), z = [0, 0.25, 0.5, 0.75, 1].map((k) => t.ground(...sobre(ESTE, Math.min(TOTAL, s), A * k).p));
-    const sube = Math.max(...z.map((y, i) => y - z[0] - ((z[4] - z[0]) * i) / 4)) + 0.09;
-    return [z[0] + sube, z[4] + sube];
+    const A = ancho(s), k = Math.min(1, Math.max(0, (HASTA - s) / 4));
+    const borde = (d: number) => t.ground(...sobre(ESTE, Math.min(TOTAL, s), d).p) + 0.09;
+    const pie = (d: number) => t.ground(...sobre(ESTE, TOTAL + 0.5, d).p) + TABICA / 2 + (HASTA - s) * 0.17;
+    return [0, A].map((d) => borde(d) * k + pie(d) * (1 - k));
   };
   perfil = [];
   for (let s = DESDE - FUNDE; s <= HASTA + PASO * 2; s += PASO) {
-    const [a, b, c] = [crudo(s - 0.8), crudo(s), crudo(s + 0.8)], suave = (i: number) => Math.max(b[i], (a[i] + b[i] + c[i]) / 3);
+    const [a, b, c] = [crudo(s - 0.8), crudo(s), crudo(s + 0.8)], suave = (i: number) => (a[i] + b[i] + c[i]) / 3;
     perfil.push({ este: suave(0), oeste: suave(1), ancho: ancho(s) });
   }
+  reshape(t, [-236, -100], [-208, -58], (e, m, h) => { // que el terreno no asome entre los peldaños
+    const { s, d } = medir(e, m);
+    if (s < DESDE - 0.1 || s > HASTA - 0.05 || d < -2 || d > rasante(s).ancho + 2) return h;
+    return Math.min(h, rasante(s, d).cota - 0.15);
+  });
   hecha = true;
   const antes = t.floor;
   t.floor = (e, m) => {
