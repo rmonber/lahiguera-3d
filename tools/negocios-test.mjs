@@ -1,4 +1,4 @@
-// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|movil]
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|luces|movil]
 import { chromium } from 'playwright';
 const [url, part = 'logica'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -15,7 +15,13 @@ await p.goto(url); await p.waitForSelector('#loading', { state: 'detached', time
 const sitio = (e, n, he, hn, pitch = 0.1) => p.evaluate(([e, n, he, hn, q]) => window.walker.goTo(e, n, Math.atan2(-(he - e), hn - n), q), [e, n, he, hn, pitch]);
 const foto = async (name) => { await p.waitForTimeout(2500); await p.screenshot({ path: `out/negocio-${name}.png`, timeout: 90000 }); };
 
-if (part === 'vecinas') {
+if (part === 'luces') {
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(58.6, -46.5, 60.9, -54.5, 0.06); await foto('luz-farmacia');
+  await sitio(150.5, 46.5, 146.4, 37.5, 0.04); await foto('luz-coviran');
+  await sitio(121.6, -35.5, 119.6, -25, 0.04); await foto('luz-unicaja');
+  await sitio(144.5, -20.6, 148, -29.6, 0.04); await foto('luz-rural');
+} else if (part === 'vecinas') {
   await sitio(148, 50, 146.5, 38, 0.24); await foto('vec-frente');
   await sitio(158, 45.5, 151.5, 38, 0.18); await foto('vec-24');
   await sitio(153, 47, 138, 37, 0.28); await foto('vec-rosa');

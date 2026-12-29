@@ -23,6 +23,10 @@ export const azar = (i: number) => { const v = Math.sin(i * 91.7 + 3.1) * 43758.
 export const placa = (r: Rect, z: number) =>
   new THREE.PlaneGeometry(r[1] - r[0], r[3] - r[2]).translate((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, z);
 
+/** Lo que alumbra de noche un cartel: dónde está, su color y su fuerza (1 = un rótulo normal). */
+export interface Luz { e: number; n: number; y: number; color: string; k: number }
+export const LUCES: Luz[] = [];
+
 /** Grupo en coordenadas de la pared (x a lo largo, y hacia arriba, z hacia la calle), con la altura 0 en la acera de `x`. */
 export function marco({ a, c, bot, top, height }: Parameters<Fachada['build']>[0], x: number) {
   const L = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / L, uy = (c[1] - a[1]) / L;
@@ -37,7 +41,10 @@ export function marco({ a, c, bot, top, height }: Parameters<Fachada['build']>[0
   };
   /** Un punto del pueblo, en coordenadas de la pared. */
   const loc = (e: number, n: number) => ({ x: (e - a[0]) * ux + (n - a[1]) * uy, z: (e - a[0]) * uy - (n - a[1]) * ux });
-  return { L, loc, B: bot - y0, T: top - y0, group, put, suelo: (x: number, z: number) => suelo(x, z) - y0 };
+  /** Un cartel encendido: tiñe de su color la calle y la pared. `z`, por delante de la pared (0,5 m o más). */
+  const luz = (x: number, y: number, z: number, color: string, k = 1) =>
+    LUCES.push({ e: a[0] + ux * x + uy * z, n: a[1] + uy * x - ux * z, y: y0 + y, color, k });
+  return { L, loc, luz, B: bot - y0, T: top - y0, group, put, suelo: (x: number, z: number) => suelo(x, z) - y0 };
 }
 
 /** Coordenadas de textura en metros, según hacia dónde mira cada cara: para ladrillo y piedra que no se deforman. */

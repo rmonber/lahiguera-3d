@@ -88,9 +88,9 @@ const caras = (x: number, y: number, z: number, h: number, w: number, grueso: nu
 
 const caja: Fachada = {
   at: [148.15, -29.43], tono: '#c3b8a9',
-  night(k) { for (const m of noche) m.emissiveIntensity = k * 0.75; },
+  night(k) { for (const m of noche) m.emissiveIntensity = k; },
   build(w) {
-    const { L, B, T, group, put, suelo } = marco(w, 2.1);
+    const { L, B, T, group, put, suelo, luz } = marco(w, 2.1);
     const mate = merge(), brillo = merge(), muro = merge(), verde = merge();
     const local: Rect = [0.5, 2.82, B, 2.62], ventana: Rect = [0.98, 2.82, 4.2, 5.8], HORM = '#c0b3a4';
 
@@ -138,6 +138,8 @@ const caja: Fachada = {
     verde.box(VERDE, [c[1] - c[0], c[3] - c[2], 0.16], [(c[0] + c[1]) / 2, (c[2] + c[3]) / 2, 0.08]);
     verde.box('#1f8a5e', [c[1] - c[0] + 0.06, 0.06, 0.26], [(c[0] + c[1]) / 2, c[3] + 0.03, 0.13]);
     put(placa(c, 0.165), luminoso(rotulo()), false);
+    luz(L / 2, 3.1, 0.6, '#12d69a');
+    luz(0.22, 5.4, 0.9, '#5fe0a0', 0.5);
     verde.box('#1f7a5c', [0.16, 3.1, 0.6], [0.22, 5.75, 0.78]);
     put(caras(0.22, 5.75, 0.78, 3.06, 0.57, 0.16), luminoso(vertical()), false);
     for (const y of [4.75, 6.05]) brillo.box('#1f5a45', [0.05, 0.05, 0.5], [0.22, y, 0.25]);

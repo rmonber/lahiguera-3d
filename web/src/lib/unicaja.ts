@@ -76,9 +76,9 @@ const banco: Fachada = {
   at: [120.3, -24.78], despejado: 6, tono: BLANCO,
   top: (height) => height(119.5, -25.3) + ALTO,
   obstaculo: [121.16, -24.66, 123.75, -24.3, 124.09, -26.73, 121.49, -27.09],
-  night(k) { for (const m of noche) m.emissiveIntensity = k * 0.75; },
+  night(k) { for (const m of noche) m.emissiveIntensity = k; },
   build(w) {
-    const { L, B, T, group, put, suelo } = marco(w, 2.2);
+    const { L, B, T, group, put, suelo, luz } = marco(w, 2.2);
     const mate = merge(), brillo = merge(), azul = merge();
     const local: Rect = [0.25, 4.25, B, 2.6], ventana: Rect = [1.35, 3.35, 4.2, 5.45], puerta: Rect = [5.15, 6.1, 0.15, 2.25];
     const ax = 5.75, ar = 0.88, pie = 3.55, salto = 4.85; // arco de la galería de arriba
@@ -112,6 +112,8 @@ const banco: Fachada = {
     const caja: Rect = [0.12, 4.32, 2.58, 3.27];
     azul.box('#194f70', [caja[1] - caja[0], caja[3] - caja[2], 0.2], [(caja[0] + caja[1]) / 2, (caja[2] + caja[3]) / 2, 0.1]);
     put(placa(caja, 0.205), luminoso(rotulo()), false);
+    luz(2.2, 2.9, 0.6, '#2a9cff', 1.2);
+    luz(4.38, 2.98, 0.9, '#4fdc6c', 0.4);
     const bz = 0.56, by = 2.98, lado = 0.66;
     azul.box('#194f70', [0.13, lado, lado], [4.38, by, bz]);
     put(mergeGeometries([-1, 1].map((s) => new THREE.PlaneGeometry(lado, lado).rotateY((s * Math.PI) / 2).translate(4.38 + s * 0.068, by, bz)))!, luminoso(banderola()), false);

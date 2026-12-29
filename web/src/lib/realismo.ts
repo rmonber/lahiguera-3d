@@ -3,6 +3,7 @@
  *  con charcos, hojas a contraluz y halo de las farolas. El relieve de los materiales está en textures.ts.
  *  Va después de `lampLight().apply()`: usa su posición en el mundo (`lw`), `vLamp` y su mapa (verde = rincones). */
 import * as THREE from 'three';
+import type { Luz as Cartel } from './fachada';
 
 /** 1 = efectos encendidos. Lo comparten todos los materiales y el cielo. */
 export const fx = { value: 1 };
@@ -134,13 +135,13 @@ export function realism(sky: SkyUniforms) {
   let halos: THREE.Points | undefined;
   const glow = { night: { value: 0 }, size: { value: 600 }, fx };
   return {
-    apply(scene: THREE.Scene) {
+    apply(scene: THREE.Scene, carteles: Cartel[]) {
       const seen = new Set<THREE.Material>();
       scene.traverse((o) => {
         for (const m of [(o as THREE.Mesh).material ?? []].flat())
           if (m instanceof THREE.MeshLambertMaterial && !seen.has(m)) { seen.add(m); patch(m); }
       });
-      scene.add((halos = haloes(scene, glow)));
+      scene.add((halos = haloes(scene, glow, carteles)));
     },
     light(night: number, rain: number) {
       glow.night.value = night;
@@ -151,8 +152,8 @@ export function realism(sky: SkyUniforms) {
   };
 }
 
-/** Halo de cada bombilla (el resplandor de una cámara), en un solo dibujo. */
-function haloes(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>) {
+/** Halo de cada bombilla y de cada cartel, con su color (el resplandor de una cámara), en un solo dibujo. */
+function haloes(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, carteles: Cartel[]) {
   const at: THREE.Vector3[] = [], p = new THREE.Vector3(), m = new THREE.Matrix4();
   const add = (v: THREE.Vector3) => { if (!at.some((q) => q.distanceToSquared(v) < 0.5)) at.push(v.clone()); };
   scene.updateMatrixWorld();
@@ -165,26 +166,35 @@ function haloes(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>) {
       for (let i = 0; i < v.count; i++) add(p.fromBufferAttribute(v, i));
     }
   });
+  const tono = at.flatMap(() => [1, 0.72, 0.38, 1]); // color y tamaño
+  for (const l of carteles) {
+    const { r, g, b } = new THREE.Color(l.color);
+    at.push(new THREE.Vector3(l.e, l.y, -l.n));
+    tono.push(r * 0.26 * l.k, g * 0.26 * l.k, b * 0.26 * l.k, 2.2);
+  }
   const material = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `
-      uniform float night, size; varying float a;
+      uniform float night, size; attribute vec4 tono; varying vec4 vt; varying float a;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float d = -mv.z;
         mv.xyz += normalize(-mv.xyz) * 0.35; // por delante de su propia bombilla
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(size * 1.5 / d, 3.0, size * 0.3);
+        gl_PointSize = clamp(size * 1.5 * tono.w / d, 3.0, size * 0.3 * tono.w);
+        vt = tono;
         a = night * smoothstep(0.6, 3.0, d) * (1.0 - smoothstep(120.0, 420.0, d));
       }`,
     fragmentShader: `
-      varying float a;
+      varying vec4 vt; varying float a;
       void main() {
         float r = length(gl_PointCoord - 0.5) * 2.0, k = max(1.0 - r, 0.0);
-        gl_FragColor = vec4(vec3(1.0, 0.72, 0.38) * (k * k * k * 0.5 + pow(k, 12.0) * 0.5) * a, 1.0);
+        gl_FragColor = vec4(vt.rgb * (k * k * k * 0.5 + pow(k, 12.0) * (vt.w > 1.5 ? 0.0 : 0.5)) * a, 1.0);
       }`,
   });
-  const points = new THREE.Points(new THREE.BufferGeometry().setFromPoints(at), material);
+  const geo = new THREE.BufferGeometry().setFromPoints(at);
+  geo.setAttribute('tono', new THREE.Float32BufferAttribute(tono, 4));
+  const points = new THREE.Points(geo, material);
   points.frustumCulled = false;
   points.visible = false;
   return points;

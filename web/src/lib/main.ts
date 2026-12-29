@@ -3,6 +3,7 @@ import { buildAmbient } from './ambient';
 import { buildBody } from './body';
 import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
+import { LUCES } from './fachada';
 import { lampLight } from './lamplight';
 import { fx, realism } from './realismo';
 import { setupGamepad } from './gamepad';
@@ -87,7 +88,7 @@ export async function start() {
   scene.add(body.group);
   const vehicles = buildVehicles();
   scene.add(vehicles.group);
-  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads, ...amargura.heads]);
+  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads, ...amargura.heads], LUCES);
   lamps.apply(scene);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch, [...places.spots, ...paradas(town)].sort((a, b) => a.name.localeCompare(b.name, 'es')), (g) => negocios.ver(g));
@@ -99,7 +100,7 @@ export async function start() {
   const heavens = buildSky(touch);
   scene.add(heavens.group);
   const real = realism(heavens.uniforms);
-  real.apply(scene);
+  real.apply(scene, LUCES);
   const weather = setupWeather(() => light());
 
   function light() {

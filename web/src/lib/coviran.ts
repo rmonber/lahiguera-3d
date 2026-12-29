@@ -70,7 +70,7 @@ export const coviran: Fachada = {
   at: [146.63, 37.5],
   night(k) { for (const l of noche) l.m.emissiveIntensity = k * l.k; },
   build(w) {
-    const { L, B, T, group, put, suelo } = marco(w, 3.2);
+    const { L, B, T, group, put, suelo, luz } = marco(w, 3.2);
     const mate = merge(), brillo = merge(); // lo pintado y lo que brilla (hierro, chapa)
     const [p0, p1, q0, q1] = PUERTA, pm = (p0 + p1) / 2, pw = p1 - p0;
     const [v0, v1, u0, u1] = VENTANA, vm = (v0 + v1) / 2, vy = (u0 + u1) / 2, vw = v1 - v0, vh = u1 - u0;
@@ -96,7 +96,9 @@ export const coviran: Fachada = {
     const caja: Rect = [1.78, 4.72, 2.62, 3.25];
     mate.box(VERDE, [caja[1] - caja[0], caja[3] - caja[2], 0.12], [(caja[0] + caja[1]) / 2, (caja[2] + caja[3]) / 2, 0.06]);
     mate.box('#0c7437', [caja[1] - caja[0] + 0.06, 0.05, 0.2], [(caja[0] + caja[1]) / 2, caja[3] + 0.02, 0.1]);
-    put(placa(caja, 0.125), luminoso(rotulo(), 0.7), false);
+    put(placa(caja, 0.125), luminoso(rotulo(), 0.95), false);
+    luz((caja[0] + caja[1]) / 2, 2.9, 0.6, '#2fe07c');
+    luz(1.42, 3.8, 0.7, '#8fffc0', 0.5);
     const t0 = 1.68, t1 = 4.88, sale = 0.5, alto = 2.66, bajo = 2.46, falda = 0.17, n = 40;
     const lona = new THREE.PlaneGeometry(t1 - t0, 1, n, 2), pos = lona.getAttribute('position');
     for (let j = 0; j < 3; j++)
@@ -118,7 +120,7 @@ export const coviran: Fachada = {
     mate.box(VERDE, [0.15, by[1] - by[0], bz[1] - bz[0]], [bx, (by[0] + by[1]) / 2, (bz[0] + bz[1]) / 2]);
     for (const y of [3.65, 4]) brillo.box('#5d6164', [0.03, 0.03, 0.18], [bx, y, 0.08]);
     put(mergeGeometries([-1, 1].map((s) => new THREE.PlaneGeometry(bz[1] - bz[0] - 0.05, by[1] - by[0] - 0.05).rotateY((s * Math.PI) / 2)
-      .translate(bx + s * 0.078, (by[0] + by[1]) / 2, (bz[0] + bz[1]) / 2)))!, luminoso(banderola(), 0.8), false);
+      .translate(bx + s * 0.078, (by[0] + by[1]) / 2, (bz[0] + bz[1]) / 2)))!, luminoso(banderola(), 1), false);
 
     // Aire acondicionado con su ventilador, caja de luz y cables.
     brillo.box('#e3e4e3', [0.92, 0.62, 0.34], [0.62, 3.12, 0.3]);

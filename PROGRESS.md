@@ -277,4 +277,8 @@
   el edificio de ladrillo de la esquina con sus arcos de herradura. Con capturas del mantenedor (octubre y diciembre de 2026); el
   lado de Pío XII, de una foto del Catastro. Viernes supuesto, como en Unicaja. Teléfono sin poner.
 - `arboles` en `locales.ts` añade los que se ven en las fotos y faltan en los datos (el naranjo del 51).
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|movil]`.
+- Luz de los carteles: cada rótulo encendido tiñe de noche la pared y la calle con su color y lleva un halo. Se declara al montar la
+  fachada con `luz(x, y, z, color, fuerza)` (`marco`, en `fachada.ts`); `lamplight.ts` lo pinta en un mapa aparte, en color, que solo
+  cubre la zona con carteles y que tapan las casas. Sin focos: una lectura de textura más por píxel, solo de noche y en esa zona.
+  Las placas de los edificios públicos no lucen. Sin medir: fps de noche en un móvil real.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|luces|movil]`.

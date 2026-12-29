@@ -51,7 +51,7 @@ export const farmacia: Fachada = {
   at: [60.92, -54.55],
   night(k) { for (const l of noche) l.m.emissiveIntensity = k * l.k; },
   build(w) {
-    const { L, B, T, group, put, suelo } = marco(w, 2);
+    const { L, B, T, group, put, suelo, luz } = marco(w, 2);
     const mate = merge(), brillo = merge(); // lo pintado y lo que brilla (madera, hierro, chapa)
 
     // Pared encalada, con sus huecos.
@@ -175,6 +175,9 @@ export const farmacia: Fachada = {
       new THREE.PlaneGeometry(w, h).rotateY((s * Math.PI) / 2).translate(cx + s * (0.068 + i * 0.001), cy, cz)));
     put(mergeGeometries(luces)!, cruz, false);
 
+    luz(cx, cy, cz, '#19e070', 1.3);
+    luz((caja[0] + caja[1]) / 2, 3, 0.6, '#c9b8ff', 0.45);
+
     // Rampa de la entrada: baldosa roja de botones.
     const rojo = lienzo(256, 128, (g) => {
       g.fillStyle = '#b85548'; g.fillRect(0, 0, 256, 128);
@@ -192,7 +195,7 @@ export const farmacia: Fachada = {
 
     put(mate.done(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     put(brillo.done(), pulir(new THREE.MeshLambertMaterial({ vertexColors: true }), 'oscuro'));
-    noche.push({ m: cartel, k: 0.75 }, { m: cruz, k: 1.6 }, { m: puertas, k: 0.7 });
+    noche.push({ m: cartel, k: 0.8 }, { m: cruz, k: 1.6 }, { m: puertas, k: 0.7 });
     return group;
   },
 };
