@@ -1,6 +1,7 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
 import { facadeDetail } from './facades';
+import { houseAt } from './calles';
 import { LOCALES } from './locales';
 import { plaques } from './portals';
 import { rnd, styleOf, type Style } from './styles';
@@ -193,14 +194,17 @@ export function buildTown(t: Town) {
           continue;
         }
         const nx = dy / L, ny = -dx / L, nb = b.neigh[k];
-        ms.color(st.wall, st.wallSkin);
+        // Casas apuntadas a mano sobre las fotos del Catastro: su estilo manda en la pared de su portal.
+        const real = nb === 0 ? houseAt(t, a, c, (portals.get(id)?.get(k) ?? []).map((p) => p.num)) : undefined, sw = real ? { ...st, ...real.style } : st;
+        const high = real?.plinthH ?? 0.9, trim = real?.trim;
+        ms.color(sw.wall, sw.wallSkin);
         ms.quad([a[0], bot, a[1]], [c[0], bot, c[1]], [c[0], top, c[1]], [a[0], top, a[1]]);
         const street = nb === 0 && faces((a[0] + c[0]) / 2 + nx * 2, (a[1] + c[1]) / 2 + ny * 2);
         const q = (p: number[], h: number, off: number) => [p[0] + nx * off, h, p[1] + ny * off];
-        if (nb === 0 && rnd(id, 2) < st.plinthOdds * (street ? 1 : 0.6)) {
+        if (nb === 0 && (real ? high > 0 : rnd(id, 2) < st.plinthOdds * (street ? 1 : 0.6))) {
           // Zócalo que acompaña la pendiente de la calle, con su remate.
-          const za = t.height(a[0], a[1]) + 0.9, zc = t.height(c[0], c[1]) + 0.9;
-          ms.color(st.plinth, st.plinthSkin);
+          const za = t.height(a[0], a[1]) + high, zc = t.height(c[0], c[1]) + high;
+          ms.color(sw.plinth, sw.plinthSkin);
           ms.quad(q(a, bot, 0.03), q(c, bot, 0.03), q(c, zc, 0.03), q(a, za, 0.03));
           ms.color('#d9d2c3');
           ms.quad(q(a, za, 0.04), q(c, zc, 0.04), q(c, zc + 0.07, 0.04), q(a, za + 0.07, 0.04));
@@ -219,13 +223,14 @@ export function buildTown(t: Town) {
         const doors = new Map<number, string>(); // hueco -> número (o vacío)
         for (const p of here ?? []) if (!doors.has(slotOf(p.along))) doors.set(slotOf(p.along), p.num);
         if (k === b.door && !portals.has(id)) doors.set(slots ? Math.floor(slots / 2) : 0, '');
-        const gateSlot = street && slots >= 2 && rnd(id, 8) < st.gates ? (doors.size ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
+        const gateSlot = street && slots >= 2 && rnd(id, 8) < sw.gates ? (doors.size ? 0 : Math.floor(rnd(id + k, 9) * slots)) : -1;
         for (const [slot, num] of doors) {
           const s = slots ? (slot + 0.5) / slots : 0.5;
           const e = a[0] + dx * s, n = a[1] + dy * s, h = t.height(e, n);
           if (h + 2.45 < top) {
             frames.add(e, h + 1.17, n, nx, ny, 1.36, 2.36, 0.045, '#d3cbba'); // jambas de piedra
-            detail.add('door', e, h + 1.1, n, nx, ny, 0.065, 1.1, 2.2, st.door);
+            if (trim) frames.add(e, h + 1.24, n, nx, ny, 1.55, 2.5, 0.042, trim);
+            detail.add('door', e, h + 1.1, n, nx, ny, 0.065, 1.1, 2.2, sw.door);
           }
           if (!num) continue;
           // La placa, a un lado de la puerta, sin salirse de la pared.
@@ -241,22 +246,24 @@ export function buildTown(t: Town) {
             if (f === 0 && s === gateSlot && h + 2.5 < top) {
               // El portón de una nave es alto y ancho, si la pared da para ello.
               const tall = st.shed === 'nave' ? Math.min(3.6, top - h - 0.4) : 2.3, wide = st.shed === 'nave' ? Math.min(3.4, L / slots * 1.4) : 2.2;
-              detail.add('gate', e, h + tall / 2, n, nx, ny, 0.07, wide, tall, st.gate);
+              if (trim) frames.add(e, h + tall / 2 + 0.08, n, nx, ny, wide + 0.4, tall + 0.16, 0.045, trim);
+              detail.add('gate', e, h + tall / 2, n, nx, ny, 0.07, wide, tall, sw.gate);
               continue;
             }
-            if (rnd(seed, 5) >= st.windows || y - 0.6 < h + 0.95 || y + 0.7 > top) continue;
-            const balconied = street && f > nb && f > 0 && rnd(id + k, 15) < st.balcony && rnd(seed, 16) < 0.7;
+            if (rnd(seed, 5) >= sw.windows || y - 0.6 < h + 0.95 || y + 0.7 > top) continue;
+            const balconied = street && f > nb && f > 0 && (real ? sw.balcony > 0 : rnd(id + k, 15) < sw.balcony && rnd(seed, 16) < 0.7);
             const tall = balconied ? 0.75 : 0; // puerta de balcón: baja hasta el suelo
-            frames.add(e, y - tall / 2, n, nx, ny, 1.1, 1.4 + tall, 0.05, st.frame);
+            if (trim) frames.add(e, y - tall / 2, n, nx, ny, 1.34, 1.64 + tall, 0.045, trim);
+            frames.add(e, y - tall / 2, n, nx, ny, 1.1, 1.4 + tall, 0.05, sw.frame);
             (rnd(seed, 6) < 0.35 ? lit : dark).add(e, y - tall / 2, n, nx, ny, 0.9, 1.2 + tall, 0.08);
             if (!street) continue;
             if (balconied) detail.add('balcony', e, y - 1.45, n, nx, ny, 0.02);
             else {
               detail.add('sill', e, y - 0.74, n, nx, ny, 0);
-              if (f === 0 && rnd(id, 17) < st.grille) detail.add('grille', e, y, n, nx, ny, 0);
+              if (f === 0 && rnd(id, 17) < sw.grille) detail.add('grille', e, y, n, nx, ny, 0);
             }
-            if (rnd(seed, 18) < st.blinds)
-              detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), st.blind);
+            if (rnd(seed, 18) < sw.blinds)
+              detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), sw.blind);
           }
       }
     roof(ms, b, top, st, area, eaveEdge);

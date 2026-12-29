@@ -189,3 +189,9 @@
 - Aproximado: cotas, anchos y sitio exacto de las escaleras traseras, pretiles, tramos de muro que cierran con las
   casas, forja y paneles (sin su texto).
 - El mantenedor confirma que lo del centro es una farola. Probado en `tools/plaza-test.mjs`.
+
+## Fachadas reales: calle Amargura (29-12, prueba solo en desarrollo)
+- `calles.ts`: pared, zócalo, recerco, puerta, portón y rejas de 13 casas, mirando las fotos de fachada del Catastro (2015),
+  una petición cada 4 s. Las fotos se quedan en `pipeline/raw/fachadas/` del servidor, fuera de git y de la web.
+- Las fotos y capturas del mantenedor mandan siempre sobre esto.
+- Sin hacer: nº 2 (foto dudosa) y 4 (sin foto), barandillas de la cuesta. Capturas con `tools/calle-real-test.mjs`.
