@@ -5,6 +5,7 @@ import { buildTerrain, buildTown, buildTrees } from './build';
 import { Walker } from './controls';
 import { lampLight } from './lamplight';
 import { fx, realism } from './realismo';
+import { setupGamepad } from './gamepad';
 import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
@@ -217,6 +218,7 @@ export async function start() {
   $('help').textContent = touch
     ? 'Izquierda: caminar. Derecha: mirar.'
     : 'Clic para mirar, WASD caminar, Mayús correr, Espacio saltar, E vehículo, T 3ª persona, V aérea, M mapa, B calles, P foto, Esc menú.';
+  const pad = setupGamepad(walker, { notify: ui.toast, sound: () => sound.apply(), map: ui.map });
   $('demo').hidden = !town.demo;
   $('jump').hidden = !touch;
   $('loading').remove();
@@ -232,6 +234,7 @@ export async function start() {
     }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    pad(dt, now);
     walker.update(dt);
     const flash = heavens.update(now / 1000, dt, renderer.getPixelRatio());
     if (flash !== lastFlash) {

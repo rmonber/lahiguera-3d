@@ -72,6 +72,7 @@ const title = 'Lahiguera en 3D';
           <summary>Controles</summary>
           <p><b>PC:</b> clic para mirar · WASD o flechas · Mayús correr · Espacio saltar · E vehículo (subir y bajar) · T 3ª persona · V vista aérea · M mapa · B buscar calle · P modo foto (Intro dispara) · Esc menú.</p>
           <p><b>Móvil:</b> pulgar izquierdo camina (a fondo, corre) · pulgar derecho mira · botón Saltar · botón Vehículo (al volante, adelante acelera, atrás frena y a los lados tuerce; solo el todoterreno va marcha atrás) · toca el minimapa para abrirlo.</p>
+          <p><b>Mando (PlayStation / Xbox):</b> conéctalo por cable o Bluetooth y pulsa un botón · palanca izquierda anda, derecha mira · R2 / RT corre · ✕ / A salta · □ / X vehículo · △ / Y 3ª persona · L1 / LB vista aérea · cruceta: arriba foto, izquierda calles, derecha hora, abajo sonido · Create / Vista mapa · Options / Menú menú. Al volante: R2 / RT acelera, L2 / LT frena, R1 / RB va más rápido. En los menús: ✕ / A elige y ○ / B vuelve.</p>
         </details>
         <details>
           <summary>Información</summary>
@@ -256,6 +257,8 @@ const title = 'Lahiguera en 3D';
   .swatches button { width: 36px; min-height: 36px; padding: 0; border: 2px solid #fff4; border-radius: 50%; }
   .swatches button[aria-pressed="true"] { border: 3px solid #ffd28a; }
   @media (max-aspect-ratio: 1/1) { #wardrobe[open] { width: 100vw; max-width: none; height: 54dvh; margin: auto 0 0; border-radius: 12px 12px 0 0; } }
+  body.mando dialog :is(button, input, summary, a):focus { outline: 3px solid #ffd28a; outline-offset: 2px; }
+  body.mando #mapbox::after { content: '+'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 34px/1 system-ui, sans-serif; color: #d7263d; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; }
   .panel:focus-visible { outline: 1px solid #ffd28a66; }
   /* Móvil apaisado (poco alto): botones en dos columnas y paneles a lo ancho. */
   @media (orientation: landscape) and (max-height: 500px) {

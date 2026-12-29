@@ -1,4 +1,4 @@
-/** Primera persona: WASD + ratón en escritorio; joystick izquierdo + arrastre derecho en táctil. */
+/** Primera persona: WASD + ratón en escritorio; joystick izquierdo + arrastre derecho en táctil; mando en gamepad.ts. */
 import type { PerspectiveCamera } from 'three';
 import { prefs, save } from './prefs';
 import type { Town } from './town';
@@ -11,6 +11,8 @@ const JUMP = 3.4, GRAVITY = 9.8; // salto de unos 60 cm
 export class Walker {
   e = 0; n = 0; yaw = 0; pitch = 0; aerial = false;
   private keys = new Set<string>();
+  /** Mando (gamepad.ts): x a la derecha, y hacia delante. */
+  pad: { x: number; y: number; run: boolean } | null = null;
   /** Vehículo: cuál, hacia dónde apunta, velocidad (m/s) y lo necesario para dibujarlo. */
   ride: RideId | null = null;
   heading = 0; speed = 0; steer = 0; travel = 0; pedal = 0; tilt = 0; roll = 0;
@@ -242,7 +244,7 @@ export class Walker {
     (this.joy.firstElementChild as HTMLElement).style.transform = `translate(${x * 40}px, ${y * 40}px)`;
   }
 
-  private turn(dx: number, dy: number) {
+  turn(dx: number, dy: number) {
     this.looked = performance.now();
     this.yaw -= dx;
     this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy));
@@ -255,13 +257,13 @@ export class Walker {
       return this.front();
     }
     const k = (...c: string[]) => (c.some((x) => this.keys.has(x)) ? 1 : 0);
-    let sx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.stick.x;
-    let sy = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - this.stick.y;
+    let sx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.stick.x + (this.pad?.x ?? 0);
+    let sy = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') - this.stick.y + (this.pad?.y ?? 0);
     const l = Math.hypot(sx, sy);
     if (l > 1) { sx /= l; sy /= l; }
     // El joystick a fondo también corre.
-    const run = k('ShiftLeft', 'ShiftRight') || Math.hypot(this.stick.x, this.stick.y) > 0.95;
-    if (this.ride) return this.drive(dt, sx, sy, !!k('ShiftLeft', 'ShiftRight') || -this.stick.y > 0.95);
+    const run = k('ShiftLeft', 'ShiftRight') || this.pad?.run || Math.hypot(this.stick.x, this.stick.y) > 0.95;
+    if (this.ride) return this.drive(dt, sx, sy, !!k('ShiftLeft', 'ShiftRight') || !!this.pad?.run || -this.stick.y > 0.95);
     // Arrancar y frenar poco a poco. Se suaviza respecto a la vista, así al girar no se patina.
     const soft = 1 - Math.exp(-dt * 10);
     const m = this.move;

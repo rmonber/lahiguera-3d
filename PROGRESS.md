@@ -244,3 +244,9 @@
   mármol y placas de portal pulidos, y persianas satinadas. Destello del Sol solo donde da, y cielo reflejado borroso.
 - Donde una malla junta hierro, madera y paredes (plaza, Amargura, balcones), solo brilla lo oscuro. Aproximado: no es dato.
 - Los vehículos propios reflejan el cielo como los coches aparcados.
+
+## Mando de PlayStation o Xbox (29-12, solo en desarrollo)
+- `web/src/lib/gamepad.ts`: andar, mirar, correr, saltar, vehículos con gatillos, menús, mapa (mira en el centro) y modo foto.
+  Botones en Menú → Controles; al conectarlo cambia la ayuda del pie. Sin escribir en los cuadros de texto.
+- Probado con un mando simulado (`tools/mando-test.mjs`); con uno real, pendiente del mantenedor. Algún navegador solo da
+  acceso a los mandos con HTTPS.

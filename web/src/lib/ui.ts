@@ -340,5 +340,11 @@ export function setupUI(town: Town, walker: Walker, touch: boolean, places: Spot
     c.drawImage(base, -(walker.e + town.half) * scale, -(town.half - walker.n) * scale);
     arrow(c, size, walker.e, walker.n, side);
   }
-  return { update, toast };
+  /** Mapa con el mando: la mira está en el centro. */
+  const map = {
+    move: (dx: number, dy: number) => pan(cam.e + dx * cam.side * 0.7, cam.n - dy * cam.side * 0.7),
+    zoom: (factor: number) => zoom(factor),
+    go: () => { walker.goTo(cam.e, cam.n); mapDlg.close(); },
+  };
+  return { update, toast, map };
 }
