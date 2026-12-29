@@ -179,7 +179,7 @@
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda
   paralelo a la fachada.
 
-## Plaza en dos niveles, frente y escudo (29-12, solo en desarrollo)
+## Plaza en dos niveles, frente y escudo (29-12, publicado)
 - Según el mantenedor, la plaza es llana: `plaza-floor.ts` pone la grande a una cota, cinco peldaños de ladrillo hasta
   la pequeña (también llana) y escaleras de piedra a la calle de atrás. El suelo llega hasta las fachadas y todos los
   bordes llevan frente de ladrillo. `Town.floor` manda sobre el terreno, que además se rebaja bajo la plaza.
