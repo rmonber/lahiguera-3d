@@ -260,4 +260,7 @@
 - Primera: Farmacia Pilar Lanagrán. Fachada en `web/src/lib/farmacia.ts`, con las fotos del mantenedor (medidas a ojo; las
   fotos no están en el proyecto). Los carteles de medicamentos del escaparate no se reproducen a propósito.
 - Horario: de su ficha de Google, pasado por el mantenedor. Pendiente: teléfono y permiso de la farmacia.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|movil]`.
+- Segundo: Covirán, Gran Vía, 24 (24A en el Catastro). `web/src/lib/coviran.ts`, con capturas del mantenedor (mayo de 2026); lo
+  común a las dos fachadas, en `fachada.ts`. El bodegón es un dibujo propio y que el rótulo luzca de noche es supuesto.
+  Horario de Google; el cartel de la puerta marcaba el cierre de la tarde a las 20:00: por confirmar. Falta el permiso.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|movil]`.

@@ -4,25 +4,14 @@
  *  entrada, z = salida hacia la calle. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { azar, lienzo, marco, pared, placa, type Rect } from './fachada';
 import { merge } from './geo';
 import type { Fachada } from './locales';
 import { pulir } from './realismo';
 
-type Rect = [x0: number, x1: number, y0: number, y1: number];
 const ENTRADA: Rect = [1, 2.75, 0, 2.42], PORTAL: Rect = [4.2, 5.45, 0.05, 2.45];
 const HUECOS: Rect[] = [ENTRADA, PORTAL, [1.35, 2.45, 3.95, 6.15], [4.25, 5.4, 3.95, 6.15]];
 const MORADO = '#7d5fa8';
-
-function lienzo(w: number, h: number, pinta: (c: CanvasRenderingContext2D) => void) {
-  const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  pinta(cv.getContext('2d')!);
-  const map = new THREE.CanvasTexture(cv);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
-  return map;
-}
-const azar = (i: number) => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
 
 /** Rótulo claro con la cruz morada de cuatro piezas. */
 const rotulo = () => lienzo(1024, 288, (c) => {
@@ -61,30 +50,12 @@ const noche: { m: THREE.MeshLambertMaterial; k: number }[] = [];
 export const farmacia: Fachada = {
   at: [60.92, -54.55],
   night(k) { for (const l of noche) l.m.emissiveIntensity = k * l.k; },
-  build({ a, c, bot, top, height }) {
-    const L = Math.hypot(c[0] - a[0], c[1] - a[1]), ux = (c[0] - a[0]) / L, uy = (c[1] - a[1]) / L;
-    const suelo = (x: number, z: number) => height(a[0] + ux * x + uy * z, a[1] + uy * x - ux * z);
-    const y0 = suelo(2, 0.4), T = top - y0, B = bot - y0;
-    const group = new THREE.Group();
-    group.position.set(a[0], y0, -a[1]);
-    group.rotation.y = Math.atan2(uy, ux);
-    const put = (g: THREE.BufferGeometry, m: THREE.Material, shadow = true) => {
-      const o = new THREE.Mesh(g, m);
-      o.castShadow = shadow; o.receiveShadow = true;
-      group.add(o);
-    };
+  build(w) {
+    const { L, B, T, group, put, suelo } = marco(w, 2);
     const mate = merge(), brillo = merge(); // lo pintado y lo que brilla (madera, hierro, chapa)
-    const placa = (r: Rect, z: number) => new THREE.PlaneGeometry(r[1] - r[0], r[3] - r[2]).translate((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, z);
 
     // Pared encalada, con sus huecos.
-    const xs = [...new Set([0, L, ...HUECOS.flatMap((h) => [h[0], h[1]])])].sort((p, q) => p - q);
-    const ys = [...new Set([B, T, ...HUECOS.flatMap((h) => [h[2], h[3]])])].sort((p, q) => p - q);
-    for (let i = 1; i < xs.length; i++)
-      for (let j = 1; j < ys.length; j++) {
-        const x = (xs[i] + xs[i - 1]) / 2, y = (ys[j] + ys[j - 1]) / 2;
-        if (HUECOS.some((h) => x > h[0] && x < h[1] && y > h[2] && y < h[3])) continue;
-        mate.quad('#f4f2ec', xs[i] - xs[i - 1], ys[j] - ys[j - 1], [x, y, 0]);
-      }
+    pared(mate, '#f4f2ec', L, B, T, HUECOS);
 
     // Piedra arenisca: zócalo, esquinas y recercos en dientes de sierra.
     let n = 0;
@@ -213,7 +184,7 @@ export const farmacia: Fachada = {
       g.beginPath(); g.moveTo(0, 64); g.lineTo(256, 64); g.stroke();
     });
     const paso = new THREE.PlaneGeometry(1.75, 1.05, 4, 3).rotateX(-Math.PI / 2).translate(1.875, 0, 0.56), v = paso.getAttribute('position');
-    for (let i = 0; i < v.count; i++) v.setY(i, suelo(v.getX(i), v.getZ(i)) - y0 + 0.13);
+    for (let i = 0; i < v.count; i++) v.setY(i, suelo(v.getX(i), v.getZ(i)) + 0.13);
     paso.computeVertexNormals();
     const pisar = new THREE.MeshLambertMaterial({ map: rojo, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     pisar.userData.luz = 'suelo';

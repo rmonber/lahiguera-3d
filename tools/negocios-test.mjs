@@ -1,4 +1,4 @@
-// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|movil]
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|movil]
 import { chromium } from 'playwright';
 const [url, part = 'logica'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -15,7 +15,13 @@ await p.goto(url); await p.waitForSelector('#loading', { state: 'detached', time
 const sitio = (e, n, he, hn, pitch = 0.1) => p.evaluate(([e, n, he, hn, q]) => window.walker.goTo(e, n, Math.atan2(-(he - e), hn - n), q), [e, n, he, hn, pitch]);
 const foto = async (name) => { await p.waitForTimeout(2500); await p.screenshot({ path: `out/negocio-${name}.png`, timeout: 90000 }); };
 
-if (part === 'fotos') {
+if (part === 'coviran') {
+  await sitio(147, 45.5, 146.6, 37.5, 0.16); await foto('cov-frente');
+  await sitio(150.6, 43, 146.8, 37.5, 0.14); await foto('cov-izquierda');
+  await sitio(141.5, 43.5, 147, 37.5, 0.14); await foto('cov-derecha');
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(147, 45.5, 146.6, 37.5, 0.16); await foto('cov-noche');
+} else if (part === 'fotos') {
   await sitio(58.6, -48, 60.9, -54.5, 0.16); await foto('frente');
   await sitio(57.9, -50.6, 59.6, -55, 0.1); await foto('entrada');
   await sitio(66.5, -48.8, 60, -55, 0.1); await foto('lado');
@@ -27,7 +33,8 @@ if (part === 'fotos') {
   ok('lejos no hay botón', await p.$eval('#cerca', (x) => x.hidden));
   await p.click('#negociosbtn');
   ok('la lista se abre', await p.$eval('#negociosdlg', (d) => d.open));
-  ok('sale la farmacia', (await p.textContent('#negocioslista')).includes('Farmacia Pilar Lanagrán'));
+  const nombres = await p.textContent('#negocioslista');
+  ok('salen los dos negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán'));
   if (movil) await foto('lista-movil');
   await p.click('.negocio');
   const texto = await p.textContent('#fichacuerpo');
@@ -51,6 +58,13 @@ if (part === 'fotos') {
   if (movil) await p.click('#cerca'); else await p.keyboard.press('KeyF');
   ok('F o el botón abren la ficha', await p.$eval('#ficha', (x) => x.open));
   ok('delante no ofrece ir', !(await p.textContent('.acciones')).includes('Ir a la puerta'));
+  await p.keyboard.press('Escape');
+  await sitio(147, 45, 146.6, 37.5); await p.waitForTimeout(500);
+  await p.$eval('#cerca', (x) => x.click());
+  const cov = await p.textContent('#fichacuerpo');
+  ok('ficha del Covirán', cov.includes('Gran Vía, 24') && cov.includes('17:30–19:30') && cov.includes('694 40 50 36') &&
+    (await p.$eval('.acciones a[href^="tel:"]', (x) => x.getAttribute('href'))) === 'tel:+34694405036');
+  if (movil) await foto('cov-ficha');
   await p.keyboard.press('Escape');
   ok('Escape la cierra', !(await p.$eval('#ficha', (x) => x.open)));
   await p.click('#mapbtn'); await p.waitForTimeout(500);

@@ -30,6 +30,15 @@ export const NEGOCIOS: Negocio[] = [
     aviso: 'Las guardias cambian: consúltalas en la farmacia.',
     antes: 'Farmacia Arrazola Moreno', revisado: '2026-12-29',
   },
+  {
+    id: 'coviran', nombre: 'Covirán', tipo: 'Compras', que: 'Supermercado', icono: '🛒', color: '#0f8a42',
+    calle: 'Calle Gran Vía', num: '24', at: [146.63, 37.5], hacia: [-0.051, 0.999],
+    horario: [...Array(5).fill([['08:30', '13:45'], ['17:30', '19:30']]), [['08:30', '13:45']], []],
+    telefono: '694 40 50 36',
+    detalles: ['Tarjeta de crédito y débito', 'Pago con el móvil'],
+    aviso: 'El horario de tarde puede variar.',
+    revisado: '2026-12-29',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -108,6 +117,7 @@ export function setupNegocios(town: Town, walker: Walker) {
     const titulo = el('h2', g.nombre);
     titulo.id = 'fichatitulo';
     const cuerpo: HTMLElement[] = [titulo, el('p', `${g.icono} ${g.que} · ${g.calle}, ${g.num}`, 'donde')];
+    if (g.telefono) cuerpo.push(el('p', `Teléfono: ${g.telefono}`));
     if (g.texto) cuerpo.push(el('p', g.texto));
     if (g.horario) {
       const e = estado(g.horario), tabla = el('dl');
@@ -129,7 +139,7 @@ export function setupNegocios(town: Town, walker: Walker) {
       ir.onclick = () => { ficha.close(); const p = puerta(town, g); walker.goTo(p.e, p.n, p.yaw, 0.08); };
       botones.append(ir);
     }
-    if (g.telefono) botones.append(enlace('Llamar', `tel:${g.telefono.replace(/\s/g, '')}`, false));
+    if (g.telefono) botones.append(enlace('Llamar', `tel:+34${g.telefono.replace(/\s/g, '')}`, false));
     if (g.whatsapp) botones.append(enlace('WhatsApp', `https://wa.me/${g.whatsapp.replace(/\D/g, '')}`));
     botones.append(enlace('Cómo llegar', `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${g.nombre}, ${g.calle} ${g.num}, 23746 Lahiguera, Jaén`)}`));
     if (g.instagram) botones.append(enlace('Instagram', `https://www.instagram.com/${g.instagram}/`));
