@@ -230,7 +230,7 @@
   El paso más justo junto a uno sube de 1,4 a 5,7 m. Prueba: `tools/coches-test.mjs`.
 - Publicado junto con Amargura, las calles sin baches y las tapias.
 
-## Efectos realistas (29-12, solo en desarrollo)
+## Efectos realistas (publicado el 29-12)
 - `web/src/lib/realismo.ts`: relieve, rincones en sombra, tono ACES suavizado, cristales, coches y piscinas que reflejan el
   cielo, suelo mojado con charcos al llover, hojas a contraluz, lejanía con luz del Sol y halo de farolas; nubes con
   sombras en `sky.ts`. Todo en la pasada que ya había, sin descargas. Interruptor en el menú.
