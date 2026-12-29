@@ -96,3 +96,21 @@ export const numero = (n: string) => pulir(new THREE.MeshLambertMaterial({ map: 
   c.fillStyle = '#f7f3e8'; c.fillRect(0, 0, 128, 96); c.strokeStyle = '#2f4c86'; c.lineWidth = 6; c.strokeRect(6, 6, 116, 84);
   c.fillStyle = '#1b222b'; c.font = '700 58px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 64, 51);
 }) }), 'azulejo');
+
+/** Aparejo de ladrillo: 1 x 1 m, con cuatro piezas por hilada. */
+export const aparejo = (tono: [number, number, number], llaga: string, hiladas: number) => lienzo(256, 512, (c) => {
+  c.fillStyle = llaga; c.fillRect(0, 0, 256, 512);
+  const h = 512 / hiladas;
+  for (let y = 0; y < hiladas; y++)
+    for (let x = -1; x < 4; x++) {
+      const v = 0.88 + azar((y * 5 + ((x + 4) % 4)) * 3 + hiladas) * 0.22;
+      c.fillStyle = `rgb(${tono.map((k) => Math.min(255, Math.round(k * v))).join(',')})`;
+      c.fillRect(x * 64 + (y % 2) * 32 + 2, y * h + 1.5, 60, h - 3);
+    }
+});
+export const material = (map: THREE.CanvasTexture) => {
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshLambertMaterial({ map });
+};
+// Un material para todas las paredes iguales.
+export const unico = <T,>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };

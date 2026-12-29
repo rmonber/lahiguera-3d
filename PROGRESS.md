@@ -273,4 +273,8 @@
   igual que el resto de la semana: por confirmar. Teléfono sin poner: solo está en directorios de terceros.
 - `locales.ts` admite `obstaculo` (lo que sale de la pared frena, como el porche) y `despejado` (quita árboles que ya no están:
   delante del banco había uno). Barandillas, rejas y huecos comunes pasan a `fachada.ts`.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|movil]`.
+- Cuarto: Caja Rural de Jaén, avenida de Andalucía, 53 (número del Catastro). `web/src/lib/caja-rural.ts`: el local, la casa del 51 y
+  el edificio de ladrillo de la esquina con sus arcos de herradura. Con capturas del mantenedor (octubre y diciembre de 2026); el
+  lado de Pío XII, de una foto del Catastro. Viernes supuesto, como en Unicaja. Teléfono sin poner.
+- `arboles` en `locales.ts` añade los que se ven en las fotos y faltan en los datos (el naranjo del 51).
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|movil]`.

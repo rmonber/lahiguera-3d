@@ -1,6 +1,7 @@
 /** Fachadas modeladas a mano (src/privado, fuera de git). Si la carpeta está, se incluyen en la web. */
 import type * as THREE from 'three';
 import { enAmargura, FACHADAS } from './amargura';
+import { CAJA_RURAL } from './caja-rural';
 import { coviran } from './coviran';
 import { farmacia } from './farmacia';
 import type { Town } from './town';
@@ -17,6 +18,7 @@ export interface Fachada {
   tono?: string; // color de las demás paredes de esa casa
   obstaculo?: number[]; // anillo e, n, e, n… de lo que sale de la pared y no se puede atravesar
   despejado?: number; // sin árboles a menos de esos metros de `at`: en las fotos no hay
+  arboles?: number[]; // e, n de los que se ven en las fotos y faltan en los datos
   night?(k: number): void; // sus luces, de 0 (día) a 1
 }
 // Las de src/privado, hechas con fotos del mantenedor, van primero: mandan sobre las demás.
@@ -26,13 +28,14 @@ export const LOCALES: Fachada[] = [
   coviran,
   ...VECINAS,
   ...UNICAJA,
+  ...CAJA_RURAL,
   ...FACHADAS,
 ];
 /** Antes de levantar el pueblo: sus obstáculos y los árboles que ya no están. */
 export function prepararLocales(t: Town) {
   for (const f of LOCALES) if (f.obstaculo) t.addSolid(new Float32Array(f.obstaculo));
   const lejos = (i: number) => !LOCALES.some((f) => f.despejado && Math.hypot(f.at[0] - t.trees[i], f.at[1] - t.trees[i + 1]) < f.despejado);
-  t.trees = t.trees.filter((_, k) => lejos(k - (k % 2)));
+  t.trees = new Float32Array([...t.trees.filter((_, k) => lejos(k - (k % 2))), ...LOCALES.flatMap((f) => f.arboles ?? [])]);
 }
 /** La fachada local que sustituye a la pared de centro (e, n) en una casa de `pisos` plantas. */
 export const localEn = (e: number, n: number, pisos: number) =>

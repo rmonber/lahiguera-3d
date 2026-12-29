@@ -2,30 +2,13 @@
  *  capturas del mantenedor (2026) manda; el resto, según las fotos de fachada del Catastro. Medidas a ojo, en
  *  coordenadas de cada pared (ver fachada.ts). */
 import * as THREE from 'three';
-import { azar, baranda, cerrar, enMetros, HIERRO, hueco, lienzo, marco, numero, pared, placa, reja, type Piezas, type Rect } from './fachada';
+import { aparejo, azar, baranda, cerrar, enMetros, HIERRO, hueco, lienzo, marco, material, numero, pared, placa, reja, unico, type Piezas, type Rect } from './fachada';
 import { merge, type V } from './geo';
 import type { Fachada } from './locales';
 
 type Pared = Parameters<Fachada['build']>[0];
 const ROSA = '#e2ad97', SOMBRA = '#b98672', PIEDRA = '#8a7468';
 
-/** Aparejo de ladrillo: 1 x 1 m, con cuatro piezas por hilada. */
-const aparejo = (tono: [number, number, number], llaga: string, hiladas: number) => lienzo(256, 512, (c) => {
-  c.fillStyle = llaga; c.fillRect(0, 0, 256, 512);
-  const h = 512 / hiladas;
-  for (let y = 0; y < hiladas; y++)
-    for (let x = -1; x < 4; x++) {
-      const v = 0.88 + azar((y * 5 + ((x + 4) % 4)) * 3 + hiladas) * 0.22;
-      c.fillStyle = `rgb(${tono.map((k) => Math.min(255, Math.round(k * v))).join(',')})`;
-      c.fillRect(x * 64 + (y % 2) * 32 + 2, y * h + 1.5, 60, h - 3);
-    }
-});
-const material = (map: THREE.CanvasTexture) => {
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  return new THREE.MeshLambertMaterial({ map });
-};
-// Un material para todas las paredes iguales.
-const unico = <T,>(f: () => T) => { let v: T | undefined; return () => (v ??= f()); };
 const amarillo = unico(() => material(aparejo([222, 184, 126], '#b9a07a', 14)));
 const rojo = unico(() => material(aparejo([190, 128, 96], '#b3a08c', 12)));
 const granito = unico(() => material(lienzo(256, 256, (c) => {

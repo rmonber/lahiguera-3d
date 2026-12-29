@@ -46,6 +46,13 @@ export const NEGOCIOS: Negocio[] = [
     detalles: ['Cajero automático', 'Acceso para sillas de ruedas'],
     antes: 'Unicaja Banco', revisado: '2026-12-29',
   },
+  {
+    id: 'caja-rural', nombre: 'Caja Rural de Jaén', tipo: 'Servicios', que: 'Banco', icono: '€', color: '#0d6b5a',
+    calle: 'Avenida de Andalucía', num: '53', at: [147.8, -29.5], hacia: [-0.215, 0.977],
+    horario: [...Array(5).fill([['08:30', '14:00']]), [], []],
+    detalles: ['Cajero automático', 'Acceso para sillas de ruedas'],
+    antes: 'Caja Rural de Jaén', revisado: '2026-12-29',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
