@@ -239,7 +239,7 @@
 - Para compensar: la malla fina vuelve a ser gruesa donde el suelo ya es plano y no se dibuja bajo las casas; de 835 a 710 mil
   triángulos en `calle-test`, con las mismas cifras de baches.
 
-## Brillo de los materiales (29-12, solo en desarrollo)
+## Brillo de los materiales (publicado el 29-12)
 - `pulir()` en `realismo.ts`: puertas barnizadas, rejas, portones, farolas y tejados de chapa con brillo de metal, azulejos,
   mármol y placas de portal pulidos, y persianas satinadas. Destello del Sol solo donde da, y cielo reflejado borroso.
 - Donde una malla junta hierro, madera y paredes (plaza, Amargura, balcones), solo brilla lo oscuro. Aproximado: no es dato.
