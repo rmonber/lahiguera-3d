@@ -245,7 +245,7 @@
 - Donde una malla junta hierro, madera y paredes (plaza, Amargura, balcones), solo brilla lo oscuro. Aproximado: no es dato.
 - Los vehículos propios reflejan el cielo como los coches aparcados.
 
-## Mando de PlayStation o Xbox (29-12, solo en desarrollo)
+## Mando de PlayStation o Xbox (publicado el 29-12)
 - `web/src/lib/gamepad.ts`: andar, mirar, correr, saltar, vehículos con gatillos, menús, mapa (mira en el centro) y modo foto.
   Botones en Menú → Controles; al conectarlo cambia la ayuda del pie. Sin escribir en los cuadros de texto.
 - Probado con un mando simulado (`tools/mando-test.mjs`); con uno real, pendiente del mantenedor. Algún navegador solo da

@@ -1,10 +1,11 @@
-// Controles propios de los menús (desplegable, interruptores, barras). Uso: node controles-test.mjs http://ip:8130
+// Controles propios de los menús (desplegable, interruptores, barras). Uso: node controles-test.mjs http://ip:8130 [pc|movil]
 import { chromium, devices } from 'playwright';
 const url = process.argv[2] ?? 'http://web:4321';
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let problems = 0;
 const check = (ok, text) => { console.log(ok ? 'ok ' : 'MAL', text); if (!ok) problems++; };
 for (const [name, profile] of Object.entries({ pc: { viewport: { width: 1100, height: 950 } }, movil: { ...devices['Pixel 7'], viewport: { width: 412, height: 915 } } })) {
+  if (process.argv[3] && process.argv[3] !== name) continue;
   const context = await browser.newContext(profile);
   await context.addInitScript(() => localStorage.setItem('lahiguera-ajustes', '{"welcomed":true,"weather":"despejado"}'));
   const page = await context.newPage();
