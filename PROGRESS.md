@@ -215,3 +215,12 @@
 - Cuesta más: de 574 a 836 mil triángulos en la vista de `calle-test`. Sin medir en el móvil.
 - Pendiente: aceras generadas que se cruzan en algunos cruces (San Juan con Huerta Caniles).
 - Pruebas largas repartidas por partes: `plaza-test`, `portales-test` y `baches-test` (`1/2`, `2/2`), `vehiculos-test` (1-5), `vida-test` (estación).
+
+## Tapias macizas (29-12, solo en desarrollo)
+- El mantenedor vio la tapia del 1D hueca: eran dos caras sueltas separadas 40 cm, sin cantos. Ahora son macizas, de un
+  ladrillo (12 cm; 18 la enfoscada), con remate, cantos y esquinas unidas. Se rehacen las tres de Amargura.
+- La del 1D dobla la esquina y cierra el solar por Blas de Otero hasta la casa de al lado, con su puerta metálica: confirmado
+  con la foto de fachada del Catastro y la ortofoto. Altura y sitio exacto de la puerta, a ojo.
+- No hay más tapias de este tipo: el resto de muros son volúmenes cerrados del Catastro o el frente macizo de la plaza.
+- Las farolas ya no se ponen al otro lado de una pared o tapia (una quedaba dentro del solar).
+- Prueba: `tools/tapias-test.mjs`.

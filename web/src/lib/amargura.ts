@@ -106,12 +106,15 @@ const CASAS: Casa[] = [
     huecos: [ventana(0.14, 1.1, 1.4, '#8c8a84'), puerta(0.42, '#6b4028'), ventana(0.8, 1.4, 1.5, '#8c8a84', { y: 1.15 }), alta(0.2, '#cfc9b8'), alta(0.8, '#cfc9b8')] },
 ];
 
-/** Tapias que no están en el Catastro como edificio. */
-const TAPIAS: { pts: P[]; alto: number; ladrillo: boolean; puerta?: number }[] = [
-  { pts: [[-262.6, -16.1], [-254.6, -26.1], [-246.6, -36]], alto: 2, ladrillo: true }, // 1D
-  { pts: [[-246.6, -36], [-239.3, -50]], alto: 2.2, ladrillo: false, puerta: 0.3 }, // 1
+/** Tapias que no están en el Catastro como edificio. `puerta`: metros por la tapia hasta su centro, ancho y color. */
+const TAPIAS: { pts: P[]; alto: number; ladrillo: boolean; puerta?: [number, number, string] }[] = [
+  // 1D: cierra el solar por Blas de Otero, desde la casa de al lado, y dobla la esquina.
+  { pts: [[-268.2, -19.2], [-262.6, -16.1], [-254.6, -26.1], [-246.6, -36]], alto: 2.1, ladrillo: true, puerta: [2.9, 1, '#2e2a29'] },
+  { pts: [[-246.6, -36], [-239.3, -50]], alto: 2.2, ladrillo: false, puerta: [4.75, 1, '#4a2f22'] }, // 1
   { pts: [[-221.75, -74.95], [-218.4, -81.6]], alto: 2.3, ladrillo: true }, // solar del 4
 ];
+
+const grueso = (ladrillo: boolean) => (ladrillo ? 0.06 : 0.09); // la mitad
 
 // ---------- la calle
 const ESTE: P[] = [[-258.15, -13.25], [-253.6, -19.45], [-249.1, -25.5], [-244.65, -31.5], [-238.85, -40.5], [-236.25, -45.2],
@@ -213,6 +216,11 @@ export function prepararAmargura(t: Town) {
     if (s < DESDE - 0.1 || s > HASTA - 0.05 || d < -2 || d > rasante(s).ancho + 2) return h;
     return Math.min(h, rasante(s, d).cota - 0.15);
   });
+  for (const { pts, ladrillo } of TAPIAS) // cierran el paso desde el principio: así nada se coloca detrás
+    for (let i = 1; i < pts.length; i++) {
+      const L = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), G = grueso(ladrillo), par = [pts[i - 1], pts[i]];
+      t.addSolid(new Float32Array([[-G, -G], [L + G, -G], [L + G, G], [-G, G]].flatMap(([s, d]) => sobre(par, s, d).p)));
+    }
   hecha = true;
   const antes = t.floor;
   t.floor = (e, m) => {
@@ -628,25 +636,42 @@ export function buildAmargura(t: Town) {
   // Tapias.
   const ladrillos: Caras = { pos: [], uv: [] };
   for (const { pts, alto, ladrillo, puerta: hueco } of TAPIAS) {
-    const T = largo(pts);
-    for (let s = 0; s < T - 0.01; s += 1) {
-      const s1 = Math.min(T, s + 1), a = sobre(pts, s).p, b = sobre(pts, s1 - 0.001).p, w = plano(a, b), G = 0.2;
-      const [ga, gb] = [t.ground(...a), t.ground(...b)], [ya, yb] = [ga + alto, gb + alto];
-      for (const k of [-G, G]) {
-        const v = [w.at(0, Math.min(ga, gb) - 0.4, k), w.at(w.L, Math.min(ga, gb) - 0.4, k), w.at(w.L, yb, k), w.at(0, ya, k)];
-        if (ladrillo) { const q = [[s, 0], [s1, 0], [s1, yb], [s, ya]]; for (const i of [0, 1, 2, 0, 2, 3]) { ladrillos.pos.push(...v[i]); ladrillos.uv.push(q[i][0], q[i][1] || Math.min(ga, gb) - 0.4); } }
-        else w.cara('#948c7f', v);
+    // Macizas y de un solo ladrillo: dos caras, remate y cantos, unidas a inglete en las esquinas.
+    const T = largo(pts), G = grueso(ladrillo), esquinas = pts.map((_, i) => largo(pts.slice(0, i + 1)));
+    const cortes = [...new Set([...esquinas, ...Array.from({ length: Math.ceil(T) }, (_, i) => i)])].sort((x, y) => x - y).filter((x, i, l) => !i || x - l[i - 1] > 0.02);
+    const corte = (s: number) => {
+      const { p } = sobre(pts, s), u = sobre(pts, Math.max(0, s - 0.01)).u, v = sobre(pts, Math.min(T, s + 0.01)).u;
+      const mx = u[1] + v[1], my = -u[0] - v[0], k = 2 / (mx * mx + my * my), y = t.ground(...p); // hacia la derecha
+      return { s, y, lado: (d: number, h: number): V => [p[0] + mx * k * d, h, -(p[1] + my * k * d)] };
+    };
+    const cara = (v: V[], q: P[]) => {
+      if (!ladrillo) return plano(pts[0], pts[1]).cara('#948c7f', v);
+      for (const i of [0, 1, 2, 0, 2, 3]) { ladrillos.pos.push(...v[i]); ladrillos.uv.push(q[i][0], q[i][1] / 1.6); } // hiladas de 10 cm
+    };
+    const remate = (color: string, v: V[]) => plano(pts[0], pts[1]).cara(color, v);
+    const C = cortes.map(corte);
+    C.forEach((a, i) => {
+      if (!i || i === C.length - 1) { // cantos
+        const lo = a.y - 0.6, hi = a.y + alto;
+        cara([a.lado(-G, lo), a.lado(G, lo), a.lado(G, hi), a.lado(-G, hi)], [[0, lo], [2 * G, lo], [2 * G, hi], [0, hi]]);
+        if (!ladrillo) remate('#c09a72', [a.lado(-G - 0.07, hi), a.lado(G + 0.07, hi), a.lado(0, hi + 0.11), a.lado(0, hi + 0.11)]);
       }
-      // Remate: teja en la tapia enfoscada, ladrillo a sardinel en las otras.
-      w.cara(ladrillo ? '#8f5f42' : '#c09a72', [w.at(0, ya + 0.03, -G - 0.06), w.at(w.L, yb + 0.03, -G - 0.06), w.at(w.L, yb + 0.03, G + 0.06), w.at(0, ya + 0.03, G + 0.06)]);
-      if (ladrillo && s % 4 === 0) for (const d of [G + 0.02, -G - 0.02]) w.caja('#a89f90', 0, 0.16, ga - 0.4, ya, d - 0.02, d + 0.02);
-      const [n0, n1] = [w.at(0, 0, -G), w.at(w.L, 0, -G)], [m0, m1] = [w.at(0, 0, G), w.at(w.L, 0, G)];
-      t.addSolid(new Float32Array([n0[0], -n0[2], n1[0], -n1[2], m1[0], -m1[2], m0[0], -m0[2]]));
-    }
-    if (hueco !== undefined) {
-      const a = sobre(pts, T * hueco - 0.5).p, b = sobre(pts, T * hueco + 0.5).p, w = plano(a, b), y = Math.min(t.ground(...a), t.ground(...b));
-      for (const d of [0.23, -0.23]) w.caja('#4a2f22', 0, w.L, y, y + 2.05, d - 0.02, d + 0.02);
-    }
+      const b = C[i + 1];
+      if (!b) return;
+      const lo = Math.min(a.y, b.y) - 0.6, [ya, yb] = [a.y + alto, b.y + alto];
+      for (const d of [-G, G]) cara([a.lado(d, lo), b.lado(d, lo), b.lado(d, yb), a.lado(d, ya)], [[a.s, lo], [b.s, lo], [b.s, yb], [a.s, ya]]);
+      if (ladrillo) remate('#a5694b', [a.lado(-G, ya), b.lado(-G, yb), b.lado(G, yb), a.lado(G, ya)]);
+      else for (const d of [-G - 0.07, G + 0.07]) { // caballete de teja
+        remate('#c09a72', [a.lado(d, ya), b.lado(d, yb), b.lado(0, yb + 0.11), a.lado(0, ya + 0.11)]);
+        remate('#8f7050', [a.lado(d, ya), b.lado(d, yb), b.lado(0, yb), a.lado(0, ya)]);
+      }
+    });
+    const pieza = (s0: number, s1: number, color: string, h: number, d: number) => { // pilastra o puerta que atraviesa la tapia
+      const w = plano(sobre(pts, s0).p, sobre(pts, s1).p), [ya, yb] = [t.ground(...sobre(pts, s0).p), t.ground(...sobre(pts, s1).p)];
+      w.caja(color, 0, w.L, Math.min(ya, yb) - 0.4, Math.min(ya, yb) + h, -d, d);
+    };
+    if (ladrillo) for (let s = 4; s < T - 1; s += 4) if (!esquinas.some((e) => Math.abs(e - s) < 0.5)) pieza(s, s + 0.16, '#a89f90', alto - 0.02, G + 0.012);
+    if (hueco) pieza(hueco[0] - hueco[1] / 2, hueco[0] + hueco[1] / 2, hueco[2], 2.02, G + 0.03);
   }
   group.add(mallaTextura(ladrillos, brickMap()));
 

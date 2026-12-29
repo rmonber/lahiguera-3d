@@ -84,6 +84,13 @@ function sidewalks(t: Town) {
   return group;
 }
 
+/** ¿Se llega de un punto a otro sin cruzar una pared o una tapia? */
+function open(t: Town, e: number, n: number, x: number, y: number) {
+  const k = Math.ceil(Math.hypot(x - e, y - n) / 0.1);
+  for (let i = 0; i <= k; i++) if (t.blocked(e + ((x - e) * i) / k, n + ((y - n) * i) / k, 0.06)) return false;
+  return true;
+}
+
 function lamps(t: Town) {
   const spots: [number, number, number, number][] = []; // este, norte, y hacia la calle
   for (const r of t.roads) {
@@ -94,7 +101,7 @@ function lamps(t: Town) {
       // Si no cabe en su acera, en la de enfrente.
       for (const [off, s] of [[0.6, side], [0.2, side], [0.6, -side], [0.2, -side]]) {
         const d = (r.width / 2 + off) * s, e = p.e - p.uy * d, n = p.n + p.ux * d;
-        if (delante(e, n, 6) || t.blocked(e, n, 0.2) || onRoad(t, r, e, n) || spots.some(([a, b]) => Math.hypot(a - e, b - n) < 12)) continue;
+        if (delante(e, n, 6) || t.blocked(e, n, 0.2) || onRoad(t, r, e, n) || !open(t, p.e, p.n, e, n) || spots.some(([a, b]) => Math.hypot(a - e, b - n) < 12)) continue;
         spots.push([e, n, p.uy * s, -p.ux * s]);
         break;
       }
