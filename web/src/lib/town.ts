@@ -125,8 +125,16 @@ export class Town {
       }
   }
 
-  /** Altura exacta sobre los mismos triángulos que dibuja la malla del terreno. */
+  /** Desnivel que añade algo modelado a mano (la escalinata de la plaza) sobre el terreno. */
+  lift?: (e: number, n: number) => number;
+
+  /** Altura de lo que se pisa. */
   height(e: number, n: number) {
+    return this.ground(e, n) + (this.lift?.(e, n) ?? 0);
+  }
+
+  /** Altura exacta sobre los mismos triángulos que dibuja la malla del terreno. */
+  ground(e: number, n: number) {
     const max = this.n - 1.0001;
     const x = Math.min(Math.max((e + this.half) / this.step, 0), max);
     const y = Math.min(Math.max((n + this.half) / this.step, 0), max);

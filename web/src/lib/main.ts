@@ -8,7 +8,7 @@ import { buildLife } from './life';
 import { setupMenu } from './menu';
 import { setupPhoto } from './photo';
 import { buildPlaces } from './places';
-import { buildPlaza } from './plaza';
+import { buildPlaza, raisePlaza } from './plaza';
 import { prefs, save } from './prefs';
 import { setupPWA } from './pwa';
 import { setupSound } from './sound';
@@ -41,6 +41,7 @@ export async function start() {
   const canvas = $('view') as HTMLCanvasElement;
   const touch = matchMedia('(pointer: coarse)').matches;
   const town = await Town.load('/data/town.bin');
+  raisePlaza(town);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !touch, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; // se activan o no en la luz (ajustes)

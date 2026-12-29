@@ -42,6 +42,7 @@ de seguridad (CSP sin recursos externos ni estilos en línea); el HTTPS y HSTS q
 | `pipeline/synth.py` | Datos ficticios para pruebas (exige `raw/` vacía; luego `bake.py --demo`) |
 | `web/src/lib/places.ts` | Pistas, piscinas, zonas infantiles, bancos, fuentes y rótulos con su nombre |
 | `web/src/lib/plaza.ts` | Plaza del 1 de Mayo, modelada a mano sobre la ortofoto |
+| `web/src/lib/plaza-front.ts` | Su frente a Ramón y Cajal: escalinatas, pilares, reja, arcos y desnivel |
 | `web/src/lib/portals.ts` | Placas con el número de portal |
 | `web/src/lib/town.ts` | Decodifica; altura, colisiones y nombre de calle |
 | `web/src/lib/build.ts` | Geometría: muros, tejados, ventanas, suelo y árboles |

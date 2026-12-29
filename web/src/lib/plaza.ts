@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { merge } from './geo';
 import { benches, drape } from './places';
+import { along, buildFront, rise, STAIR } from './plaza-front';
 import type { Town } from './town';
 
 type P = [number, number];
@@ -14,7 +15,7 @@ const CELL = 1.68;
 
 // Metros este y norte desde (412981, 4203038), EPSG:25830.
 const PAVING: { turn: number; ring: P[] }[] = [
-  { turn: 13.1, ring: [[69.6, 9.3], [64.9, 8.4], [66.9, -9.8], [69.7, -17.3], [77.4, -40.2], [101.6, -33.2], [97.6, -9.9], [94.7, 10], [86, 8.8]] },
+  { turn: 13.1, ring: [[69.6, 9.3], [64.9, 8.4], [66.9, -9.8], [69.7, -17.3], along(-0.5, STAIR), along(22.5, STAIR), [97.6, -9.9], [94.7, 10], [86, 8.8]] },
   { turn: 9.8, ring: [[66.6, 30.4], [67.3, 16.8], [68.2, 10.2], [69.6, 9.3], [86, 8.8], [85.1, 9.5], [83.7, 16.8], [81.3, 32.2]] },
 ];
 const TREES: [e: number, n: number, crown: number][] = [ // radio de la copa
@@ -31,6 +32,13 @@ const PLANTERS: [e: number, n: number, long: number, wide: number, turn: number]
 ];
 const PERGOLA = { inner: [[97.4, -15.4], [100.4, -32.1]] as P[], outer: [[94.2, -15.7], [97.1, -32.6]] as P[], up: 2.8 };
 const LAMP: P = [83.3, -12.3];
+
+/** Sube el suelo de la plaza. Hay que llamarlo antes de construir nada: edificios, bancos y paseante usan esa altura. */
+export function raisePlaza(t: Town) {
+  if (!t.places.some((p) => p.k === 'square' && p.n === NAME)) return;
+  const rings = PAVING.map((p) => p.ring);
+  t.lift = (e, n) => rise(rings, e + t.origin[0] - 412981, n + t.origin[1] - 4203038);
+}
 
 export function buildPlaza(t: Town) {
   const group = new THREE.Group(), heads: P[] = [];
@@ -131,9 +139,12 @@ export function buildPlaza(t: Town) {
   }
   block([e, n], 1, 1, 0.23);
   group.add(solid(g.done()));
+  const front = buildFront(t, at);
+  group.add(front.group);
+  heads.push(...front.heads);
   const glass = new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 });
   group.add(new THREE.Mesh(bulbs.done(), glass));
-  return { group, heads, night: (k: number) => { glass.emissiveIntensity = k * 1.8; } };
+  return { group, heads, night: (k: number) => { glass.emissiveIntensity = k * 1.8; front.night(k); } };
 }
 
 function solid(g: THREE.BufferGeometry) {

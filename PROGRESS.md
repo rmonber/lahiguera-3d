@@ -178,3 +178,10 @@
 - `web/src/lib/locales.ts` permite sustituir una pared generada por una modelada a mano en `web/src/privado/`
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda
   paralelo a la fachada.
+
+## Frente de la plaza a Ramón y Cajal (29-12, solo en desarrollo)
+- `plaza-front.ts`: nueve pilares y muro donde marca la ortofoto, tres escalinatas de cinco peldaños con arco de forja,
+  reja, paneles, dos farolas y barandillas en la acera. El aspecto sale de Street View, sin copiar imágenes.
+- El MDT no recoge el desnivel: `Town.lift` sube 0,75 m el suelo de la plaza por el sur y vuelve al terreno a 16 m.
+- Aproximado: alturas, dibujo de la forja y de los paneles (sin su texto), y el tramo que cierra junto a la pérgola.
+- El mantenedor confirma que lo del centro es una farola. Probado en `tools/plaza-test.mjs`.
