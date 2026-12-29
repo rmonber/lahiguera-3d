@@ -20,14 +20,15 @@ console.log(JSON.stringify(await page.evaluate(() => {
   const doors = { 24: [-256.7, -16.1], 22: [-251.8, -22.7], 20: [-247.6, -28.4], 18: [-243.7, -34], 16: [-238.6, -41.8], 14: [-236.1, -46.7],
     12: [-233, -53.1], 10: [-229.7, -60], 8: [-224.6, -70.5], 6: [-223.8, -72.2], 2: [-217.7, -84.3] };
   let jump = 0;
-  for (let k = 0; k < 400; k++) { // por los escalones, a 0,7 m de las casas
-    const f = k / 400, e = -226.3 + f * 10.1, n = -67.2 - f * 19.4;
+  for (let k = 0; k < 400; k++) { // por los escalones, a la izquierda de la barandilla
+    const f = k / 400, e = -224.94 + f * 8.05, n = -71.82 - f * 16;
     jump = Math.max(jump, Math.abs(t.height(e + 0.012, n - 0.023) - t.height(e, n)));
   }
   return { celdas: seen.size, sinPaso: Object.entries(doors).filter(([, [e, n]]) => !near(e - 0.4, n - 0.2)).map(([k]) => k),
-    solarAbierto: near(-216, -76), corralAbierto: near(-248, -42), escalonMasAlto: +jump.toFixed(2) };
+    solarAbierto: near(-216, -76), corralAbierto: near(-248, -42), ladosDeLaEscalera: [near(-221.7, -78.6), near(-222.9, -79.2)], esquinaCerrada: !near(-229.5, -72.5), escalonMasAlto: +jump.toFixed(2) };
 })));
-for (const [name, from, to] of [['12', [-237, -56.5], [-232, -53.4]], ['6', [-227.6, -76.5], [-222.6, -72.8]], ['2', [-221.4, -87], [-217, -84.2]], ['tapia', [-237.6, -44.5], [-245, -40.5]]]) {
+for (const [name, from, to] of [['subida', [-216, -94.6], [-223.5, -79]], ['bajada', [-228.3, -65], [-219.5, -84]], ['esquina', [-227.2, -64.6], [-230.6, -72.5]],
+  ['muro', [-218.6, -97.5], [-214.5, -88.5]], ['6', [-227.6, -74.2], [-222.6, -72.8]]]) {
   await page.evaluate(([f, to]) => window.walker.goTo(f[0], f[1], Math.atan2(-(to[0] - f[0]), to[1] - f[1]), 0.12), [from, to]);
   await page.waitForTimeout(3500);
   await page.screenshot({ path: `out/am-${name}.png`, timeout: 120_000 });

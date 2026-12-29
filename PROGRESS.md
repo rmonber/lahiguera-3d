@@ -195,8 +195,11 @@
 - Trece fachadas con sus huecos, rejas, balcones, zócalos y recercos en el sitio en que están en las fotos de fachada del
   Catastro (2015; se quedan en `pipeline/raw/fachadas/` del servidor, fuera de git y de la web). Entran por `LOCALES`.
 - El nº 8 no salía: el Catastro no trae su cuerpo principal. Se añade con `Town.addBuilding`. Se quita un árbol que no existe.
-- Adoquín gris con cintas amarillentas, aceras de baldosa, tapias con colisión (nº 1, 1D y solar del 4), escalones y
-  barandillas del nº 8 al 2.
-- Aproximado: medidas a ojo; número, alto y ancho de los escalones (no se ven bien en ninguna foto). Sin hacer: nº 3 y las
-  casas de la acera oeste entre Canalejas y la tapia, que siguen siendo genéricas.
+- Adoquín gris con cintas amarillentas, aceras de baldosa y tapias con colisión (nº 1, 1D y solar del 4).
+- Escalinata de Canalejas a Ramón y Cajal según 4 capturas de Street View del mantenedor: peldaños anchos de adoquín con
+  bordillo gris en todo el centro, barandilla en medio y acera lisa en rampa a cada lado. La cota va por `Town.floor`.
+- Casa blanca de la esquina con Canalejas: el Catastro solo trae parte; se alarga hasta el cruce, con zócalo de piedra,
+  tejado de un agua, placas solares y su puerta. Y la casa de abajo, con azulejo granate a Ramón y Cajal.
+- Aproximado: medidas a ojo; número de peldaños (unos 20) y altura de cada uno; la fachada a Ramón y Cajal salvo su extremo
+  derecho. Sin hacer: nº 3 y las casas de la acera oeste entre Canalejas y la tapia, que siguen siendo genéricas.
 - Las fotos y capturas del mantenedor mandan siempre sobre esto. Pruebas: `tools/amargura-test.mjs`, `tools/calle-real-test.mjs`.

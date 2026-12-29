@@ -1,6 +1,7 @@
 /** Calle Amargura, modelada a mano casa a casa mirando las fotos de fachada del Catastro (Dirección General del
  *  Catastro, 2015; las fotos no se guardan en el proyecto). Los huecos están donde en las fotos; las medidas son a ojo.
- *  Lo modelado con fotos del mantenedor (src/privado) manda sobre esto. Metros locales, origen EPSG:25830 412981, 4203038. */
+ *  La escalinata y la casa de la esquina con Canalejas
+ *  salen de capturas de Street View del mantenedor, sin copiar imágenes. Lo suyo (también src/privado) manda sobre esto. Metros locales, origen EPSG:25830 412981, 4203038. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { merge, type V } from './geo';
@@ -19,14 +20,16 @@ interface Hueco {
   c?: string; reja?: Reja; cortina?: boolean; jardinera?: boolean;
 }
 interface Vuelo { u0: number; u1: number; losa: string; hierro?: string; reja?: Reja } // losa de balcón con su barandilla
-type Zocalo = 'liso' | 'ocre' | 'rombo' | 'marmol' | 'terrazo' | 'espiga' | 'pizarra';
+type Zocalo = 'liso' | 'ocre' | 'rombo' | 'marmol' | 'terrazo' | 'espiga' | 'piedra';
 interface Casa {
   num: string; a: P; c: P; alto: number; // alto: del suelo de la puerta al alero
   pared: string; azulejo?: boolean; desconchada?: boolean;
   zocalo?: [Zocalo, string, number]; recerco?: [string, number]; // color y ancho
   huecos: Hueco[]; vuelos?: Vuelo[];
   bandas?: [y: number, h: number, color: string][]; esquinas?: [u: number, color: string][];
-  alero?: [vuelo: number, color: string]; farol?: number;
+  alero?: [vuelo: number, color: string]; farol?: number; aire?: [u: number, y: number]; // aparato de aire acondicionado
+  sigue?: boolean; // el zócalo acompaña la cuesta
+  cota?: P; // dónde se mide el suelo de la casa, si no es en su puerta
 }
 const puerta = (u: number, c: string, o: Partial<Hueco> = {}): Hueco => ({ k: 'puerta', u, w: 1, h: 2.15, c, ...o });
 const porton = (u: number, w: number, c: string): Hueco => ({ k: 'porton', u, w, h: 2.6, c });
@@ -35,6 +38,9 @@ const balcon = (u: number, c: string, o: Partial<Hueco> = {}): Hueco => ({ k: 'b
 const alta = (u: number, c: string, o: Partial<Hueco> = {}): Hueco => ({ k: 'alta', u, w: 0.9, h: 1.15, y: 0.85, c, ...o });
 const vuelo = (u: number, half: number, losa: string, o: Partial<Vuelo> = {}): Vuelo => ({ u0: u - half, u1: u + half, losa, ...o });
 const PISO = 2.95; // del suelo de abajo al de arriba
+
+const ESQUINA: P = [-225.1, -77.6], ABAJO: P = [-219.5, -87];
+const BLANCA = { pared: '#f1f1ee', zocalo: ['piedra', '#a39a85', 1.05] as [Zocalo, string, number], sigue: true };
 
 const CASAS: Casa[] = [
   { num: '24', a: [-258.15, -13.25], c: [-253.6, -19.45], alto: 4.3, pared: '#e6e2d8', farol: 0.97, alero: [0.25, '#8d7a66'],
@@ -73,19 +79,30 @@ const CASAS: Casa[] = [
     vuelos: [vuelo(0.1, 0.075, '#c2905f'), vuelo(0.28, 0.075, '#c2905f'), vuelo(0.62, 0.085, '#c2905f')] },
   { num: '8', a: [-225.65, -66.85], c: [-223.6, -71.15], alto: 5.4, pared: '#f3f1ec', zocalo: ['liso', '#d8c3a0', 0.95], alero: [0.3, '#8d7a66'],
     bandas: [[2.72, 0.1, '#e9e6de']],
-    huecos: [ventana(0.3, 1, 1.45, '#8c8a84'), puerta(0.77, '#1d1f21', { h: 2.3 }), alta(0.27, '#cfc9b8', { jardinera: true }), alta(0.74, '#cfc9b8', { jardinera: true })] },
+    huecos: [ventana(0.3, 1, 1.45, '#8c8a84'), puerta(0.77, '#1d1f21', { h: 2.3 }), alta(0.27, '#cfc9b8', { jardinera: true }), alta(0.74, '#cfc9b8', { jardinera: true })], aire: [0.9, 4.45] },
   { num: '6', a: [-223.6, -71.15], c: [-221.75, -74.95], alto: 5.6, pared: '#e9e7e0', azulejo: true, zocalo: ['liso', '#cfc5b0', 0.75], recerco: ['#7c98aa', 0.15],
     alero: [0.55, '#d8d4ca'], bandas: [[0.75, 0.17, '#7c98aa'], [2.78, 0.2, '#7c98aa']], esquinas: [[0.02, '#7c98aa'], [0.975, '#7c98aa']],
     huecos: [puerta(0.2, '#d9c891', { h: 2.25 }), ventana(0.66, 1.15, 1.45, '#d3bf8c', { reja: 'aros' }), balcon(0.45, '#dccfa6', { w: 2.3 })],
     vuelos: [{ u0: 0.06, u1: 0.84, losa: '#8aa3b2', reja: 'aros' }] },
   { num: '2', a: [-218.4, -81.6], c: [-215.55, -87.15], alto: 3.3, pared: '#dcd6c6', desconchada: true, alero: [0.35, '#b9bcbc'],
     huecos: [puerta(0.44, '#3a2a20'), ventana(0.76, 0.6, 1, '#3a342c'), { k: 'ventana', u: 0.44, w: 0.4, h: 0.45, y: 2.5, c: '#3a342c' }] },
-  { num: '', a: [-215.55, -87.15], c: [-212.95, -92.15], alto: 4.7, pared: '#8f8578', alero: [0.25, '#b0604a'],
+  { num: '', a: [-215.55, -87.15], c: [-212.95, -92.15], alto: 4.7, pared: '#a3917b', alero: [0.25, '#b0604a'], farol: 0.04,
     huecos: [puerta(0.15, '#4a3a2c')] },
-  // Acera de enfrente, abajo: casa blanca con zócalo de pizarra.
-  { num: '', a: [-221.05, -84.75], c: [-226.3, -75.55], alto: 6, pared: '#eff1f2', zocalo: ['pizarra', '#7d7466', 1], alero: [0.3, '#8d7a66'], bandas: [[1, 0.06, '#c9966c']],
-    huecos: [ventana(0.2, 1.1, 1.4, '#c9ccc9', { y: 1.1 }), ventana(0.52, 1.1, 1.4, '#c9ccc9', { y: 1.1 }), ventana(0.83, 1.1, 1.4, '#c9ccc9', { y: 1.1 }),
-      alta(0.2, '#c9ccc9'), alta(0.52, '#c9ccc9'), alta(0.83, '#c9ccc9')] },
+  // Acera de enfrente: la casa blanca de la esquina con Canalejas (dos paredes seguidas), su fachada a Canalejas, la tapia
+  // que la sigue y la casa de abajo, todas con zócalo de piedra irregular.
+  { num: '', a: [-221.05, -84.75], c: [-226.3, -75.55], alto: 5.9, cota: ESQUINA, ...BLANCA, alero: [0.3, '#9a5a44'],
+    huecos: [ventana(0.41, 1, 0.75, '#5d5f5e', { y: -0.05 }), ventana(0.41, 0.95, 1.3, '#5d5f5e', { y: 1.3 }), ventana(0.93, 0.95, 1.3, '#5d5f5e', { y: 1.3 }),
+      puerta(0.78, '#c9cac6', { w: 0.8, h: 2 }), ...[0.13, 0.49, 0.93].map((u) => ventana(u, 0.6, 1, '#b9bcb8', { y: 4.1, reja: undefined }))] },
+  { num: '', a: [-226.3, -75.55], c: [-229.44, -70.04], alto: 5.9, cota: ESQUINA, ...BLANCA, alero: [0.3, '#9a5a44'], huecos: [] },
+  { num: '', a: [-229.44, -70.04], c: [-231.55, -70.75], alto: 4, ...BLANCA, huecos: [puerta(0.62, '#1f1e1c', { w: 0.95, h: 2.05 })] },
+  { num: '', a: [-231.55, -70.75], c: [-235.35, -72.2], alto: 3, ...BLANCA, alero: [0.12, '#e6e2d8'], huecos: [] },
+  { num: '', a: [-218.5, -89.4], c: [-221.05, -84.75], alto: 4.8, cota: ABAJO, ...BLANCA, alero: [0.25, '#d9d6ce'],
+    huecos: [ventana(0.74, 0.95, 0.95, '#5d5f5e', { y: 0.35 }), ventana(0.74, 0.95, 1.3, '#5d5f5e', { y: 1.95 })] },
+  { num: '', a: [-217, -93.35], c: [-218.5, -89.4], alto: 4.8, cota: ABAJO, ...BLANCA, alero: [0.25, '#d9d6ce'], huecos: [] },
+  // Su frente a Ramón y Cajal: en la captura solo se ve el extremo derecho; el resto es a ojo.
+  { num: '', a: [-225.85, -95.85], c: [-217, -93.35], alto: 5.6, pared: '#f4f4f2', zocalo: ['rombo', '#8a4a38', 1.05], sigue: true, recerco: ['#c98a34', 0.12],
+    alero: [0.25, '#d9d6ce'], bandas: [[2.85, 0.14, '#ece6d8']],
+    huecos: [ventana(0.14, 1.1, 1.4, '#8c8a84'), puerta(0.42, '#6b4028'), ventana(0.8, 1.4, 1.5, '#8c8a84', { y: 1.15 }), alta(0.2, '#cfc9b8'), alta(0.8, '#cfc9b8')] },
 ];
 
 /** Tapias que no están en el Catastro como edificio. */
@@ -98,11 +115,14 @@ const TAPIAS: { pts: P[]; alto: number; ladrillo: boolean; puerta?: number }[] =
 // ---------- la calle
 const ESTE: P[] = [[-258.15, -13.25], [-253.6, -19.45], [-249.1, -25.5], [-244.65, -31.5], [-238.85, -40.5], [-236.25, -45.2],
   [-233.8, -50.25], [-230.35, -57.2], [-225.65, -66.85], [-223.6, -71.15], [-221.75, -74.95], [-218.4, -81.6], [-215.55, -87.15], [-212.95, -92.15]];
-const OESTE: P[] = [[-262.6, -16.1], [-246.6, -36], [-239.3, -50], [-237.3, -54.25], [-232.1, -65.1], [-226.3, -75.55],
+const OESTE: P[] = [[-262.6, -16.1], [-246.6, -36], [-239.3, -50], [-237.3, -54.25], [-232.1, -65.1], [-229.44, -70.04], [-226.3, -75.55],
   [-221.05, -84.75], [-218.5, -89.4], [-217, -93.35]];
-const ANCHO = 1.5, HUELLA = 0.65; // franja escalonada pegada a las casas del este
 const largo = (l: P[]) => l.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0);
-const DESDE = largo(ESTE.slice(0, 9)) - 0.6, HASTA = largo(ESTE.slice(0, 13)) + 1; // metros por la línea de casas
+const TOTAL = largo(ESTE);
+// Escalinata: de la rejilla del cruce con Canalejas a Ramón y Cajal (metros por la línea de casas del este). Ocupa el centro
+// de la calle, con la barandilla en medio y una acera lisa en rampa a cada lado.
+const DESDE = largo(ESTE.slice(0, 9)) + 1.6, HASTA = TOTAL - 0.1, PELDANOS = Math.round((HASTA - DESDE) / 1.15);
+const HUELLA = (HASTA - DESDE) / PELDANOS, TABICA = 0.12, FUNDE = 1.5; // FUNDE: metros en que la calle enlaza con ella
 
 /** Punto a `s` metros por la línea y `d` hacia la calle (oeste), con su dirección. */
 function sobre(l: P[], s: number, d = 0) {
@@ -131,27 +151,72 @@ function medir(e: number, n: number) {
 /** ¿Está el punto en la calle? Ahí no se ponen coches, farolas ni aceras inventadas. */
 export const enAmargura = (e: number, n: number) => e > -268 && e < -208 && n > -95 && n < -12 && Math.abs(medir(e, n).d) < 6;
 
-let peldanos: number[] = [];
+/** Ancho de la calle a `s` metros, según la línea de fachadas del oeste. */
+function medido(s: number) {
+  const { p, u } = sobre(ESTE, s), nx = u[1], ny = -u[0];
+  for (let i = 1; i < OESTE.length; i++) {
+    const [a, b] = [OESTE[i - 1], OESTE[i]], dx = b[0] - a[0], dy = b[1] - a[1], det = nx * dy - ny * dx;
+    const d = ((a[0] - p[0]) * dy - (a[1] - p[1]) * dx) / det, k = ((a[0] - p[0]) * ny - (a[1] - p[1]) * nx) / det;
+    if (k >= -0.05 && k <= 1.05 && d > 1.5 && d < 7) return d;
+  }
+  return 4.2;
+}
+// Media de 3 m, para que el borde no haga quiebros donde cambia la línea de fachadas.
+const ancho = (s: number) => [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].reduce((q, x) => q + medido(Math.min(TOTAL, Math.max(0, s + x))), 0) / 7;
 
-/** Antes de construir nada: escalones, la casa 8 (el Catastro no trae su cuerpo principal) y un árbol que no existe. */
+let hecha = false;
+let perfil: { este: number; oeste: number; ancho: number }[] = []; // cada PASO metros, desde DESDE - FUNDE
+const PASO = 0.25;
+/** Rasante de la escalinata a `d` metros de las casas del este (cae hacia ellas, como Ramón y Cajal) y ancho de la calle. */
+function rasante(s: number, d = 0) {
+  const x = Math.min(perfil.length - 1.001, Math.max(0, (s - DESDE + FUNDE) / PASO)), i = Math.floor(x), f = x - i, [p, q] = [perfil[i], perfil[i + 1]];
+  const A = p.ancho * (1 - f) + q.ancho * f, este = p.este * (1 - f) + q.este * f, oeste = p.oeste * (1 - f) + q.oeste * f;
+  return { cota: este + (oeste - este) * Math.min(1, Math.max(0, d / A)), ancho: A };
+}
+/** 0 en la calle normal, 1 en la escalinata. */
+const mezcla = (s: number) => Math.min(1, Math.max(0, 1 + (s - DESDE) / FUNDE)) * (s > HASTA ? 0 : 1);
+const aceras = (s: number) => ({ este: 0.85, oeste: 0.6 + 0.35 * mezcla(s) });
+/** Cota de la huella: baja un poco hacia la calle y acaba en una tabica. */
+function huella(s: number, d: number) {
+  const k = Math.min(PELDANOS - 1, Math.max(0, Math.floor((s - DESDE) / HUELLA))), s0 = DESDE + k * HUELLA, f = (s - s0) / HUELLA;
+  return (rasante(s0, d).cota - TABICA / 2) * (1 - f) + (rasante(s0 + HUELLA, d).cota + TABICA / 2) * f;
+}
+
+/** Antes de construir nada: la escalinata, la casa 8 y la de la esquina (el Catastro no trae su cuerpo principal) y un árbol que no existe. */
 export function prepararAmargura(t: Town) {
   if (!t.roads.some((r) => r.name === CALLE)) return;
   t.addBuilding({ rings: [Float32Array.of(-225.65, -66.85, -223.6, -71.15, -216.51, -67.65, -218.56, -63.35)], floors: 2, eave: 5.4, rise: 1.2,
     year: 1960, use: 1, roof: '#a89a86', door: -1, neigh: Uint8Array.of(0, 2, 2, 2) } as Building);
   for (let i = 0; i < t.trees.length; i += 2)
     if (Math.hypot(t.trees[i] + 229.5, t.trees[i + 1] + 72.5) < 1) t.trees[i] = t.trees[i + 1] = -t.half + 1;
-  const n = Math.ceil((HASTA - DESDE) / HUELLA);
-  peldanos = Array.from({ length: n }, (_, k) => {
-    const at = (d: number) => t.ground(...sobre(ESTE, DESDE + k * HUELLA, d).p);
-    return Math.max(at(0.1), at(ANCHO)) + 0.02;
-  });
+  // La casa blanca llega hasta Canalejas; su tejado de un agua se dibuja en buildAmargura().
+  t.addBuilding({ rings: [Float32Array.of(-226.3, -75.55, -229.44, -70.04, -231.55, -70.75, -228.35, -76.75)], floors: 2, eave: 5.9, rise: 0,
+    year: 1960, use: 1, roof: '#b09a80', door: -1, neigh: Uint8Array.of(0, 0, 1, 3) } as Building);
+  const larga = t.buildings.find((b) => Math.hypot(b.rings[0][0] + 223.2, b.rings[0][1] + 86) < 0.2);
+  if (larga) larga.rise = 0;
+
+  // Plano entre las dos aceras, subido lo justo para que no asome el terreno; suavizado a lo largo.
+  const crudo = (s: number) => {
+    const A = ancho(s), z = [0, 0.25, 0.5, 0.75, 1].map((k) => t.ground(...sobre(ESTE, Math.min(TOTAL, s), A * k).p));
+    const sube = Math.max(...z.map((y, i) => y - z[0] - ((z[4] - z[0]) * i) / 4)) + 0.09;
+    return [z[0] + sube, z[4] + sube];
+  };
+  perfil = [];
+  for (let s = DESDE - FUNDE; s <= HASTA + PASO * 2; s += PASO) {
+    const [a, b, c] = [crudo(s - 0.8), crudo(s), crudo(s + 0.8)], suave = (i: number) => Math.max(b[i], (a[i] + b[i] + c[i]) / 3);
+    perfil.push({ este: suave(0), oeste: suave(1), ancho: ancho(s) });
+  }
+  hecha = true;
   const antes = t.floor;
   t.floor = (e, m) => {
     const f = antes?.(e, m);
-    if (f !== undefined || e < -230 || e > -211 || m > -64 || m < -92) return f;
-    const { s, d } = medir(e, m);
-    if (s < DESDE || s >= DESDE + n * HUELLA || d < -0.3 || d > ANCHO) return undefined;
-    return peldanos[Math.floor((s - DESDE) / HUELLA)];
+    if (f !== undefined || e < -235 || e > -211 || m > -62 || m < -96) return f;
+    const { s, d } = medir(e, m), k = mezcla(s);
+    if (!k || d < -0.3) return undefined;
+    const { cota, ancho: A } = rasante(s, d), lado = aceras(s);
+    if (d > A + 0.3) return undefined;
+    if (k < 1) return (t.ground(e, m) + 0.06) * (1 - k) + cota * k;
+    return d < lado.este || d > A - lado.oeste ? cota : huella(s, d);
   };
 }
 
@@ -172,10 +237,10 @@ function plano(a: P, c: P) {
   const frente = (color: string, u0: number, u1: number, y0: number, y1: number, d: number) => {
     if (u1 > u0 && y1 > y0) cara(color, [at(u0, y0, d), at(u1, y0, d), at(u1, y1, d), at(u0, y1, d)]);
   };
-  const conTextura = (tipo: string, u0: number, u1: number, y0: number, y1: number, d: number) => {
+  const conTextura = (tipo: string, u0: number, u1: number, y0: number, y1: number, d: number, y2 = y1) => { // y2: alto en u1
     if (u1 <= u0 || y1 <= y0) return;
     const t = texturas.get(tipo) ?? texturas.set(tipo, { pos: [], uv: [] }).get(tipo)!;
-    const v = [at(u0, y0, d), at(u1, y0, d), at(u1, y1, d), at(u0, y1, d)], w = [[u0, y0], [u1, y0], [u1, y1], [u0, y1]];
+    const v = [at(u0, y0, d), at(u1, y0, d), at(u1, y2, d), at(u0, y1, d)], w = [[u0, y0], [u1, y0], [u1, y2], [u0, y1]];
     for (const i of [0, 1, 2, 0, 2, 3]) { t.pos.push(...v[i]); t.uv.push(...w[i]); }
   };
   const caja = (color: string, u0: number, u1: number, y0: number, y1: number, d0: number, d1: number) =>
@@ -241,7 +306,21 @@ function construir(casa: Casa, t: { a: P; c: P; bot: number; top: number; height
     for (const h of [...huecos.filter((x) => x.y0 < y1 - 0.01 && x.y1 > y0 + 0.01)].sort((x, y) => x.u0 - y.u0)) { if (h.u0 > u) pinta(u, h.u0); u = Math.max(u, h.u1); }
     pinta(u, L);
   };
-  if (casa.zocalo) {
+  if (casa.zocalo && casa.sigue) {
+    const [tipo, color, alto] = casa.zocalo, clave = `${tipo}|${color}`;
+    const cortes = [...us, ...Array.from({ length: Math.floor(L / 0.5) }, (_, i) => i * 0.5)].sort((x, y) => x - y);
+    for (let i = 1; i < cortes.length; i++) {
+      const [u0, u1] = [cortes[i - 1], cortes[i]], m = (u0 + u1) / 2, y0 = suelo(u0) + alto, y1 = suelo(u1) + alto;
+      if (u1 - u0 < 0.001) continue;
+      const [e0, e1] = [u0 === 0 ? -0.04 : u0, u1 === L ? L + 0.04 : u1]; // hasta doblar la esquina
+      const h = huecos.filter((x) => m > x.u0 && m < x.u1 && x.y0 < Math.min(y0, y1)).sort((x, y) => x.y0 - y.y0)[0];
+      if (h) w.conTextura(clave, u0, u1, t.bot, h.y0, 0.04);
+      if (h && h.y1 > Math.min(y0, y1)) continue;
+      w.conTextura(clave, e0, e1, h ? h.y1 : t.bot, y0, 0.04, y1);
+      w.cara('#b9704e', [w.at(e0, y0, 0.07), w.at(e1, y1, 0.07), w.at(e1, y1 + 0.06, 0.07), w.at(e0, y0 + 0.06, 0.07)]);
+      w.cara('#c98a66', [w.at(u0, y0 + 0.06, 0), w.at(u1, y1 + 0.06, 0), w.at(u1, y1 + 0.06, 0.07), w.at(u0, y0 + 0.06, 0.07)]);
+    }
+  } else if (casa.zocalo) {
     const [tipo, color, alto] = casa.zocalo;
     tramos(t.bot, base + alto, (u0, u1) => {
       if (tipo === 'liso') w.frente(color, u0, u1, t.bot, base + alto, 0.025);
@@ -303,6 +382,11 @@ function construir(casa: Casa, t: { a: P; c: P; bot: number; top: number; height
     }
   }
   if (casa.alero) { const [d, color] = casa.alero; w.caja(oscuro(color, 0.95), 0, L, top - 0.12, top + 0.03, 0, d); }
+  if (casa.aire) {
+    const [u, y] = [casa.aire[0] * L, base + casa.aire[1]];
+    w.caja('#e8e8e4', u - 0.4, u + 0.4, y, y + 0.58, 0.06, 0.36);
+    w.caja('#8b8f90', u - 0.33, u + 0.15, y + 0.06, y + 0.52, 0.36, 0.37);
+  }
   if (casa.farol !== undefined) {
     const u = casa.farol * L, y = base + 3.05 - (casa.farol - 0.4) * 0.5;
     g.rod(HIERRO, w.at(u, y, 0), w.at(u, y, 0.62), 0.016, 5); g.rod(HIERRO, w.at(u, y - 0.4, 0), w.at(u, y, 0.45), 0.012, 4);
@@ -317,6 +401,7 @@ function construir(casa: Casa, t: { a: P; c: P; bot: number; top: number; height
 }
 /** Cota del suelo interior: la de la puerta de la casa (la segunda en el 18, que tiene dos). */
 function sueloDe(casa: Casa, height: Town['height']) {
+  if (casa.cota) return height(...casa.cota);
   const w = plano(casa.a, casa.c), p = casa.huecos.filter((h) => h.k === 'puerta'), h = p[casa.num === '18' ? 1 : 0];
   const [e, , z] = w.at((h?.u ?? 0.5) * w.L, 0, 0.3);
   return height(e, -z);
@@ -364,6 +449,23 @@ function textura(clave: string) {
     }
     manchas(c, S, 260, ['#e6e1d5', '#d0c8b6', '#cfc0a0'], 4, 2000);
   }, 3);
+  if (tipo === 'piedra') return lienzo(256, (c, S) => { // piedra irregular, con la junta clara
+    const N = 5, q = S / N, img = c.createImageData(S, S), hue = new THREE.Color();
+    const seed = (i: number, j: number) => { const k = ((i + N) % N) + ((j + N) % N) * N; return [(i + 0.1 + azar(k + 1) * 0.8) * q, (j + 0.1 + azar(k + 60) * 0.8) * q, k]; };
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      let a = 1e9, b = 1e9, who = 0;
+      const ci = Math.floor(x / q), cj = Math.floor(y / q);
+      for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+        const [px, py, k] = seed(i, j), d = Math.hypot(px - x, py - y);
+        if (d < a) { b = a; a = d; who = k; } else if (d < b) b = d;
+      }
+      const joint = b - a < 3.5;
+      hue.set(joint ? '#ddcfb4' : ['#b3b3a6', '#c2b9a4', '#cbb898', '#a5a99c', '#d0c2a8', '#bda586'][who % 6]).convertLinearToSRGB();
+      const v = joint ? 1 : 0.92 + azar(x * 3 + y * 7) * 0.12;
+      img.data.set([hue.r * 255 * v, hue.g * 255 * v, hue.b * 255 * v, 255], (y * S + x) * 4);
+    }
+    c.putImageData(img, 0, 0);
+  }, 1.3);
   const base = new THREE.Color(color), tono = (k: number) => '#' + base.clone().multiplyScalar(k).getHexString();
   return lienzo(256, (c, S) => {
     c.fillStyle = tono(1); c.fillRect(0, 0, S, S);
@@ -379,7 +481,6 @@ function textura(clave: string) {
     } else if (tipo === 'espiga') {
       for (let x = 0; x < 4; x++) for (let y = -1; y < 9; y++) { c.fillStyle = tono(0.82 + azar(x * 9 + y) * 0.35); const s = x % 2 ? 1 : -1; c.beginPath(); c.moveTo(x * 64, y * 32); c.lineTo(x * 64 + 64, y * 32 + s * 32); c.lineTo(x * 64 + 64, y * 32 + s * 32 + 29); c.lineTo(x * 64, y * 32 + 29); c.fill(); }
     } else if (tipo === 'terrazo') manchas(c, S, 900, [tono(1.3), tono(0.6), '#8f6f55', '#e4ded2', '#6f675c'], 6);
-    else if (tipo === 'pizarra') { manchas(c, S, 120, [tono(1.2), tono(0.75), '#8c7a60', '#6d6f70'], 26); c.strokeRect(0, 0, S / 2, S); c.strokeRect(S / 2, 0, S / 2, S); }
     else { manchas(c, S, 500, [tono(1.06), tono(0.95)], 5); c.lineWidth = 1.5; c.strokeStyle = tono(0.75); c.strokeRect(0, 0, S, S); } // marmol
   });
 }
@@ -394,32 +495,24 @@ function mallaTextura({ pos, uv }: Caras, map: THREE.Texture) {
 /** Suelo, escalones, tapias y barandillas; y las mallas de las fachadas. Después de buildTown(). */
 export function buildAmargura(t: Town) {
   const group = new THREE.Group();
-  if (!peldanos.length) return { group, heads: [] as P[], night: () => {} };
+  if (!hecha) return { group, heads: [] as P[], night: () => {} };
   const suelo: Record<'adoquin' | 'acera', Caras> = { adoquin: { pos: [], uv: [] }, acera: { pos: [], uv: [] } };
 
   // Calzada y aceras: secciones perpendiculares a la línea de casas, cada medio metro.
-  const total = largo(ESTE), medido = (s: number) => {
-    const { p, u } = sobre(ESTE, s), nx = u[1], ny = -u[0];
-    let best = 4.2;
-    for (let i = 1; i < OESTE.length; i++) {
-      const [a, b] = [OESTE[i - 1], OESTE[i]], dx = b[0] - a[0], dy = b[1] - a[1], det = nx * dy - ny * dx;
-      const d = ((a[0] - p[0]) * dy - (a[1] - p[1]) * dx) / det, k = ((a[0] - p[0]) * ny - (a[1] - p[1]) * nx) / det;
-      if (k >= -0.05 && k <= 1.05 && d > 1.5 && d < 7) { best = d; break; }
-    }
-    return best;
-  };
-  // Media de 3 m, para que el borde no haga quiebros donde cambia la línea de fachadas.
-  const ancho = (s: number) => [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].reduce((q, x) => q + medido(Math.min(total, Math.max(0, s + x))), 0) / 7;
-  const cortes: { v: V[]; s: number; d: number[] }[] = [];
-  for (let s = 0.05; s <= total; s += 0.5) {
-    const A = ancho(s), esc = s > DESDE && s < DESDE + peldanos.length * HUELLA, e0 = esc ? ANCHO : 0.85, w0 = 0.6;
-    const d = [0, e0, e0 + (A - e0 - w0) * 0.33, e0 + (A - e0 - w0) * 0.67, A - w0, A];
-    cortes.push({ s, d, v: d.map((x) => { const { p } = sobre(ESTE, s, x); return [p[0], t.ground(...p) + 0.06, -p[1]]; }) });
-  }
+  const marcas = [DESDE, HASTA];
+  for (let s = 0.05; s <= TOTAL; s += 0.5) marcas.push(s);
+  marcas.sort((a, b) => a - b);
+  const boca = [medir(-232.1, -65.1).s + 0.6, medir(-229.44, -70.04).s - 0.3]; // el cruce con Canalejas no lleva acera
+  const cortes = marcas.map((s) => {
+    const A = ancho(s), { este, oeste } = aceras(s), k = mezcla(s), d = [0, este, este + (A - este - oeste) * 0.33, este + (A - este - oeste) * 0.67, A - oeste, A];
+    return { s, d, v: d.map((x): V => { const { p } = sobre(ESTE, s, x); return [p[0], (t.ground(...p) + 0.06) * (1 - k) + (k ? rasante(s, x).cota * k : 0), -p[1]]; }) };
+  });
   for (let i = 1; i < cortes.length; i++) {
-    const [a, b] = [cortes[i - 1], cortes[i]];
+    const [a, b] = [cortes[i - 1], cortes[i]], m = (a.s + b.s) / 2, escalera = m > DESDE && m < HASTA;
+    if (m > HASTA) continue;
     for (let k = 0; k < 5; k++) {
-      const l = suelo[k === 0 || k === 4 ? 'acera' : 'adoquin'];
+      if (escalera && k > 0 && k < 4) continue;
+      const l = suelo[k === 0 || (k === 4 && (m < boca[0] || m > boca[1])) ? 'acera' : 'adoquin'];
       for (const [c, j] of [[a, k], [a, k + 1], [b, k + 1], [a, k], [b, k + 1], [b, k]] as const) { l.pos.push(...c.v[j]); l.uv.push(c.d[j], c.s); }
     }
   }
@@ -438,39 +531,91 @@ export function buildAmargura(t: Town) {
   });
   for (const [l, m] of [[suelo.adoquin, adoquin], [suelo.acera, losa]] as const) group.add(mallaTextura(l, m));
 
-  // Escalones: huella de losa clara con el canto oscuro.
-  peldanos.forEach((y, k) => {
-    const s = DESDE + k * HUELLA, { u } = sobre(ESTE, s + HUELLA / 2), q = [sobre(ESTE, s, 0).p, sobre(ESTE, s, ANCHO).p, sobre(ESTE, s + HUELLA, ANCHO).p, sobre(ESTE, s + HUELLA, 0).p];
-    const pie = Math.min(...q.map((p) => t.ground(...p))) - 0.2, alto = (p: P, h: number): V => [p[0], h, -p[1]];
-    huellas.pos.push(...[0, 1, 2, 0, 2, 3].flatMap((i) => alto(q[i], y)));
-    huellas.uv.push(...[0, 1, 2, 0, 2, 3].flatMap((i) => [[0, s], [ANCHO, s], [ANCHO, s + HUELLA], [0, s + HUELLA]][i]));
-    const w = plano(q[0], q[1]);
-    for (const [a, b] of [[q[2], q[3]], [q[1], q[2]], [q[0], q[1]]]) w.cara('#a3937a', [alto(a, pie), alto(b, pie), alto(b, y), alto(a, y)]);
-    const c = sobre(ESTE, s + HUELLA - 0.03, ANCHO / 2).p;
-    g.box('#7a6a55', [0.06, 0.02, ANCHO], [c[0], y + 0.004, -c[1]], [0, Math.atan2(u[1], u[0]), 0]);
-  });
-  group.add(mallaTextura(huellas, losa));
+  // Escalinata: huellas de adoquín con cerco amarillento y centro gris, y bordillo gris en cada canto.
+  const punto = (s: number, d: number, y: number): V => { const { p } = sobre(ESTE, s, d); return [p[0], y, -p[1]]; };
+  const lados = (s: number) => { const { este, oeste } = aceras(s); return [este, rasante(s).ancho - oeste]; };
+  const canto = plano([0, 0], [1, 0]), GRIS = '#8d8b85', GRIS2 = '#77756f'; // solo para acumular caras de color
+  const escalones: Caras = { pos: [], uv: [] };
+  for (let k = 0; k < PELDANOS; k++) {
+    const s0 = DESDE + k * HUELLA, s1 = s0 + HUELLA, sc = s1 - 0.13;
+    const [a0, a1] = lados(s0), [b0, b1] = lados(s1 - 0.001), alta = (d: number) => rasante(s0, d).cota - TABICA / 2, baja = (d: number) => rasante(s1, d).cota + TABICA / 2;
+    const v = [punto(s0, a0, alta(a0)), punto(s0, a1, alta(a1)), punto(s1, b1, baja(b1)), punto(s1, b0, baja(b0))], q = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (const i of [0, 1, 2, 0, 2, 3]) { escalones.pos.push(...v[i]); escalones.uv.push(...q[i]); }
+    const F = (sc - s0) / HUELLA, yc = (d: number) => alta(d) * (1 - F) + baja(d) * F + 0.006, pie = k === PELDANOS - 1 ? 0.6 : TABICA + 0.05;
+    canto.cara(GRIS, [punto(sc, b0, yc(b0)), punto(sc, b1, yc(b1)), punto(s1, b1, baja(b1) + 0.006), punto(s1, b0, baja(b0) + 0.006)]);
+    canto.cara(GRIS2, [punto(s1, b0, baja(b0) - pie), punto(s1, b1, baja(b1) - pie), punto(s1, b1, baja(b1) + 0.006), punto(s1, b0, baja(b0) + 0.006)]);
+  }
+  group.add(mallaTextura(escalones, lienzo(512, (c, S) => {
+    c.fillStyle = '#8f8a7c'; c.fillRect(0, 0, S, S);
+    const C = 13, F = 11, a = S / C, h = S / F;
+    for (let j = 0; j < F; j++) for (let i = -1; i < C; i++) {
+      const x = i + (j % 2) / 2, gris = j > 1 && j < 8 && x > 1.4 + azar(j) * 0.9 && x < C - 2.6 - azar(j + 20) * 0.9, v = azar(i * 17 + j * 5) * 8;
+      c.fillStyle = gris ? `hsl(60 3% ${52 + v}%)` : `hsl(41 34% ${62 + v}%)`;
+      c.fillRect(x * a + 1.5, S - (j + 1) * h + 1.5, a - 3, h - 3);
+    }
+  })));
+  // Bordillos entre los peldaños y las aceras, y remate de estas en Ramón y Cajal.
+  for (let s = DESDE; s < HASTA - 0.01; s += 0.5) {
+    const e = Math.min(HASTA - 0.001, s + 0.5);
+    for (const i of [0, 1]) {
+      const d = i ? 0.06 : -0.06, [p, q] = [lados(s)[i], lados(e)[i]], y0 = rasante(s, p).cota, y1 = rasante(e, q).cota;
+      canto.cara('#a09c92', [punto(s, p - d - 0.06, y0 + 0.02), punto(s, p - d + 0.06, y0 + 0.02), punto(e, q - d + 0.06, y1 + 0.02), punto(e, q - d - 0.06, y1 + 0.02)]);
+      for (const x of [-0.06, 0.06]) canto.cara(GRIS2, [punto(s, p - d + x, y0 - 0.25), punto(e, q - d + x, y1 - 0.25), punto(e, q - d + x, y1 + 0.02), punto(s, p - d + x, y0 + 0.02)]);
+    }
+  }
+  const zf = (d: number) => rasante(HASTA, d).cota, fin = rasante(HASTA), [fe, fo] = lados(HASTA - 0.001);
+  for (const [p, q] of [[0, fe], [fo, fin.ancho]]) canto.cara(GRIS2, [punto(HASTA, p, zf(p) - 0.6), punto(HASTA, q, zf(q) - 0.6), punto(HASTA, q, zf(q)), punto(HASTA, p, zf(p))]);
+  { // costado de la acera oeste, que asoma pasada la esquina
+    const s = HASTA - 1.6, [p, q] = [rasante(s).ancho, fin.ancho], y = rasante(s, p).cota;
+    canto.cara(GRIS2, [punto(s, p, y - 0.6), punto(HASTA, q, zf(q) - 0.6), punto(HASTA, q, zf(q)), punto(s, p, y)]);
+  }
+  // Rejilla de desagüe a lo ancho y tapa de registro, arriba.
+  const [r0, r1] = lados(DESDE), yr = (d: number) => rasante(DESDE - 0.2, d).cota + 0.014;
+  canto.cara('#4a4640', [punto(DESDE - 0.3, r0, yr(r0)), punto(DESDE - 0.3, r1, yr(r1)), punto(DESDE - 0.12, r1, yr(r1)), punto(DESDE - 0.12, r0, yr(r0))]);
+  g.add(new THREE.CylinderGeometry(0.33, 0.33, 0.03, 18), '#6b625a', punto(DESDE - 0.9, (r0 + r1) / 2, rasante(DESDE - 0.9, (r0 + r1) / 2).cota));
 
-  // Barandillas entre los escalones y la rampa: dos tramos con óvalo y un arco de barrotes en medio.
-  const hierro = '#3a3d3e';
-  for (let s = DESDE + 0.4; s + 2.5 < DESDE + peldanos.length * HUELLA; s += 3.1) {
-    const at = (x: number, h: number): V => { const { p } = sobre(ESTE, s + x, ANCHO + 0.06); return [p[0], base(x) + h, -p[1]]; };
-    const y0 = t.ground(...sobre(ESTE, s, ANCHO + 0.3).p), y1 = t.ground(...sobre(ESTE, s + 2.5, ANCHO + 0.3).p);
-    const base = (x: number) => y0 + ((y1 - y0) * x) / 2.5 + 0.06, giro = Math.atan2(sobre(ESTE, s + 1.2).u[1], sobre(ESTE, s + 1.2).u[0]);
-    for (const x of [0, 2.5]) { g.rod(hierro, at(x, -0.1), at(x, 1.02), 0.04, 6); g.add(new THREE.SphereGeometry(0.06, 8, 6), hierro, at(x, 1.08)); }
-    for (const [a, b] of [[0, 0.85], [1.65, 2.5]]) {
+  // Barandilla por el centro: módulos con un óvalo a cada lado y un arco de barrotes que sobresale en medio.
+  const hierro = '#33403f', MODULO = 2, cuantos = Math.floor((HASTA - DESDE - 0.5) / (MODULO + 0.4)), hueco = (HASTA - DESDE - 0.5 - cuantos * MODULO) / (cuantos - 1);
+  for (let k = 0; k < cuantos; k++) {
+    const s = DESDE + 0.25 + k * (MODULO + hueco), centro = (x: number) => { const [p, q] = lados(s + x); return (p + q) / 2; };
+    const y0 = huella(s, centro(0)), y1 = huella(s + MODULO, centro(MODULO)), base = (x: number) => y0 + ((y1 - y0) * x) / MODULO;
+    const at = (x: number, h: number) => punto(s + x, centro(x), base(x) + h), u = sobre(ESTE, s + 1).u, giro = Math.atan2(u[1], u[0]);
+    for (const x of [0, MODULO]) {
+      g.rod(hierro, at(x, -0.03), at(x, 1.02), 0.04, 6);
+      g.add(new THREE.SphereGeometry(0.055, 8, 6), hierro, at(x, 1.08));
+      g.box(hierro, [0.18, 0.02, 0.18], at(x, 0.01), [0, giro, 0]);
+    }
+    const [i0, i1] = [0.72, MODULO - 0.72];
+    for (const [a, b] of [[0, i0], [i1, MODULO]]) {
       const m = (a + b) / 2;
-      for (const h of [0.12, 0.88]) g.rod(hierro, at(a, h), at(b, h), 0.022, 5);
-      const o = new THREE.TorusGeometry(0.16, 0.014, 4, 12).scale(0.7, 1.2, 1);
-      g.add(o, hierro, at(m, 0.5), [0, giro, 0]);
-      for (const x of [a, b]) for (const h of [0.14, 0.86]) g.rod(hierro, at(x, h), at(m + (x < m ? -0.09 : 0.09), 0.5 + (h < 0.5 ? -0.12 : 0.12)), 0.012, 4);
+      for (const h of [0.14, 0.9]) g.rod(hierro, at(a, h), at(b, h), 0.022, 5);
+      g.add(new THREE.TorusGeometry(0.15, 0.014, 4, 12).scale(0.75, 1.25, 1), hierro, at(m, 0.52), [0, giro, 0]);
+      for (const x of [a, b]) for (const h of [0.16, 0.88]) g.rod(hierro, at(x, h), at(m + (x < m ? -0.08 : 0.08), 0.52 + (h < 0.5 ? -0.13 : 0.13)), 0.012, 4);
     }
-    for (let i = 0; i <= 6; i++) {
-      const x = 0.85 + (0.8 * i) / 6, arco = (z: number) => 0.88 + 0.36 * Math.sqrt(Math.max(0, 1 - ((z - 1.25) / 0.4) ** 2));
-      g.rod(hierro, at(x, 0.05), at(x, arco(x)), 0.012, 4);
-      if (i) g.rod(hierro, at(x - 0.8 / 6, arco(x - 0.8 / 6)), at(x, arco(x)), 0.022, 5);
+    const R = (i1 - i0) / 2, arco = (x: number) => 1.02 + 0.3 * Math.sqrt(Math.max(0, 1 - ((x - 1) / R) ** 2));
+    for (const x of [i0, i1]) g.rod(hierro, at(x, 0.1), at(x, 1.02), 0.02, 5);
+    for (let i = 1; i <= 8; i++) {
+      const [p, q] = [i0 + (2 * R * (i - 1)) / 8, i0 + (2 * R * i) / 8];
+      g.rod(hierro, at(p, arco(p)), at(q, arco(q)), 0.02, 5);
+      if (i % 2 === 0 && i < 8) g.rod(hierro, at(q, 0.14), at(q, arco(q)), 0.011, 4);
     }
-    t.addSolid(new Float32Array([[0, 0], [2.5, 0], [2.5, 0.1], [0, 0.1]].flatMap(([x, d]) => sobre(ESTE, s + x, ANCHO + d).p)));
+    t.addSolid(new Float32Array([[0, -0.05], [MODULO, -0.05], [MODULO, 0.05], [0, 0.05]].flatMap(([x, d]) => sobre(ESTE, s + x, centro(x) + d).p)));
+  }
+
+  // Tejado de un agua de la casa de la esquina, con sus placas solares y la chimenea de ladrillo.
+  {
+    const w = plano([-221.05, -84.75], [-229.44, -70.04]), y = t.height(...ESQUINA) + 5.9, F = -2.3, sube = 0.85, alto = (d: number) => y + 0.04 + (sube * -d) / 2.3;
+    w.cara('#a98a6c', [w.at(0, alto(0.32), 0.32), w.at(w.L, alto(0.32), 0.32), w.at(w.L, alto(F), F), w.at(0, alto(F), F)]);
+    for (let u = 0.12; u < w.L; u += 0.24) g.rod('#b89a7a', w.at(u, alto(0.32) + 0.02, 0.32), w.at(u, alto(F) + 0.02, F), 0.05, 4);
+    for (const u of [0, w.L]) w.cara('#f1f1ee', [w.at(u, y, 0), w.at(u, y, F), w.at(u, alto(F), F), w.at(u, alto(0), 0)]);
+    w.cara('#f1f1ee', [w.at(0, y, F), w.at(w.L, y, F), w.at(w.L, alto(F), F), w.at(0, alto(F), F)]);
+    for (let k = 0; k < 5; k++) {
+      const u = w.L - 1.2 - k * 2.7, b = u - 1.45, z = alto(-1.1) + 0.1, [d0, d1] = [-0.1, -2.1]; // canto alto hacia Canalejas
+      const cara = (h: number, color: string) => w.cara(color, [w.at(b, z + h, d0), w.at(b, z + h, d1), w.at(u, z + 0.95 + h, d1), w.at(u, z + 0.95 + h, d0)]);
+      cara(0.03, '#1c2740'); cara(-0.01, '#cfc8bb');
+      for (const d of [d0, (d0 + d1) / 2, d1]) { g.rod('#9aa0a3', w.at(b, z + 0.05, d), w.at(u, z + 1, d), 0.022, 4); g.rod('#9aa0a3', w.at(u, alto(d) - 0.05, d), w.at(u, z + 0.95, d), 0.02, 4); }
+    }
+    g.box('#c08d72', [0.45, 1.5, 0.45], w.at(0.35, y + 1.1, -1), [0, w.giro, 0]); g.box('#4d4038', [0.62, 0.07, 0.62], w.at(0.35, y + 1.95, -1), [0, w.giro, 0]);
   }
 
   // Tapias.
@@ -524,7 +669,6 @@ export function buildAmargura(t: Town) {
   limpiar();
   return { group, heads: faroles, night: (k: number) => { vidrio.emissiveIntensity = k * 1.8; } };
 }
-const huellas: Caras = { pos: [], uv: [] };
 
 /** Azulejos con el número, todos en una textura. */
 function numeros() {
