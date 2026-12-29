@@ -1,7 +1,7 @@
 /** Convierte Town en geometría Three.js. Mundo: x = este, y = altura, z = -norte. */
 import * as THREE from 'three';
 import { facadeDetail } from './facades';
-import { LOCALES } from './locales';
+import { LOCALES, localEn } from './locales';
 import { plaques } from './portals';
 import { pulir } from './realismo';
 import { rnd, styleOf, type Style } from './styles';
@@ -170,7 +170,8 @@ export function buildTown(t: Town) {
   });
 
   t.buildings.forEach((b, id) => {
-    const area = Math.abs(THREE.ShapeUtils.area(toV2(b.rings[0]))), st = styleOf(b, id, area);
+    const area = Math.abs(THREE.ShapeUtils.area(toV2(b.rings[0])));
+    let st = styleOf(b, id, area);
     const { ms, lit, dark, frames } = tiles.at(b.rings[0][0], b.rings[0][1]);
     let sum = 0, cnt = 0, low = Infinity, high = -Infinity;
     for (const r of b.rings)
@@ -181,11 +182,12 @@ export function buildTown(t: Town) {
         cnt++; high = Math.max(high, h);
         low = Math.min(low, h, t.height((r[i] + r[j]) / 2, (r[i + 1] + r[j + 1]) / 2));
       }
-    const own = LOCALES.find((f) => f.top && b.rings.some((r) => r.some((_, i) => {
-      if (i % 2) return false;
-      const j = (i + 2) % r.length;
-      return Math.hypot(f.at[0] - (r[i] + r[j]) / 2, f.at[1] - (r[i + 1] + r[j + 1]) / 2) < 1;
-    })));
+    const mine = b.rings.flatMap((r) => Array.from({ length: r.length / 2 }, (_, k) => {
+      const i = k * 2, j = (i + 2) % r.length;
+      return localEn((r[i] + r[j]) / 2, (r[i + 1] + r[j + 1]) / 2, b.floors);
+    })).filter((f) => f !== undefined);
+    const own = mine.find((f) => f.top), tono = mine.find((f) => f.tono)?.tono;
+    if (tono) st = { ...st, wall: tono, plinthOdds: 0 };
     const g = sum / cnt, bot = low - 0.5, top = own?.top?.((e, n) => t.height(e, n)) ?? Math.max(g + (b.eave || b.floors * FLOOR), Math.min(high, low + 1.5) + 2.2);
     const floorH = b.eave ? Math.min(Math.max(b.eave / b.floors, 2.4), 3.8) : FLOOR;
     let k = 0, eaveEdge: number | undefined;
@@ -195,7 +197,7 @@ export function buildTown(t: Town) {
         const a = [r[i], r[i + 1]], c = [r[j], r[j + 1]];
         const dx = c[0] - a[0], dy = c[1] - a[1], L = Math.hypot(dx, dy);
         if (L < 0.05) continue;
-        const local = LOCALES.find((f) => Math.hypot(f.at[0] - (a[0] + c[0]) / 2, f.at[1] - (a[1] + c[1]) / 2) < 1);
+        const local = localEn((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, b.floors);
         if (local) {
           eaveEdge = k;
           group.add(local.build({ a: [a[0], a[1]], c: [c[0], c[1]], bot, top, height: (e, n) => t.height(e, n) }));
@@ -268,7 +270,7 @@ export function buildTown(t: Town) {
               detail.add('blind', e, y + 0.62, n, nx, ny, 0.1, 0.94, 0.2 + rnd(seed, 19) * (balconied ? 1.2 : 0.75), st.blind);
           }
       }
-    roof(ms, b, top, st, area, eaveEdge);
+    if (!mine.some((f) => f.terraza)) roof(ms, b, top, st, area, eaveEdge);
   });
 
   const litMat = new THREE.MeshLambertMaterial({ color: '#3a434a', emissive: '#ffb75e', emissiveIntensity: 0 });

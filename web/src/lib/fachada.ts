@@ -31,7 +31,20 @@ export function marco({ a, c, bot, top, height }: Parameters<Fachada['build']>[0
     o.castShadow = shadow; o.receiveShadow = true;
     group.add(o);
   };
-  return { L, B: bot - y0, T: top - y0, group, put, suelo: (x: number, z: number) => suelo(x, z) - y0 };
+  /** Un punto del pueblo, en coordenadas de la pared. */
+  const loc = (e: number, n: number) => ({ x: (e - a[0]) * ux + (n - a[1]) * uy, z: (e - a[0]) * uy - (n - a[1]) * ux });
+  return { L, loc, B: bot - y0, T: top - y0, group, put, suelo: (x: number, z: number) => suelo(x, z) - y0 };
+}
+
+/** Coordenadas de textura en metros, según hacia dónde mira cada cara: para ladrillo y piedra que no se deforman. */
+export function enMetros(g: THREE.BufferGeometry) {
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'), uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const x = Math.abs(n.getX(i)), y = Math.abs(n.getY(i)), z = Math.abs(n.getZ(i));
+    uv[i * 2] = x > z && x > y ? p.getZ(i) : p.getX(i);
+    uv[i * 2 + 1] = y > x && y > z ? p.getZ(i) : p.getY(i);
+  }
+  return g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
 /** La pared lisa de L metros entre las cotas B y T, menos sus huecos. */

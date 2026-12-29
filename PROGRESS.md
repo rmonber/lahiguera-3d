@@ -262,5 +262,9 @@
 - Horario: de su ficha de Google, pasado por el mantenedor. Pendiente: teléfono y permiso de la farmacia.
 - Segundo: Covirán, Gran Vía, 24 (24A en el Catastro). `web/src/lib/coviran.ts`, con capturas del mantenedor (mayo de 2026); lo
   común a las dos fachadas, en `fachada.ts`. El bodegón es un dibujo propio y que el rótulo luzca de noche es supuesto.
-  Horario de Google; el cartel de la puerta marcaba el cierre de la tarde a las 20:00: por confirmar. Falta el permiso.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|movil]`.
+  Horario de Google; el cartel de la puerta marcaba el cierre de la tarde a las 20:00. Falta el permiso.
+- Casas de los lados del Covirán, en `web/src/lib/vecinas.ts`: la de ladrillo del 24 (porche, terraza y planta alta retirada) y
+  la rosa de la esquina (cuerpos volados, medianera de ladrillo y el lateral de la calle Jacinto Benavente). `locales.ts` admite
+  ahora `terraza` (sin tejado), `tono` (color del resto de la casa) y `pisos` (volúmenes pegados con la misma pared).
+- Decidido por el mantenedor: horario del Covirán, el de Google; persiana, bajada.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|movil]`.
