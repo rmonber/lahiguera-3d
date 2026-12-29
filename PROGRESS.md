@@ -179,9 +179,13 @@
   (fuera de git; si la carpeta existe al construir, va en la web). Delante de ellas no se ponen farolas ni coches, y el alero queda
   paralelo a la fachada.
 
-## Frente de la plaza a Ramón y Cajal (29-12, solo en desarrollo)
-- `plaza-front.ts`: nueve pilares y muro donde marca la ortofoto, tres escalinatas de cinco peldaños con arco de forja,
-  reja, paneles, dos farolas y barandillas en la acera. El aspecto sale de Street View, sin copiar imágenes.
-- El MDT no recoge el desnivel: `Town.lift` sube 0,75 m el suelo de la plaza por el sur y vuelve al terreno a 16 m.
-- Aproximado: alturas, dibujo de la forja y de los paneles (sin su texto), y el tramo que cierra junto a la pérgola.
+## Plaza en dos niveles, frente y escudo (29-12, solo en desarrollo)
+- Según el mantenedor, la plaza es llana: `plaza-floor.ts` pone la grande a una cota, cinco peldaños de ladrillo hasta
+  la pequeña (también llana) y escaleras de piedra a la calle de atrás. El suelo llega hasta las fachadas y todos los
+  bordes llevan frente de ladrillo. `Town.floor` manda sobre el terreno, que además se rebaja bajo la plaza.
+- `plaza-front.ts`: pilares y muro a Ramón y Cajal donde marca la ortofoto, tres escalinatas con arco de forja, reja,
+  paneles con el escudo oficial (`web/public/escudo.png`), dos farolas y barandillas. El aspecto sale de Street View,
+  sin copiar imágenes.
+- Aproximado: cotas, anchos y sitio exacto de las escaleras traseras, pretiles, tramos de muro que cierran con las
+  casas, forja y paneles (sin su texto).
 - El mantenedor confirma que lo del centro es una farola. Probado en `tools/plaza-test.mjs`.

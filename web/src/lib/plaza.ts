@@ -5,8 +5,9 @@
  *  una farola de cuatro brazos es una deducción. */
 import * as THREE from 'three';
 import { merge } from './geo';
-import { benches, drape } from './places';
-import { along, buildFront, rise, STAIR } from './plaza-front';
+import { benches } from './places';
+import { buildFloor, flatten, floorAt, layout, type Plaza } from './plaza-floor';
+import { buildFront } from './plaza-front';
 import type { Town } from './town';
 
 type P = [number, number];
@@ -14,12 +15,8 @@ export const NAME = 'Plaza del 1 de Mayo'; // también en MODELLED, en pipeline/
 const CELL = 1.68;
 
 // Metros este y norte desde (412981, 4203038), EPSG:25830.
-const PAVING: { turn: number; ring: P[] }[] = [
-  { turn: 13.1, ring: [[69.6, 9.3], [64.9, 8.4], [66.9, -9.8], [69.7, -17.3], along(-0.5, STAIR), along(22.5, STAIR), [97.6, -9.9], [94.7, 10], [86, 8.8]] },
-  { turn: 9.8, ring: [[66.6, 30.4], [67.3, 16.8], [68.2, 10.2], [69.6, 9.3], [86, 8.8], [85.1, 9.5], [83.7, 16.8], [81.3, 32.2]] },
-];
 const TREES: [e: number, n: number, crown: number][] = [ // radio de la copa
-  [67.9, 29.5, 1.4], [69.3, 24.3, 1.3], [69.8, 20, 1.3], [70.5, 16.3, 0.8], [71.1, 3.9, 0.7], [73.8, -8.9, 1.2],
+  [67.9, 28, 1.4], [69.3, 24.3, 1.3], [69.8, 20, 1.3], [70.5, 16.3, 0.8], [71.1, 3.9, 0.7], [73.8, -8.9, 1.2],
   [75.3, -15.4, 1.8], [76.8, -21.9, 1.5], [78.3, -28.6, 1.5], [79.6, 25.8, 1.5], [80.5, 21.6, 0.7], [80.9, 14.2, 0.8],
   [89.2, 0.6, 1.1], [90.8, -5.8, 0.9], [92.1, -11.7, 1.3], [93.2, -18.2, 1], [94.7, -24.8, 1], [95.8, -30, 0.9],
 ];
@@ -28,37 +25,28 @@ const BENCHES: P[] = [
   [80.4, 18.5], [81, 15.7], [88.3, 3.5], [89.8, -3.1], [90.9, -8.3], [94.1, -21.8], [95.5, -27.9],
 ];
 const PLANTERS: [e: number, n: number, long: number, wide: number, turn: number][] = [
-  [68, 29.4, 3.8, 1.8, 8], [79, 30.3, 3.8, 1.8, 6], [71, 7.8, 4.2, 2.2, 8], [82.3, 9.6, 3.8, 1.8, 8],
+  [68, 28, 3.8, 1.4, 6], [79, 29, 3.8, 1.4, 6], [71, 6, 4.2, 2.2, 13], [82.3, 8.4, 3.8, 1.4, 13],
 ];
 const PERGOLA = { inner: [[97.4, -15.4], [100.4, -32.1]] as P[], outer: [[94.2, -15.7], [97.1, -32.6]] as P[], up: 2.8 };
 const LAMP: P = [83.3, -12.3];
 
-/** Sube el suelo de la plaza. Hay que llamarlo antes de construir nada: edificios, bancos y paseante usan esa altura. */
-export function raisePlaza(t: Town) {
+let shape: Plaza | undefined;
+/** Metros de referencia a coordenadas de la web. */
+const local = (t: Town) => ([e, n]: P): P => [e + 412981 - t.origin[0], n + 4203038 - t.origin[1]];
+
+/** Pone el suelo llano de la plaza. Antes de construir nada: edificios, bancos y paseante usan esa altura. */
+export function levelPlaza(t: Town) {
   if (!t.places.some((p) => p.k === 'square' && p.n === NAME)) return;
-  const rings = PAVING.map((p) => p.ring);
-  t.lift = (e, n) => rise(rings, e + t.origin[0] - 412981, n + t.origin[1] - 4203038);
+  const at = local(t), p = (shape = layout((q) => t.ground(...at(q))));
+  flatten(t, p, at);
+  t.floor = (e, n) => floorAt(p, e + t.origin[0] - 412981, n + t.origin[1] - 4203038);
 }
 
 export function buildPlaza(t: Town) {
   const group = new THREE.Group(), heads: P[] = [];
-  if (!t.places.some((p) => p.k === 'square' && p.n === NAME)) return { group, heads };
-  const at = ([e, n]: P): P => [e + 412981 - t.origin[0], n + 4203038 - t.origin[1]];
-
-  const pos: number[] = [], col: number[] = [], uv: number[] = [], white = new THREE.Color('#fff');
-  for (const { turn, ring } of PAVING) {
-    const r = ring.map(at), c = Math.cos(turn * Math.PI / 180) / CELL, s = Math.sin(turn * Math.PI / 180) / CELL, from = pos.length;
-    for (const f of THREE.ShapeUtils.triangulateShape(r.map(([x, y]) => new THREE.Vector2(x, y)), []))
-      drape(t, pos, col, f.map((i) => r[i]), white, 0.05);
-    for (let i = from; i < pos.length; i += 3) uv.push(pos[i] * c - pos[i + 2] * s, -pos[i + 2] * c - pos[i] * s);
-  }
-  const floor = new THREE.BufferGeometry();
-  floor.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  floor.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  floor.computeVertexNormals();
-  const paving = new THREE.Mesh(floor, new THREE.MeshLambertMaterial({ map: slabs(), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
-  paving.receiveShadow = true;
-  group.add(paving);
+  if (!shape) return { group, heads };
+  const at = local(t);
+  group.add(buildFloor(t, shape, at, slabs(), CELL));
 
   // Sólidos: rectángulo centrado en (e, n), girado `a` radianes.
   const block = ([e, n]: P, long: number, wide: number, a: number) => {
@@ -139,7 +127,7 @@ export function buildPlaza(t: Town) {
   }
   block([e, n], 1, 1, 0.23);
   group.add(solid(g.done()));
-  const front = buildFront(t, at);
+  const front = buildFront(t, at, shape.levels[0].y);
   group.add(front.group);
   heads.push(...front.heads);
   const glass = new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 });

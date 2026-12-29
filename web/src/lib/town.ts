@@ -125,12 +125,12 @@ export class Town {
       }
   }
 
-  /** Desnivel que añade algo modelado a mano (la escalinata de la plaza) sobre el terreno. */
-  lift?: (e: number, n: number) => number;
+  /** Suelo modelado a mano (la plaza y sus escaleras), que manda sobre el terreno. */
+  floor?: (e: number, n: number) => number | undefined;
 
   /** Altura de lo que se pisa. */
   height(e: number, n: number) {
-    return this.ground(e, n) + (this.lift?.(e, n) ?? 0);
+    return this.floor?.(e, n) ?? this.ground(e, n);
   }
 
   /** Altura exacta sobre los mismos triángulos que dibuja la malla del terreno. */
