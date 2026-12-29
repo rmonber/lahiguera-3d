@@ -99,7 +99,7 @@
 - Solo en paredes que dan a calle; lo menudo, a menos de 110 m y nunca desde el aire. `tools/calle-test.mjs`.
 
 ## Vida en las calles (23-12, publicado)
-- 140 coches aparcados (frenan como una pared), 30 gatos que huyen, golondrinas y chimeneas con humo.
+- 84 coches aparcados (eran 140; frenan como una pared), 30 gatos que huyen, golondrinas y chimeneas con humo.
 - Golondrinas de marzo a septiembre y humo de noviembre a marzo; Menú → Ajustes → Estación. `tools/vida-test.mjs`.
 
 ## Vehículos (23-12, publicado)
@@ -224,3 +224,8 @@
 - No hay más tapias de este tipo: el resto de muros son volúmenes cerrados del Catastro o el frente macizo de la plaza.
 - Las farolas ya no se ponen al otro lado de una pared o tapia (una quedaba dentro del solar).
 - Prueba: `tools/tapias-test.mjs`.
+
+## Menos coches aparcados (29-12)
+- De 140 a 84, y ninguno donde no queden al menos 4,6 m libres a su lado: las calles estrechas se quedan sin coches.
+  El paso más justo junto a uno sube de 1,4 a 5,7 m. Prueba: `tools/coches-test.mjs`.
+- Publicado junto con Amargura, las calles sin baches y las tapias.

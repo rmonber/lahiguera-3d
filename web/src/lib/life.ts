@@ -31,6 +31,8 @@ function carGeometry() {
   return g.done();
 }
 
+const PASS = 4.6; // m libres junto a un coche aparcado; las calles más estrechas se quedan sin coches
+
 function parked(t: Town) {
   const colors = ['#e8e8e6', '#e8e8e6', '#b9bdc2', '#5b6066', '#1f2328', '#8c2f2a', '#2c4a72', '#d9d2bd'];
   const [se, sn] = t.spawn();
@@ -40,7 +42,7 @@ function parked(t: Town) {
     if (!r.name || isDirt(r) || r.width < 5) continue;
     for (const p of along(r, 7)) {
       i++;
-      if (rnd(i, 1) > 0.2 || spots.length >= 140) continue;
+      if (rnd(i, 1) > 0.075) continue;
       const side = rnd(i, 2) < 0.5 ? 1 : -1, off = r.width / 2 - 0.85;
       const e = p.e - p.uy * off * side, n = p.n + p.ux * off * side;
       // Las cuatro esquinas y el centro, libres de fachadas; lejos de otros coches, de cruces y de la salida.
@@ -48,6 +50,15 @@ function parked(t: Town) {
         .map(([f, s]) => [e + p.ux * f - p.uy * s, n + p.uy * f + p.ux * s]);
       if (delante(e, n) || corners.some(([a, b]) => t.blocked(a, b, 0.15) || onRoad(t, r, a, b))) continue;
       if (Math.hypot(e - se, n - sn) < 9 || spots.some((s) => Math.hypot(s.e - e, s.n - n) < 6.5)) continue;
+      // Del costado del coche a la pared (o al coche) de enfrente, también un poco por delante y por detrás.
+      const free = (f: number) => {
+        for (let d = 0.2; d < PASS; d += 0.15) {
+          const k = off - 0.82 - d;
+          if (t.blocked(p.e + p.ux * f - p.uy * k * side, p.n + p.uy * f + p.ux * k * side, 0.05)) return false;
+        }
+        return true;
+      };
+      if (![-4, -1.9, 0, 1.9, 4].every(free)) continue;
       // Aparcado en el sentido de su lado.
       spots.push({ e, n, yaw: Math.atan2(-p.ux * -side, p.uy * -side), i });
       t.addSolid(new Float32Array([1, 2, 4, 3].flatMap((k) => corners[k])));
