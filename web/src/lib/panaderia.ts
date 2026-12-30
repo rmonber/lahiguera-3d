@@ -1,6 +1,5 @@
-/** Ramón y Cajal, 6 (en su portal está la Panadería Los Niños), la casa rosa del 8 y la alta de la esquina de la plaza, con las
- *  capturas que pasó el mantenedor (octubre de 2026). De la alta solo se ve el frente, muy de lado: medidas y sitios a ojo.
- *  Medidas en coordenadas de cada pared (ver fachada.ts). La panadería no tiene cartel en las fotos y no se le pone.
+/** Ramón y Cajal, 6 (en su portal está la Panadería Los Niños) y la casa rosa del 8, con las capturas que pasó el
+ *  mantenedor (octubre de 2026). Medidas a ojo, en coordenadas de cada pared (ver fachada.ts). La panadería no tiene cartel en las fotos y no se le pone.
  *  Supuesto: que el zaguán tenga luz por la noche. */
 import * as THREE from 'three';
 import { azar, baranda, cerrar, enMetros, HIERRO, hueco, lienzo, marco, material, pared, reja, unico, type Piezas, type Rect } from './fachada';
@@ -11,7 +10,7 @@ import { pulir } from './realismo';
 const CAL = '#fbfbf9', HUECO = '#75503e', PERSIANA = '#dfb083', FORJA = '#83888a', PUERTA = '#9b5a2f', ROSA = '#c4686a';
 
 // ---------- texturas: una sola imagen para la forja calada, la cancela, el azulejo, la cortina, la señal y los números
-type Trozo = [x: number, y: number, w: number, h: number];
+export type Trozo = [x: number, y: number, w: number, h: number];
 const CENEFA: Trozo = [0, 0, 256, 128], MENSULA: Trozo = [256, 0, 256, 256], CELOSIA: Trozo = [0, 128, 128, 128], SEIS: Trozo = [128, 128, 64, 64],
   OCHO: Trozo = [192, 128, 64, 64], AZULEJO: Trozo = [0, 256, 256, 256], CORTINA: Trozo = [256, 256, 256, 512], SENAL: Trozo = [0, 512, 256, 256], CANCELA: Trozo = [512, 0, 512, 1024];
 const calado = unico(() => {
@@ -82,7 +81,7 @@ const calado = unico(() => {
   return new THREE.MeshLambertMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide });
 });
 /** Junta los recortes de esa imagen en una geometría. */
-function recortes() {
+export function recortes() {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [];
   return {
     add([x, y, w, h]: Trozo, ancho: number, alto: number, p: V, giro: V = [0, 0, 0]) {
@@ -100,7 +99,7 @@ function recortes() {
     },
   };
 }
-type Recortes = ReturnType<typeof recortes>;
+export type Recortes = ReturnType<typeof recortes>;
 
 /** Granito granate y chino proyectado: el mismo grano, teñido por los vértices. */
 const grano = unico(() => {
@@ -129,9 +128,9 @@ function jambas(m: Piezas, h: Rect, f: number, color: string, F: number) {
   m.add(new THREE.ExtrudeGeometry(s, { depth: F, bevelEnabled: false, curveSegments: 8 }), color, [0, 0, -F]);
 }
 /** Barrote de fundición torneado, de seis lados. */
-function barrote(m: Piezas, x: number, y0: number, y1: number, z: number) {
+export function barrote(m: Piezas, x: number, y0: number, y1: number, z: number, color = FORJA) {
   const h = y1 - y0, p = [[0.011, 0], [0.011, 0.24], [0.022, 0.27], [0.011, 0.3], [0.013, 0.62], [0.023, 0.65], [0.011, 0.68], [0.011, 1]];
-  m.add(new THREE.LatheGeometry(p.map(([r, k]) => new THREE.Vector2(r, k * h)), 5), FORJA, [x, y0, z]);
+  m.add(new THREE.LatheGeometry(p.map(([r, k]) => new THREE.Vector2(r, k * h)), 5), color, [x, y0, z]);
 }
 /** Una fila de cenefa entre dos puntos, a la altura `y`. */
 function cenefa(r: Recortes, a: [number, number], b: [number, number], y: number, alto: number) {
@@ -149,7 +148,7 @@ function forja(m: Piezas, r: Recortes, [x0, x1, y0, y1]: Rect, z: number, cinta:
   for (const y of y1 - y0 > 1.5 ? [y0 + 0.02, y0 + (y1 - y0) * 0.34, y0 + (y1 - y0) * 0.68] : [y0 + 0.02, y1 - 0.1]) m.box(FORJA, [x1 - x0, 0.024, 0.014], [(x0 + x1) / 2, y, z]);
   cenefa(r, [x0, z + 0.012], [x1, z + 0.012], y0, cinta);
 }
-function aparato(m: Piezas, b: Piezas, x: number, y: number, k = 1, tubo?: V) {
+export function aparato(m: Piezas, b: Piezas, x: number, y: number, k = 1, tubo?: V) {
   m.box('#e9e9e5', [0.82 * k, 0.6 * k, 0.3], [x, y, 0.34]);
   b.add(new THREE.CircleGeometry(0.23 * k, 18), '#8f9695', [x - 0.12 * k, y, 0.493]);
   b.add(new THREE.RingGeometry(0.06 * k, 0.09 * k, 14), '#d5d8d6', [x - 0.12 * k, y, 0.497]);
@@ -359,46 +358,4 @@ const casa8: Fachada = {
   },
 };
 
-// ---------- la alta de la esquina
-const esquina: Fachada = {
-  at: [104.03, -32.48], tono: '#f1f3f5',
-  build(w) {
-    const { L, B, T, group, put } = marco(w, 3);
-    const mate = merge(), brillo = merge(), MURO = '#f4f5f6', CREMA = '#d9c9a4';
-    const V: Rect = [1.2, 1.95, 1.25, 1.95], P: Rect = [2.6, 3.5, B, 2.15], C1: Rect = [2.1, 2.95, 5.35, 7.4], C2: Rect = [2.55, 3.4, 8.05, 10.05], chica: Rect = [3.7, 4.1, 6.55, 7.15];
-    pared(mate, MURO, L, B, T, [V, P, C1, C2, chica]);
-    for (const h of [C1, C2]) {
-      hueco(mate, brillo, h, ROSA, '#d6b083', 1);
-      for (const x of [h[0] - 0.05, h[1] + 0.05]) mate.box('#cf8a80', [0.1, h[3] - h[2] + 0.1, 0.04], [x, (h[2] + h[3]) / 2 + 0.05, 0.02]);
-      for (const [y, s] of [[0.08, 0.3], [0.22, 0.42]]) mate.box('#cf8a80', [h[1] - h[0] + s, 0.07, 0.07], [(h[0] + h[1]) / 2, h[3] + y, 0.035]);
-    }
-    hueco(mate, brillo, chica, '#e4e3df', '#ffffff', 0);
-    hueco(mate, brillo, V, '#e4e3df', '#ffffff', 0);
-    for (const [x0, x1, y0, y1] of [V, P]) {
-      for (const x of [x0 - 0.06, x1 + 0.06]) mate.box(CREMA, [0.12, y1 - Math.max(y0, 0) + 0.12, 0.03], [x, (y1 + Math.max(y0, 0)) / 2 + 0.06, 0.015]);
-      mate.box(CREMA, [x1 - x0, 0.12, 0.03], [(x0 + x1) / 2, y1 + 0.06, 0.015]);
-    }
-    brillo.box('#7f8986', [P[1] - P[0], P[3] - B, 0.05], [(P[0] + P[1]) / 2, (P[3] + B) / 2, -0.12]);
-    for (let y = 0.25; y < 2.1; y += 0.14) brillo.box('#69726f', [P[1] - P[0], 0.012, 0.01], [(P[0] + P[1]) / 2, y, -0.09]);
-    mate.box('#a8564c', [0.62, 0.55 - B, 0.05], [4.2, (0.55 + B) / 2, 0.025]);
-
-    // Dos balcones que doblan hacia la plaza.
-    for (const [y, x1] of [[5.35, 3.3], [8.05, 3.75]]) {
-      const x0 = -0.55, f = 0.7;
-      mate.box('#f0f1f1', [x1 - x0, 0.22, f], [(x0 + x1) / 2, y - 0.11, f / 2]);
-      baranda(brillo, [x0 + 0.04, y, f - 0.04], [x1 - 0.04, y, f - 0.04], 0.95);
-      baranda(brillo, [x1 - 0.04, y, 0], [x1 - 0.04, y, f - 0.04], 0.95);
-      baranda(brillo, [x0 + 0.04, y, 0], [x0 + 0.04, y, f - 0.04], 0.95);
-    }
-    aparato(mate, brillo, 1.55, 4.35);
-    aparato(mate, brillo, 2.65, 3.75, 0.95);
-    aparato(mate, brillo, 3.55, 4.45, 0.95);
-    mate.rod('#dedfdf', [L - 0.08, 0.1, 0.05], [L - 0.08, T - 0.3, 0.05], 0.035, 6);
-    mate.box('#b06a56', [L, 0.1, 0.32], [L / 2, T - 0.1, 0.16]);
-    for (let x = 0.12; x < L; x += 0.24) mate.rod('#c08a62', [x, T, 0.1], [x, T - 0.06, 0.44], 0.075, 6);
-    cerrar(put, mate, brillo);
-    return group;
-  },
-};
-
-export const PANADERIA: Fachada[] = [casa6, casa8, esquina];
+export const PANADERIA: Fachada[] = [casa6, casa8];

@@ -17,6 +17,7 @@ export function buildFront(t: Town, at: (p: P) => P, level: number) {
   const g = merge(), bulbs = merge(), bricks: THREE.BufferGeometry[] = [], panels: THREE.BufferGeometry[] = [], arms: THREE.BufferGeometry[] = [];
   const turn = Math.atan2(U[1], U[0]), iron = '#2c3238', arch = '#5d676d', railing = '#1f3a2e';
   const pos = (s: number, d: number, y: number): V => { const [e, n] = at(along(s, d)); return [e, y, -n]; };
+  const MEDIO = PILLARS.length - 2; // este pilar nace encima del muro: por debajo pasa el panel grande
   const street = (s: number) => t.ground(...at(along(s, 0)));
   const brick = (long: number, high: number, deep: number, s: number, d: number, y: number) =>
     bricks.push(brickBox(long, high, deep, turn, pos(s, d, y)));
@@ -26,8 +27,8 @@ export function buildFront(t: Town, at: (p: P) => P, level: number) {
     t.addSolid(new Float32Array([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([u, v]) =>
       at(along(s + (u * long) / 2, d + (v * deep) / 2)))));
 
-  PILLARS.forEach((s) => {
-    const y = crest(s), foot = Math.min(y, street(s)) - 0.3;
+  PILLARS.forEach((s, i) => {
+    const y = crest(s), foot = i === MEDIO ? level + 0.3 : Math.min(y, street(s)) - 0.3;
     brick(0.55, y + 2.25 - foot, 0.55, s, 0, (y + 2.25 + foot) / 2);
     brick(0.68, 0.1, 0.68, s, 0, y + 2.3);
     brick(0.46, 0.1, 0.46, s, 0, y + 2.4);
@@ -75,6 +76,12 @@ export function buildFront(t: Town, at: (p: P) => P, level: number) {
     solid(mid, 0, s1 - s0, 0.32);
   }
 
+  // Panel grande junto a La Cueva: escudo, texto y la foto de una procesión, que aquí es solo un dibujo de manchas.
+  const [p0, p1] = [LENGTH + 0.32, PILLARS[MEDIO + 1] - 0.3], pm = (p0 + p1) / 2, py = Math.max(street(pm) + 0.86, level - 0.62);
+  brick(p1 - p0, level - street(pm) + 0.6, 0.02, pm, -0.165, (level + street(pm)) / 2);
+  const grande = new THREE.PlaneGeometry(p1 - p0 - 0.05, 0.95).rotateY(turn).translate(...pos(pm, -0.19, py));
+  arms.push(new THREE.PlaneGeometry(0.5 * ARMS_RATIO, 0.5).rotateY(turn).translate(...pos(p0 + 0.3, -0.195, py + 0.1)));
+
   /** Arco de forja: dos medios aros con rizos entre ellos, puntas por fuera y remate en lo alto. */
   function drawArch(mid: number, R: number, y: number) {
     const p = (a: number, r: number) => pos(mid - Math.cos(a) * r, 0, y + Math.sin(a) * r);
@@ -99,6 +106,7 @@ export function buildFront(t: Town, at: (p: P) => P, level: number) {
   };
   mesh(mergeGeometries(bricks)!, new THREE.MeshLambertMaterial({ map: brickMap() }));
   mesh(mergeGeometries(panels)!, pulir(new THREE.MeshLambertMaterial({ map: panelMap() }), 'azulejo'), false);
+  mesh(grande, pulir(new THREE.MeshLambertMaterial({ map: procesion() }), 'azulejo'), false);
   mesh(g.done(), pulir(new THREE.MeshLambertMaterial({ vertexColors: true }), 'oscuro'));
   const shield = new THREE.TextureLoader().load(ARMS);
   shield.colorSpace = THREE.SRGBColorSpace;
@@ -120,6 +128,22 @@ function texture(cv: HTMLCanvasElement) {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
   return map;
+}
+
+function procesion() {
+  const { cv, c } = canvas(1024, 256), azar = (i: number) => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
+  c.fillStyle = '#f1efea'; c.fillRect(0, 0, 1024, 256);
+  c.fillStyle = '#b5b0a6'; for (let j = 0; j < 12; j++) c.fillRect(180 + ((j * 13) % 18), 40 + j * 15, 130 - ((j * 29) % 50), 3);
+  c.save(); c.beginPath(); c.rect(372, 8, 372, 240); c.clip();
+  c.fillStyle = '#e4e0da'; c.fillRect(372, 8, 372, 240);
+  c.fillStyle = '#8fb0cc'; c.fillRect(470, 8, 90, 50);
+  c.fillStyle = '#8a5d47'; for (const x of [392, 432, 640, 690]) c.fillRect(x, 24, 16, 34);
+  for (let i = 0; i < 420; i++) { c.fillStyle = ['#a33a3c', '#7d2a2f', '#e6ded3', '#3a3134', '#c08a72', '#b84a48'][Math.floor(azar(i) * 6)]; c.beginPath(); c.arc(372 + azar(i + 500) * 372, 96 + azar(i + 900) * 150, 4 + azar(i + 1300) * 6, 0, 7); c.fill(); }
+  c.fillStyle = '#26222b'; c.beginPath(); c.moveTo(560, 52); c.lineTo(622, 226); c.lineTo(498, 226); c.fill();
+  c.fillStyle = '#d9b45e'; c.beginPath(); c.arc(560, 56, 15, 0, 7); c.fill(); c.fillStyle = '#ecd2bb'; c.beginPath(); c.arc(560, 62, 8, 0, 7); c.fill();
+  c.fillStyle = '#b8923f'; c.fillRect(492, 214, 136, 12); c.restore();
+  c.fillStyle = '#b3bd8c'; for (let i = 0; i < 26; i++) { c.beginPath(); c.ellipse(960 + azar(i) * 46, 130 + azar(i + 70) * 110, 7, 3, azar(i + 30) * 3, 0, 7); c.fill(); }
+  return texture(cv);
 }
 
 /** Paño de azulejo blanco con renglones de texto ilegibles a los lados; el escudo va aparte, en el centro. */

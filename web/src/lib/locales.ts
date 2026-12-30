@@ -4,7 +4,9 @@ import { enAmargura, FACHADAS } from './amargura';
 import { CAJA_RURAL } from './caja-rural';
 import { CARAPAPA } from './carapapa';
 import { coviran } from './coviran';
+import { CUEVA } from './cueva';
 import { farmacia } from './farmacia';
+import { OLIVO } from './olivo';
 import { PANADERIA } from './panaderia';
 import { TALLER } from './taller';
 import type { Town } from './town';
@@ -36,6 +38,8 @@ export const LOCALES: Fachada[] = [
   ...VECINAS,
   ...UNICAJA,
   ...PANADERIA,
+  ...CUEVA,
+  ...OLIVO,
   ...CAJA_RURAL,
   ...TALLER,
   ...CARAPAPA,

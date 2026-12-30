@@ -18,7 +18,7 @@ export const U: P = [(B[0] - A[0]) / LENGTH, (B[1] - A[1]) / LENGTH];
 const W: P = [-U[1], U[0]];
 export const along = (s: number, d: number): P => [A[0] + U[0] * s + W[0] * d, A[1] + U[1] * s + W[1] * d];
 /** Pilares del muro; los dos de cada extremo cierran hasta las casas (supuestos). */
-export const PILLARS = [-1.75, 0, 2.07, 4.96, 7.21, 9.61, 13.09, 14.96, 17.44, LENGTH, 22.3, 24.6];
+export const PILLARS = [-1.75, 0, 2.07, 4.96, 7.21, 9.61, 13.09, 14.96, 17.44, LENGTH, 22.3, 24.35];
 export const OPENINGS = [2, 5, 8]; // tramos con escalinata y arco (índice del pilar izquierdo)
 
 const BACK: P = [0.973, 0.229]; // dirección del borde entre las dos plazas
@@ -45,7 +45,7 @@ export function layout(ground: (p: P) => number): Plaza {
   flights.push({ from: [70.2, top(70.2)], u: [0.995, 0.0995], v: [-0.0995, 0.995], width: 6.8, steps: n - 1, top: lower, riser: drop / n, tread: 0.27, stone: true }); // acaba antes de la acera
   const levels: Level[] = [
     { y: upper, turn: 13.1, ring: [[63, back(63)], [67.2, -15], [68.6, -17], [76, -39.9], along(PILLARS[0], 0),
-      ...notches, along(PILLARS[PILLARS.length - 1], 0), [102.4, -33], [99, -10], [96.3, 0], [94.3, 9.3], [84.9, 9.4],
+      ...notches, along(PILLARS[PILLARS.length - 1], 0), [102.3, -32.6], [99, -10], [96.3, 0], [94.3, 9.3], [84.9, 9.4],
       [80.4, back(80.4)], [73.3, back(73.3)]] },
     { y: lower, turn: 9.8, ring: [[63, back(63)], [73.3, back(73.3)], [80.4, back(80.4)], [84.9, 9.4], [83.75, 16.7],
       [83.1, 20.3], [81.6, top(81.6)], [77, top(77)], [70.2, top(70.2)], [65.3, top(65.3)], [68, 9]] },

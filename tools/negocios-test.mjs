@@ -1,4 +1,4 @@
-// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|unicaja2|rural|taller|taller2|bar|bar2|pan|pan2|luces|movil]
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|unicaja2|rural|taller|taller2|bar|bar2|pan|pan2|cueva|cueva2|cueva3|cueva4|olivo|olivo2|olivo3|luces|movil]
 import { chromium } from 'playwright';
 const [url, part = 'logica'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -6,6 +6,7 @@ const movil = part === 'movil';
 const c = await b.newContext(movil ? { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true } : { viewport: { width: 960, height: 640 } });
 await c.addInitScript((h) => localStorage.setItem('lahiguera-ajustes', JSON.stringify({ welcomed: true, sound: false, weather: 'despejado', hour: h })), 1);
 c.setDefaultTimeout(15000);
+if (part === 'olivo2') await c.clock.setFixedTime(new Date('2026-07-15T12:00Z'));
 const p = await c.newPage(), errors = [];
 p.on('pageerror', (e) => errors.push(e.message));
 p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -56,6 +57,22 @@ if (part === 'luces') {
   await sitio(121.4, -33.6, 112, -30.4, 0.24); await foto('pan-derecha');
   await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
   await sitio(115.9, -36.2, 114, -29.6, 0.2); await foto('pan-noche');
+} else if (part === 'cueva') {
+  await sitio(105.4, -40, 104.1, -32.5, 0.3); await foto('cue-frente');
+  await sitio(97.6, -38.6, 103.6, -32.8, 0.3); await foto('cue-izquierda');
+} else if (part === 'olivo') {
+  await sitio(92.5, -40.2, 100.2, -32.6, 0.3); await foto('oli-esquina');
+} else if (part === 'olivo3') {
+  await sitio(88.6, -40.6, 98, -30.5, 0.28); await foto('oli-arco');
+} else if (part === 'olivo2') { // en julio, sin toldo
+  await sitio(92.5, -40.2, 100.2, -32.6, 0.3); await foto('oli-verano');
+} else if (part === 'cueva4') {
+  await sitio(110.6, -35.8, 103.4, -32.4, 0.32); await foto('cue-derecha');
+} else if (part === 'cueva3') {
+  await sitio(88, -27, 100, -27, 0.1); await foto('cue-plaza');
+} else if (part === 'cueva2') {
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(107.4, -39, 103.6, -32.5, 0.22); await foto('cue-noche');
 } else if (part === 'rural') {
   await sitio(146.8, -21.6, 147.6, -29.6, 0.2); await foto('rur-frente');
   await sitio(142.6, -23.6, 148.4, -29.4, 0.26); await foto('rur-derecha');
@@ -91,7 +108,7 @@ if (part === 'luces') {
   await p.click('#negociosbtn');
   ok('la lista se abre', await p.$eval('#negociosdlg', (d) => d.open));
   const nombres = await p.textContent('#negocioslista');
-  ok('salen los siete negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja') && nombres.includes('Caja Rural') && nombres.includes('Taller Electromecánico') && nombres.includes('Bar Los Cazadores') && nombres.includes('Bar Carapapa') && nombres.includes('Panadería Los Niños'));
+  ok('salen los ocho negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja') && nombres.includes('Caja Rural') && nombres.includes('Taller Electromecánico') && nombres.includes('Bar Los Cazadores') && nombres.includes('Bar Carapapa') && nombres.includes('Panadería Los Niños') && nombres.includes('Bar La Cueva'));
   if (movil) await foto('lista-movil');
   await p.click('.negocio');
   const texto = await p.textContent('#fichacuerpo');
@@ -151,6 +168,12 @@ if (part === 'luces') {
   ok('ficha de la panadería, aunque Unicaja esté al lado', pan.includes('Panadería Los Niños') && pan.includes('Ramón y Cajal, 6') && pan.includes('Horario pendiente') &&
     (await p.$eval('.acciones a[href^="tel:"]', (x) => x.getAttribute('href'))) === 'tel:+34953530211');
   if (movil) await foto('pan-ficha');
+  await p.keyboard.press('Escape');
+  await sitio(105, -36, 103.94, -32.5); await p.waitForTimeout(500);
+  await p.$eval('#cerca', (x) => x.click());
+  const cue = await p.textContent('#fichacuerpo');
+  ok('ficha de La Cueva', cue.includes('Bar La Cueva') && cue.includes('lunes a juevesCerrado') && cue.includes('viernes19:00–02:00') && cue.includes('domingo12:30–21:00') && cue.includes('dos entradas'));
+  if (movil) await foto('cue-ficha');
   ok('ficha de la Caja Rural', rur.includes('Avenida de Andalucía, 53') && rur.includes('lunes a viernes08:30–14:00'));
   ok('ficha de Unicaja', uni.includes('Ramón y Cajal, 4') && uni.includes('lunes a viernes08:30–14:00') && uni.includes('sábado a domingoCerrado'));
   await p.keyboard.press('Escape');

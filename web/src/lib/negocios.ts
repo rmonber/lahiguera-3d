@@ -79,6 +79,14 @@ export const NEGOCIOS: Negocio[] = [
     detalles: ['Horno de leña', 'Desde 1955'],
     revisado: '2026-12-30',
   },
+  {
+    id: 'cueva', nombre: 'Bar La Cueva', tipo: 'Comer y beber', que: 'Bar', icono: '🍻', color: '#b23a45',
+    calle: 'Calle Ramón y Cajal', num: '8', at: [103.94, -32.5], hacia: [0.271, -0.963],
+    horario: [[], [], [], [], [['19:00', '02:00']], [['12:30', '02:00']], [['12:30', '21:00']]],
+    texto: 'Tiene dos entradas: esta y otra por la plaza, bajando unas escaleras. Está debajo del bar El Olivo, y de ahí su nombre.',
+    detalles: ['Terraza', 'Deportes, juegos de mesa y música en directo', 'Se admiten perros', 'Solo efectivo', 'No admite reservas'],
+    revisado: '2026-12-30',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];

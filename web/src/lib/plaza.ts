@@ -1,7 +1,7 @@
 /** Plaza del 1 de Mayo, modelada a mano sobre la ortofoto PNOA (12 píxeles por metro).
  *  Medido en la foto: el enlosado (cuadros cada 1,68 m, girados 13° al sur y 10° al norte) y dónde están los árboles,
  *  los bancos, las jardineras y la pérgola. Medido con LiDAR: la altura de árboles, arbustos y farola (5 m).
- *  Aproximado: colores y formas, y la altura de la pérgola. Que lo del centro (una cruz de 1,8 m a 5 m del suelo) sea
+ *  Aproximado: colores y formas, y la altura de la pérgola (por las capturas del toldo de El Olivo). Que lo del centro (una cruz de 1,8 m a 5 m del suelo) sea
  *  una farola de cuatro brazos es una deducción. */
 import * as THREE from 'three';
 import { merge } from './geo';
@@ -28,7 +28,7 @@ const BENCHES: P[] = [
 const PLANTERS: [e: number, n: number, long: number, wide: number, turn: number][] = [
   [68, 28, 3.8, 1.4, 6], [79, 29, 3.8, 1.4, 6], [71, 6, 4.2, 2.2, 13], [82.3, 8.4, 3.8, 1.4, 13],
 ];
-const PERGOLA = { inner: [[97.4, -15.4], [100.4, -32.1]] as P[], outer: [[94.2, -15.7], [97.1, -32.6]] as P[], up: 2.8 };
+const PERGOLA = { inner: [[97.4, -15.4], [100.4, -32.1]] as P[], outer: [[94.2, -15.7], [97.1, -32.6]] as P[], up: 3.5 };
 const LAMP: P = [83.3, -12.3];
 
 let shape: Plaza | undefined;
