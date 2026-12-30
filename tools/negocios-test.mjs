@@ -1,4 +1,4 @@
-// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|unicaja2|rural|taller|taller2|bar|bar2|pan|pan2|cueva|cueva2|cueva3|cueva4|olivo|olivo2|olivo3|luces|movil]
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|unicaja2|rural|taller|taller2|bar|bar2|pan|pan2|cueva|cueva2|cueva3|cueva4|olivo|olivo2|olivo3|estanco|estanco2|estanco3|luces|movil]
 import { chromium } from 'playwright';
 const [url, part = 'logica'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -57,6 +57,18 @@ if (part === 'luces') {
   await sitio(121.4, -33.6, 112, -30.4, 0.24); await foto('pan-derecha');
   await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
   await sitio(115.9, -36.2, 114, -29.6, 0.2); await foto('pan-noche');
+} else if (part === 'estanco') {
+  // Se cruza de la calle a la plaza sin tocar pared ni dar un salto, y la casa sigue frenando a los lados.
+  const paso = await p.evaluate(() => { let y = window.town.height(56.5, 4.2), salto = 0, choca = 0; for (let k = 0; k <= 38; k++) { const d = -2.5 + k * 0.25, e = 59.35 + 0.9664 * d - 0.2569 * 1.02, n = 3.45 + 0.2569 * d + 0.9664 * 1.02, h = window.town.height(e, n); if (window.town.blocked(e, n, 0.35)) choca++; if (k) salto = Math.max(salto, Math.abs(h - y)); y = h; } return { salto, choca }; });
+  ok('el túnel se cruza andando', !paso.choca && paso.salto < 0.12, JSON.stringify(paso));
+  ok('la casa frena', await p.evaluate(() => window.town.blocked(61, 7.2, 0.3) && window.town.blocked(61, 2.6, 0.3) && window.town.blocked(57.4, 2.7, 0.3)));
+  await sitio(56.2, 8.2, 57.4, 3, 0.16); await foto('est-frente');
+} else if (part === 'estanco2') {
+  await sitio(50.2, 4.2, 59, 5.5, 0.16); await foto('est-calle');
+  await sitio(72.6, 1.4, 64.3, 5.4, 0.04); await foto('est-plaza');
+} else if (part === 'estanco3') {
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(54.6, 7, 59.2, 3.4, 0.14); await foto('est-noche');
 } else if (part === 'cueva') {
   await sitio(105.4, -40, 104.1, -32.5, 0.3); await foto('cue-frente');
   await sitio(97.6, -38.6, 103.6, -32.8, 0.3); await foto('cue-izquierda');
@@ -108,7 +120,7 @@ if (part === 'luces') {
   await p.click('#negociosbtn');
   ok('la lista se abre', await p.$eval('#negociosdlg', (d) => d.open));
   const nombres = await p.textContent('#negocioslista');
-  ok('salen los ocho negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja') && nombres.includes('Caja Rural') && nombres.includes('Taller Electromecánico') && nombres.includes('Bar Los Cazadores') && nombres.includes('Bar Carapapa') && nombres.includes('Panadería Los Niños') && nombres.includes('Bar La Cueva'));
+  ok('salen los nueve negocios', nombres.includes('Estanco') && nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja') && nombres.includes('Caja Rural') && nombres.includes('Taller Electromecánico') && nombres.includes('Bar Los Cazadores') && nombres.includes('Bar Carapapa') && nombres.includes('Panadería Los Niños') && nombres.includes('Bar La Cueva'));
   if (movil) await foto('lista-movil');
   await p.click('.negocio');
   const texto = await p.textContent('#fichacuerpo');

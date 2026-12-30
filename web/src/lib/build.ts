@@ -199,7 +199,7 @@ export function buildTown(t: Town) {
         if (L < 0.05) continue;
         const local = localEn((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, b.floors);
         if (local) {
-          eaveEdge = k;
+          eaveEdge = local.hastial ? k + 1 : k;
           group.add(local.build({ a: [a[0], a[1]], c: [c[0], c[1]], bot, top, height: (e, n) => t.height(e, n) }));
           continue;
         }

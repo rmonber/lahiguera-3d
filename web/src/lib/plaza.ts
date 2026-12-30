@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { merge } from './geo';
 import { benches } from './places';
-import { buildFloor, flatten, floorAt, layout, type Plaza } from './plaza-floor';
+import { buildFloor, flatten, floorAt, floorTunel, layout, type Plaza } from './plaza-floor';
 import { buildFront } from './plaza-front';
 import type { Town } from './town';
 import { pulir } from './realismo';
@@ -40,7 +40,10 @@ export function levelPlaza(t: Town) {
   if (!t.places.some((p) => p.k === 'square' && p.n === NAME)) return;
   const at = local(t), p = (shape = layout((q) => t.ground(...at(q))));
   flatten(t, p, at);
-  t.floor = (e, n) => floorAt(p, e + t.origin[0] - 412981, n + t.origin[1] - 4203038);
+  t.floor = (e, n) => {
+    const x = e + t.origin[0] - 412981, y = n + t.origin[1] - 4203038;
+    return floorTunel(t, p, x, y) ?? floorAt(p, x, y);
+  };
 }
 
 export function buildPlaza(t: Town) {

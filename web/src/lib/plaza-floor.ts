@@ -27,7 +27,32 @@ const top = (e: number) => 28.9 + (e - 70.2) * 0.1; // norte del borde que da a 
 
 export interface Flight { from: P; u: P; v: P; width: number; steps: number; top: number; riser: number; tread?: number; stone?: boolean }
 export interface Level { ring: P[]; y: number; turn: number } // turn: giro del enlosado (grados)
-export interface Plaza { levels: Level[]; flights: Flight[] }
+export interface Plaza { levels: Level[]; flights: Flight[]; boca: number } // boca: cota de la calle en el túnel
+
+// Al oeste de la jardinera, el nivel alto llega hasta las casas (ortofoto).
+const NORTE: P = [67.8, 10.45], ESQUINA: P = [69, back(69)];
+
+/** Túnel del estanco, de la Travesía a la plaza, bajo la casa del oeste. `S`: su esquina sur en la calle; `u`, hacia la plaza.
+ *  Largo y sitio, del Catastro; ancho y alturas, de las fotos. La calle queda 1 m más alta que la plaza (LiDAR): se baja un poco
+ *  dentro y el resto en una rampa ya fuera. */
+export const TUNEL = { S: [59.35, 3.45] as P, u: [0.9664, 0.2569] as P, ancho: 2.05, largo: 4.9, baja: 0.3, rampa: 8 };
+const enTunel = (e: number, n: number): P => {
+  const { S, u } = TUNEL, x = e - S[0], y = n - S[1];
+  return [x * u[0] + y * u[1], y * u[0] - x * u[1]];
+};
+const suave = (k: number) => { const q = Math.min(1, Math.max(0, k)); return q * q * (3 - 2 * q); };
+/** Lo que sube el suelo de la plaza por delante del túnel. */
+export function repecho(p: Plaza, e: number, n: number) {
+  const [d, l] = enTunel(e, n);
+  return (p.boca - TUNEL.baja - p.levels[0].y) * suave(1 - (Math.max(d, TUNEL.largo) - TUNEL.largo) / TUNEL.rampa) * (l < 0 ? suave(1 + (l + 0.8) / 7) : suave(1 - (l - 2.5) / 2.3));
+}
+/** Suelo del túnel, o undefined fuera de él. */
+export function floorTunel(t: Town, p: Plaza, e: number, n: number) {
+  const [d, l] = enTunel(e, n);
+  if (l < -0.05 || l > TUNEL.ancho + 0.05 || d < 0.05 * l || d > TUNEL.largo + 0.05) return undefined;
+  // Llano hasta la mitad, donde aún manda el terreno, y luego la bajada.
+  return Math.max(p.boca - TUNEL.baja * suave((d - 1.8) / (TUNEL.largo - 1.8)), d < 2.3 ? t.ground(e, n) + 0.03 : -Infinity);
+}
 
 /** `ground`: altura del terreno en un punto de referencia. */
 export function layout(ground: (p: P) => number): Plaza {
@@ -44,13 +69,13 @@ export function layout(ground: (p: P) => number): Plaza {
   const drop = lower - ground([73.5, 32.8]), n = Math.max(2, Math.round(drop / 0.17));
   flights.push({ from: [70.2, top(70.2)], u: [0.995, 0.0995], v: [-0.0995, 0.995], width: 6.8, steps: n - 1, top: lower, riser: drop / n, tread: 0.27, stone: true }); // acaba antes de la acera
   const levels: Level[] = [
-    { y: upper, turn: 13.1, ring: [[63, back(63)], [67.2, -15], [68.6, -17], [76, -39.9], along(PILLARS[0], 0),
+    { y: upper, turn: 13.1, ring: [[63, 9.8], [67.2, -15], [68.6, -17], [76, -39.9], along(PILLARS[0], 0),
       ...notches, along(PILLARS[PILLARS.length - 1], 0), [102.3, -32.6], [99, -10], [96.3, 0], [94.3, 9.3], [84.9, 9.4],
-      [80.4, back(80.4)], [73.3, back(73.3)]] },
-    { y: lower, turn: 9.8, ring: [[63, back(63)], [73.3, back(73.3)], [80.4, back(80.4)], [84.9, 9.4], [83.75, 16.7],
-      [83.1, 20.3], [81.6, top(81.6)], [77, top(77)], [70.2, top(70.2)], [65.3, top(65.3)], [68, 9]] },
+      [80.4, back(80.4)], [73.3, back(73.3)], ESQUINA, NORTE] },
+    { y: lower, turn: 9.8, ring: [NORTE, ESQUINA, [73.3, back(73.3)], [80.4, back(80.4)], [84.9, 9.4], [83.75, 16.7],
+      [83.1, 20.3], [81.6, top(81.6)], [77, top(77)], [70.2, top(70.2)], [65.3, top(65.3)]] },
   ];
-  return { levels, flights };
+  return { levels, flights, boca: ground([59.7, 4.6]) + 0.02 };
 }
 
 export function inside(r: P[], e: number, n: number) {
@@ -69,7 +94,8 @@ export function floorAt(p: Plaza, e: number, n: number) {
     const de = e - f.from[0], dn = n - f.from[1], s = de * f.u[0] + dn * f.u[1], d = de * f.v[0] + dn * f.v[1];
     if (s >= 0 && s <= f.width && d >= 0 && d < f.steps * (f.tread ?? TREAD)) return f.top - f.riser * (Math.floor(d / (f.tread ?? TREAD)) + 1);
   }
-  return p.levels.find((l) => inside(l.ring, e, n))?.y;
+  const l = p.levels.find((l) => inside(l.ring, e, n));
+  return l && l.y + (l === p.levels[0] ? Math.max(0, repecho(p, e, n)) : 0);
 }
 
 /** Aplana el terreno que asomaría por encima del suelo (malla de 1,25 m: margen de una celda y media). */
@@ -163,11 +189,29 @@ export function buildFloor(t: Town, p: Plaza, at: (p: P) => P, slabs: THREE.Text
     t.addSolid(new Float32Array([a0[0] + nx, a0[1] + ny, b0[0] + nx, b0[1] + ny, b0[0] - nx, b0[1] - ny, a0[0] - nx, a0[1] - ny]));
   };
   const [upper, lower] = [p.levels[0].y, p.levels[1].y];
-  parapet([65.5, back(65.5)], [73.3, back(73.3)], upper);
+  parapet(ESQUINA, [73.3, back(73.3)], upper);
+  parapet([67.95, 10], ESQUINA, upper);
   parapet([80.11, back(80.11)], [84.9, back(84.9)], upper);
   parapet([65.6, top(65.6)], [70.2, top(70.2)], lower);
   parapet([77, top(77)], [81.6, top(81.6)], lower);
   parapet([81.6, top(81.6)], [83.1, 20.3], lower);
+
+  // Rampa del túnel: el mismo enlosado, sobre el llano, en cuadros de medio metro.
+  const cuesta: number[] = [], cuv: number[] = [], [ref] = p.levels, giro = ref.turn * Math.PI / 180, gc = Math.cos(giro) / cell, gs = Math.sin(giro) / cell;
+  for (let e = 62.5; e < 73; e += 0.5)
+    for (let n = -5; n < 10.5; n += 0.5) {
+      const q = ([[e, n], [e + 0.5, n], [e + 0.5, n + 0.5], [e, n + 0.5]] as P[]);
+      if (!inside(ref.ring, e + 0.25, n + 0.25) || q.every(([a, b]) => repecho(p, a, b) < 0.004)) continue;
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const [a, b] = at(q[i]);
+        cuesta.push(a, ref.y + 0.006 + Math.max(0, repecho(p, ...q[i])), -b);
+        cuv.push(a * gc + b * gs, b * gc - a * gs);
+      }
+    }
+  const ramp = new THREE.BufferGeometry();
+  ramp.setAttribute('position', new THREE.Float32BufferAttribute(cuesta, 3));
+  ramp.setAttribute('uv', new THREE.Float32BufferAttribute(cuv, 2));
+  ramp.computeVertexNormals();
 
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, shadow = true) => {
     const o = new THREE.Mesh(g, m);
@@ -175,7 +219,9 @@ export function buildFloor(t: Town, p: Plaza, at: (p: P) => P, slabs: THREE.Text
     o.receiveShadow = true;
     group.add(o);
   };
-  mesh(floor, Object.assign(new THREE.MeshLambertMaterial({ map: slabs }), { userData: { luz: 'suelo' } }), false);
+  const losa = Object.assign(new THREE.MeshLambertMaterial({ map: slabs }), { userData: { luz: 'suelo' } });
+  mesh(floor, losa, false);
+  mesh(ramp, losa, false);
   mesh(mergeGeometries(bricks)!, new THREE.MeshLambertMaterial({ map: brickMap() }));
   mesh(mergeGeometries(stones)!, new THREE.MeshLambertMaterial({ color: '#b3aa98' }));
   return group;

@@ -12,6 +12,7 @@ export interface Building {
   roof: string; // color de la cubierta en la ortofoto; '' = sin dato
   door: number; // índice global de arista dentro del edificio, -1 si no tiene
   neigh: Uint8Array; // plantas del volumen colindante por arista
+  solid?: Float32Array[]; // lo que frena al andar, si no es toda la planta (casas con un túnel)
 }
 /** `width` 0: contorno de una plaza peatonal (la superficie va en `places`, con k = 'square'). */
 export interface Road { pts: Float32Array; width: number; name: string; z?: Float32Array } // z: cota del eje, a distancias iguales
@@ -171,7 +172,7 @@ export class Town {
     if (Math.max(Math.abs(e), Math.abs(n)) > this.half - 10) return true;
     for (const b of this.around(e, n)) {
       let inside = false;
-      for (const r of b.rings)
+      for (const r of b.solid ?? b.rings)
         for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
           const ax = r[j], ay = r[j + 1], bx = r[i], by = r[i + 1];
           if (by > n !== ay > n && e < ((ax - bx) * (n - by)) / (ay - by) + bx) inside = !inside;
@@ -186,7 +187,7 @@ export class Town {
   slide(e: number, n: number, rad = 0.35): [number, number] {
     for (let pass = 0; pass < 3; pass++)
       for (const b of this.around(e, n))
-        for (const r of b.rings)
+        for (const r of b.solid ?? b.rings)
           for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
             const ax = r[j], ay = r[j + 1], dx = r[i] - ax, dy = r[i + 1] - ay;
             const t = Math.min(1, Math.max(0, ((e - ax) * dx + (n - ay) * dy) / (dx * dx + dy * dy || 1)));

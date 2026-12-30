@@ -112,6 +112,18 @@ export function tejas(m: Piezas, x0: number, x1: number, y: number, vuela: numbe
   for (let i = 0; i <= n; i++) m.rod(['#8d6a55', '#a5745a', '#97705c'][i % 3], [x0 + ((x1 - x0) * i) / n, y + 0.03, -0.1], [x0 + ((x1 - x0) * i) / n, y - 0.04, vuela], 0.075, 6);
 }
 
+/** Farol de pared, con su brazo de volutas. */
+export function farolPared(brillo: Piezas, put: ReturnType<typeof marco>['put'], fx: number, fy: number, fz: number) {
+  brillo.box('#6d4334', [0.045, 0.62, 0.03], [fx, fy - 0.22, 0.02]);
+  brillo.rod(HIERRO, [fx, fy - 0.02, 0.02], [fx, fy - 0.02, fz], 0.014);
+  for (const [z, q] of [[0.14, 0.09], [0.36, 0.055]]) brillo.add(new THREE.TorusGeometry(q, 0.01, 4, 11), HIERRO, [fx, fy - 0.05 - q, z], [0, Math.PI / 2, 0]);
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) brillo.rod(HIERRO, [fx + a * 0.09, fy, fz + b * 0.09], [fx + a * 0.17, fy + 0.42, fz + b * 0.17], 0.012, 4);
+  brillo.box(HIERRO, [0.2, 0.03, 0.2], [fx, fy, fz]);
+  brillo.add(new THREE.ConeGeometry(0.29, 0.2, 4), HIERRO, [fx, fy + 0.52, fz], [0, Math.PI / 4, 0]);
+  brillo.rod(HIERRO, [fx, fy + 0.6, fz], [fx, fy + 0.74, fz], 0.03, 6);
+  put(new THREE.CylinderGeometry(0.19, 0.11, 0.38, 4).rotateY(Math.PI / 4).translate(fx, fy + 0.21, fz), farol(), false);
+}
+
 const bar: Fachada = {
   at: [104.03, -32.48], tono: CAL,
   bombillas: [[104.29, -33.44]],
@@ -160,16 +172,8 @@ const bar: Fachada = {
     brillo.box('#20282c', [0.38, 0.28, 0.02], [2.52, 4.93, 0.73]);
     mate.box('#93a3a8', [0.42, 0.03, 0.05], [2.52, 5.08, 0.74]);
     for (const x of [2.28, 2.76]) mate.box('#cfc9b6', [0.05, 0.05, 0.74], [x, 4.5, 0.37]);
-    // Farol de pared, con su brazo de volutas.
-    const fx = 2.3, fz = 0.95, fy = 3.86;
-    brillo.box('#6d4334', [0.045, 0.62, 0.03], [fx, fy - 0.22, 0.02]);
-    brillo.rod(HIERRO, [fx, fy - 0.02, 0.02], [fx, fy - 0.02, fz], 0.014);
-    for (const [z, q] of [[0.14, 0.09], [0.36, 0.055]]) brillo.add(new THREE.TorusGeometry(q, 0.01, 4, 11), HIERRO, [fx, fy - 0.05 - q, z], [0, Math.PI / 2, 0]);
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) brillo.rod(HIERRO, [fx + a * 0.09, fy, fz + b * 0.09], [fx + a * 0.17, fy + 0.42, fz + b * 0.17], 0.012, 4);
-    brillo.box(HIERRO, [0.2, 0.03, 0.2], [fx, fy, fz]);
-    brillo.add(new THREE.ConeGeometry(0.29, 0.2, 4), HIERRO, [fx, fy + 0.52, fz], [0, Math.PI / 4, 0]);
-    brillo.rod(HIERRO, [fx, fy + 0.6, fz], [fx, fy + 0.74, fz], 0.03, 6);
-    put(new THREE.CylinderGeometry(0.19, 0.11, 0.38, 4).rotateY(Math.PI / 4).translate(fx, fy + 0.21, fz), farol(), false);
+    const fx = 2.3;
+    farolPared(brillo, put, fx, 3.86, 0.95);
     const cable = (pts: V[]) => pts.slice(1).forEach((p, i) => brillo.rod('#33322f', pts[i], p, 0.011, 4));
     cable([[fx + 0.03, 3.7, 0.02], [fx + 0.05, 3.2, 0.02], [3.7, 3.22, 0.02], [3.85, 3.5, 0.02]]);
     for (const [q, k] of [[4.22, 0.1], [4.34, 0.16], [4.45, 0.05]]) cable([[4.1, 5.3, 0.03], [q, 4.5, 0.04], [q + k, 3.7, 0.05], [L, 3.15, 0.04]]);
@@ -208,6 +212,6 @@ const bar: Fachada = {
     return group;
   },
 };
-const farol = unico(() => new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 }));
+export const farol = unico(() => new THREE.MeshLambertMaterial({ color: '#d9d4c6', emissive: '#ffc778', emissiveIntensity: 0 }));
 
 export const CUEVA: Fachada[] = [bar];

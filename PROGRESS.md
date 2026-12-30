@@ -303,10 +303,16 @@
   invierno se baja entero, como una carpa: sale cerrado de octubre a abril y no sale de mayo a septiembre (meses supuestos). Supuesto
   también: el hueco de paso, el largo hacia el norte y la planta baja. La pérgola sube a 3,5 m y el muro de la calle lleva el panel grande
   de la procesión. Aún sin ficha de negocio: faltan los datos.
+- Noveno (30-12, solo en desarrollo): el estanco, en la Travesía Plaza, y el túnel que sale a la plaza. `web/src/lib/estanco.ts`: el
+  estanco, la pared del arco, el túnel abovedado, el costado de la casa a la plaza y la cochera de al lado. Con capturas del
+  mantenedor (octubre de 2026). `Fachada.paso` cambia lo que frena al andar, para cruzar una casa; `Fachada.hastial`, pared en pico.
+  La calle queda 1 m por encima de la plaza (LiDAR): `plaza-floor.ts` baja un poco dentro del túnel y el resto en una rampa de 8 m; y
+  el nivel alto llega ahora hasta las casas al oeste de la jardinera (ortofoto). Supuesto: la fachada a la plaza salvo el arco, el
+  rótulo encendido y la cochera a la derecha del portón. Faltan número, horario y teléfono.
 - El botón de la ficha sale con el negocio que se tiene más de frente, no con el primero de la lista: la panadería y Unicaja están puerta con puerta.
 - La ficha admite `apodo` (sale en la ficha, en la lista y en el buscador) y `soloDireccion` (Google Maps no conoce el negocio).
 - El botón de la ficha va debajo del minimapa, pequeño y en una línea: en el centro tapaba las fachadas.
 - `locales.ts` admite `obstaculos` (varios) y `bombillas` (luz de las farolas que dibuja la propia fachada).
 - `locales.ts` admite `libre` (más metros sin farolas ni coches) y `farolas` (las que se ven en las fotos). Las dos del taller: la del
   final de la tapia, por la captura; la de enfrente, por la ortofoto, con sitio aproximado.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|unicaja2|rural|taller|taller2|bar|bar2|pan|pan2|cueva|cueva2|cueva3|cueva4|olivo|olivo2|olivo3|luces|movil]`.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|unicaja2|rural|taller|taller2|bar|bar2|pan|pan2|cueva|cueva2|cueva3|cueva4|olivo|olivo2|olivo3|estanco|estanco2|estanco3|luces|movil]`.

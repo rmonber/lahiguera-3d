@@ -87,7 +87,15 @@ export const NEGOCIOS: Negocio[] = [
     detalles: ['Terraza', 'Deportes, juegos de mesa y música en directo', 'Se admiten perros', 'Solo efectivo', 'No admite reservas'],
     revisado: '2026-12-30',
   },
+  {
+    id: 'estanco', nombre: 'Estanco', tipo: 'Compras', que: 'Tabacos y loterías', icono: '🚬', color: '#8a2433',
+    calle: 'Travesía Plaza', num: '', at: [58.31, 3.17], hacia: [-0.257, 0.966], soloDireccion: true,
+    texto: 'Expendeduría n.º 1, junto al túnel que sale a la Plaza del 1 de Mayo.',
+    detalles: ['Loterías y Apuestas del Estado'],
+    revisado: '2026-12-30',
+  },
 ];
+const lugar = (g: Negocio) => (g.num ? `${g.calle}, ${g.num}` : g.calle);
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 /** Festivos de fecha fija en Andalucía (mes-día). Los que cambian de día y los locales no están: por eso la ficha avisa siempre. */
@@ -164,7 +172,7 @@ export function setupNegocios(town: Town, walker: Walker) {
     };
     const titulo = el('h2', g.nombre);
     titulo.id = 'fichatitulo';
-    const cuerpo: HTMLElement[] = [titulo, el('p', `${g.icono} ${g.que} · ${g.calle}, ${g.num}`, 'donde')];
+    const cuerpo: HTMLElement[] = [titulo, el('p', `${g.icono} ${g.que} · ${lugar(g)}`, 'donde')];
     if (g.apodo) cuerpo.push(el('p', `En el pueblo, «${g.apodo}».`));
     if (g.telefono) cuerpo.push(el('p', `Teléfono: ${g.telefono}`));
     if (g.texto) cuerpo.push(el('p', g.texto));
@@ -212,7 +220,7 @@ export function setupNegocios(town: Town, walker: Walker) {
         icono.style.background = g.color;
         icono.ariaHidden = 'true';
         const textos = el('span');
-        textos.append(el('b', g.nombre), el('small', `${g.apodo ? `«${g.apodo}» · ` : ''}${g.calle}, ${g.num}`), ...(e ? [el('small', e.texto, e.abierto ? 'abierto' : 'cerrado')] : []));
+        textos.append(el('b', g.nombre), el('small', `${g.apodo ? `«${g.apodo}» · ` : ''}${lugar(g)}`), ...(e ? [el('small', e.texto, e.abierto ? 'abierto' : 'cerrado')] : []));
         b.append(icono, textos);
         b.onclick = () => verFicha(g);
         return b;

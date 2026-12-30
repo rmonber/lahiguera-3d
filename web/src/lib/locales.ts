@@ -5,6 +5,7 @@ import { CAJA_RURAL } from './caja-rural';
 import { CARAPAPA } from './carapapa';
 import { coviran } from './coviran';
 import { CUEVA } from './cueva';
+import { ESTANCO } from './estanco';
 import { farmacia } from './farmacia';
 import { OLIVO } from './olivo';
 import { PANADERIA } from './panaderia';
@@ -19,6 +20,8 @@ export interface Fachada {
   build(w: { a: [number, number]; c: [number, number]; bot: number; top: number; height: Town['height'] }): THREE.Object3D;
   pisos?: number; // solo en el volumen de esas plantas, si hay dos pegados con la misma pared
   radio?: number; // cuánto puede distar `at` del centro de la pared (1 m)
+  hastial?: true; // la cumbrera va hacia dentro: esta pared acaba en pico
+  paso?: number[][]; // anillos que frenan al andar en vez de la planta entera: la casa tiene un túnel
   terraza?: true; // sin tejado: el suelo de la terraza lo pone la fachada
   tono?: string; // color de las demás paredes de esa casa
   obstaculo?: number[]; // anillo e, n, e, n… de lo que sale de la pared y no se puede atravesar
@@ -40,6 +43,7 @@ export const LOCALES: Fachada[] = [
   ...PANADERIA,
   ...CUEVA,
   ...OLIVO,
+  ...ESTANCO,
   ...CAJA_RURAL,
   ...TALLER,
   ...CARAPAPA,
@@ -48,6 +52,11 @@ export const LOCALES: Fachada[] = [
 /** Antes de levantar el pueblo: sus obstáculos y los árboles que ya no están. */
 export function prepararLocales(t: Town) {
   for (const f of LOCALES) for (const o of [...(f.obstaculo ? [f.obstaculo] : []), ...(f.obstaculos ?? [])]) t.addSolid(new Float32Array(o));
+  for (const f of LOCALES) {
+    if (!f.paso) continue;
+    const casa = t.buildings.find(({ rings: [r] }) => r.some((_, i) => i % 2 === 0 && Math.hypot((r[i] + r[(i + 2) % r.length]) / 2 - f.at[0], (r[i + 1] + r[(i + 3) % r.length]) / 2 - f.at[1]) < 0.3));
+    if (casa) casa.solid = f.paso.map((o) => new Float32Array(o));
+  }
   const lejos = (i: number) => !LOCALES.some((f) => f.despejado && Math.hypot(f.at[0] - t.trees[i], f.at[1] - t.trees[i + 1]) < f.despejado);
   t.trees = new Float32Array([...t.trees.filter((_, k) => lejos(k - (k % 2))), ...LOCALES.flatMap((f) => f.arboles ?? [])]);
 }
