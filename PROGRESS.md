@@ -289,21 +289,21 @@
   los tres arcos, el porche de teja (se puede entrar), la escalera, el toldo, las mesas y sillas, la farola y la nave blanca del 29.
   Con capturas del mantenedor (octubre de 2026) y la foto de fachada del Catastro de la nave (2022). Sin horario ni teléfono: faltan.
   No tiene rótulo en las fotos y no se le pone. Supuesto: la luz de dentro por la noche y el largo de la tela verde del solar.
-- Séptimo (30-12, solo en desarrollo): Panadería Los Niños, Ramón y Cajal, 6, en el portal de la casa. `web/src/lib/panaderia.ts`:
+- Séptimo (30-12, publicado): Panadería Los Niños, Ramón y Cajal, 6, en el portal de la casa. `web/src/lib/panaderia.ts`:
   la fachada del 6 rehecha (antes en `unicaja.ts`) con el zaguán abierto y su cancela, y la casa rosa del 8. Con capturas del
   mantenedor (octubre de 2026). Sin cartel en las fotos. Teléfono, del mantenedor; «horno de leña» y «desde 1955», de su tarjeta. Los móviles de la tarjeta no se ponen (personales)
   y la web tampoco (el 30-12 daba error 500). Falta el horario. Supuesto: la luz del zaguán de noche.
-- Octavo (30-12, solo en desarrollo): Bar La Cueva, Ramón y Cajal, 8, en los bajos de la casa alta de la esquina de la plaza.
+- Octavo (30-12, publicado): Bar La Cueva, Ramón y Cajal, 8, en los bajos de la casa alta de la esquina de la plaza.
   `web/src/lib/cueva.ts`: el bar, el rótulo de dos caras, las máquinas de aire, el farol, los balcones, y la señal
   de carga y descarga. Con capturas del mantenedor (octubre de 2026). Horario de Google. El móvil no se pone: falta el permiso.
   Supuesto: que el rótulo luzca. **Falta la segunda entrada**, las escaleras que bajan desde la plaza:
   no hay fotos y en la ortofoto no se ven.
-- El Olivo (30-12, solo en desarrollo), el bar que está encima de La Cueva: `web/src/lib/olivo.ts` rehace el costado de la casa que da a
+- El Olivo (30-12, publicado), el bar que está encima de La Cueva: `web/src/lib/olivo.ts` rehace el costado de la casa que da a
   la plaza (franjas de ladrillo, huecos con repisa de teja, cuerpo volado) y pone su toldo. Según el mantenedor, en verano no está y en
   invierno se baja entero, como una carpa: sale cerrado de octubre a abril y no sale de mayo a septiembre (meses supuestos). Supuesto
   también: el hueco de paso, el largo hacia el norte y la planta baja. La pérgola sube a 3,5 m y el muro de la calle lleva el panel grande
   de la procesión. Aún sin ficha de negocio: faltan los datos.
-- Noveno (30-12, solo en desarrollo): el estanco, en la Travesía Plaza, y el túnel que sale a la plaza. `web/src/lib/estanco.ts`: el
+- Noveno (30-12, publicado): el estanco, en la Travesía Plaza, y el túnel que sale a la plaza. `web/src/lib/estanco.ts`: el
   estanco, la pared del arco, el túnel abovedado, el costado de la casa a la plaza y la cochera de al lado. Con capturas del
   mantenedor (octubre de 2026). `Fachada.paso` cambia lo que frena al andar, para cruzar una casa; `Fachada.hastial`, pared en pico.
   La calle queda 1 m por encima de la plaza (LiDAR): `plaza-floor.ts` baja un poco dentro del túnel y el resto en una rampa de 8 m; y
