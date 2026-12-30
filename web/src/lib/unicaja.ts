@@ -1,9 +1,9 @@
-/** Unicaja, Ramón y Cajal, 4, y la casa del 6, con las capturas que pasó el mantenedor (octubre de 2026). Lo que no se ve en
+/** Unicaja, Ramón y Cajal, 4, y el costado del 6 (su fachada, en panaderia.ts), con las capturas que pasó el mantenedor (octubre de 2026). Lo que no se ve en
  *  ellas sale de las fotos de fachada del Catastro. Medidas a ojo, en coordenadas de cada pared (ver fachada.ts).
  *  El logotipo es un dibujo aproximado. Que el rótulo luzca de noche es supuesto. */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { azar, baranda, cerrar, enMetros, HIERRO, hueco, lienzo, marco, numero, pared, placa, reja, type Piezas, type Rect } from './fachada';
+import { azar, baranda, cerrar, enMetros, HIERRO, hueco, lienzo, marco, numero, pared, placa, type Piezas, type Rect } from './fachada';
 import { merge } from './geo';
 import type { Fachada } from './locales';
 import { pulir } from './realismo';
@@ -209,48 +209,6 @@ const banco: Fachada = {
   },
 };
 
-/** Dintel algo curvo: rellena las esquinas de arriba de un hueco recto. */
-function rebajado(m: Piezas, color: string, [x0, x1, , y1]: Rect, f = 0.16) {
-  m.add(new THREE.ShapeGeometry(new THREE.Shape().moveTo(x0, y1 - f).quadraticCurveTo((x0 + x1) / 2, y1 + f, x1, y1 - f).lineTo(x1, y1).lineTo(x0, y1).closePath(), 8), color, [0, 0, 0.004]);
-}
-const casa6: Fachada = {
-  at: [114.1, -29.58], tono: BLANCO,
-  build(w) {
-    const { L, B, T, group, put } = marco(w, 3.6);
-    const mate = merge(), brillo = merge(), ejes = [1.3, 3.55, 5.8];
-    const bajas: Rect[] = [[0.75, 1.85, 0.5, 2.85], [5.25, 6.35, 0.5, 2.85]], puerta: Rect = [2.95, 4.15, B, 3];
-    const balcones = ejes.map((x): Rect => [x - 0.55, x + 0.55, 3.95, 6.2]), altas = ejes.map((x): Rect => [x - 0.45, x + 0.45, T - 1.35, T - 0.65]);
-    pared(mate, BLANCO, L, B, T, [...bajas, puerta, ...balcones, ...altas]);
-    for (const h of [...bajas, ...balcones]) hueco(mate, brillo, h, '#dcdad3', '#c9a878', 1);
-    for (const h of altas) { hueco(mate, brillo, h, '#dcdad3', '#cfa568', 0); reja(brillo, h, 0.05); }
-    for (const h of [...bajas, ...balcones, ...altas, puerta]) rebajado(mate, BLANCO, h, h[1] - h[0] > 1 ? 0.16 : 0.1);
-    for (const h of bajas) reja(brillo, [h[0] - 0.05, h[1] + 0.05, h[2] - 0.1, h[3] - 0.05]);
-    for (const x of ejes) {
-      const a = x - 0.85, b = x + 0.85, f = 0.5;
-      mate.box('#c9c8c3', [b - a, 0.12, f], [x, 3.87, f / 2]);
-      baranda(brillo, [a, 3.93, f - 0.03], [b, 3.93, f - 0.03], 0.98, true);
-      for (const q of [a, b]) { baranda(brillo, [q, 3.93, 0], [q, 3.93, f - 0.03], 0.98); brillo.box(HIERRO, [0.05, 0.3, 0.3], [q, 3.68, 0.15]); }
-    }
-    // Puerta de madera de dos hojas.
-    const pm = (puerta[0] + puerta[1]) / 2, pw = puerta[1] - puerta[0];
-    for (const [x, s] of [[puerta[0], 1], [puerta[1], -1]]) mate.quad('#dcdad3', 0.3, puerta[3] - B, [x, (puerta[3] + B) / 2, -0.15], [0, (s * Math.PI) / 2, 0]);
-    mate.box('#c9c8c3', [pw, 0.1 - B, 0.32], [pm, (0.1 + B) / 2, -0.14]);
-    brillo.quad(MADERA, pw, puerta[3] - 0.1, [pm, (puerta[3] + 0.1) / 2, -0.28]);
-    for (const x of [pm - 0.29, pm + 0.29]) for (const y of [0.55, 1.35, 2.2]) brillo.box('#7a4b2c', [0.42, 0.62, 0.02], [x, y, -0.27]);
-    brillo.box('#1f1510', [0.02, puerta[3] - 0.15, 0.03], [pm, 1.55, -0.27]);
-    put(placa([pm - 0.12, pm + 0.12, 3.14, 3.32], 0.012), numero('6'), false);
-
-    // Cornisa, canalón, cables y el espejo de la esquina.
-    mate.box('#e6e4dd', [L, 0.16, 0.22], [L / 2, T - 0.2, 0.11]);
-    mate.box('#f6f5f1', [L, 0.12, 0.36], [L / 2, T - 0.06, 0.18]);
-    for (const [y, z] of [[3.45, 0.03], [3.5, 0.05]]) mate.box('#d2d1cc', [L, 0.025, 0.025], [L / 2, y, z]);
-    mate.box('#e4e3de', [0.3, 0.42, 0.14], [L - 0.45, 3.75, 0.07]);
-    mate.box('#e4e3de', [0.05, 4.4, 0.05], [L - 0.15, 5.9, 0.04]);
-    cerrar(put, mate, brillo);
-    return group;
-  },
-};
-
 /** El costado del 6 que cierra el patio del banco: enfoscado rojizo con una cenefa de mosaico. */
 const costado6: Fachada = {
   at: [116.73, -24.4],
@@ -258,12 +216,15 @@ const costado6: Fachada = {
     const { L, B, T, group, put } = marco(w, 1.5);
     const mate = merge(), V = 3.42; // lo que asoma por delante del banco
     pared(mate, BLANCO, L, B, T, []);
-    mate.quad('#a97a65', V - 0.32, 3.2, [V / 2, 4.05, 0.012]);
+    mate.quad('#a97a65', V - 0.72, 3.2, [V / 2 + 0.24, 4.05, 0.012]);
+    // Cadena de sillares color crema en la esquina.
+    for (let y = 0.15; y < 5.7; y += 0.46) mate.box('#eec68d', [0.5, 0.42, 0.05], [0.26, y + 0.21, 0.025]);
+    mate.box(OCRE, [0.48, 5.65, 0.02], [0.26, 2.9, 0.01]);
     mate.box(OCRE, [V, 0.09, 0.2], [V / 2, 5.9, 0.1]);
     mate.box(CREMA, [V, 0.12, 0.13], [V / 2, 5.8, 0.065]);
     mate.box('#2b2c2e', [V, 0.03, 0.03], [V / 2, 3.1, 0.03]);
     mate.box('#dcdcd6', [0.3, 0.6, 0.1], [V - 0.3, 1.35, 0.05]);
-    put(placa([0.1, V - 0.02, 1.95, 2.42], 0.014), new THREE.MeshLambertMaterial({ map: lienzo(512, 72, (c) => {
+    put(placa([0.58, V - 0.02, 1.95, 2.42], 0.014), new THREE.MeshLambertMaterial({ map: lienzo(512, 72, (c) => {
       for (let i = 0; i < 128 * 18; i++) {
         const x = i % 128, y = Math.floor(i / 128), oro = y > 4 && y < 13 && x > 3 && x < 124, v = azar(i);
         c.fillStyle = oro ? ['#c9a24f', '#e0c98a', '#b98a3a'][Math.floor(v * 3)] : ['#2f7d5b', '#4c9a74', '#256349'][Math.floor(v * 3)];
@@ -275,4 +236,4 @@ const costado6: Fachada = {
   },
 };
 
-export const UNICAJA: Fachada[] = [banco, casa6, costado6];
+export const UNICAJA: Fachada[] = [banco, costado6];

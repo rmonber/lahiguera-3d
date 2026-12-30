@@ -71,6 +71,14 @@ export const NEGOCIOS: Negocio[] = [
     detalles: ['Porche y mesas en la calle'],
     soloDireccion: true, revisado: '2026-12-30',
   },
+  {
+    id: 'panaderia', nombre: 'Panadería Los Niños', tipo: 'Compras', que: 'Panadería tradicional', icono: '🥖', color: '#b9772f',
+    calle: 'Calle Ramón y Cajal', num: '6', at: [114.07, -29.59], hacia: [0.272, -0.962],
+    telefono: '953 53 02 11',
+    texto: 'Sin cartel: está en el portal, al lado de Unicaja.',
+    detalles: ['Horno de leña', 'Desde 1955'],
+    revisado: '2026-12-30',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -219,10 +227,11 @@ export function setupNegocios(town: Town, walker: Walker) {
     abrirCerca: () => { if (delante) verFicha(delante); return !!delante; },
     /** Enseña el botón al pasar por delante de un negocio. */
     update() {
-      const g = walker.aerial || walker.editing ? null : NEGOCIOS.find((x) => {
-        const e = walker.e - x.at[0], n = walker.n - x.at[1];
-        return Math.hypot(e, n) < 9 && e * x.hacia[0] + n * x.hacia[1] > 0;
-      }) ?? null;
+      let g: Negocio | null = null, cota = Infinity; // el que se tiene más de frente: los hay puerta con puerta
+      if (!walker.aerial && !walker.editing) for (const x of NEGOCIOS) {
+        const e = walker.e - x.at[0], n = walker.n - x.at[1], lado = Math.abs(e * x.hacia[1] - n * x.hacia[0]);
+        if (Math.hypot(e, n) < 9 && e * x.hacia[0] + n * x.hacia[1] > 0 && lado < cota) { g = x; cota = lado; }
+      }
       if (g === delante) return;
       delante = g;
       cerca.hidden = !g;

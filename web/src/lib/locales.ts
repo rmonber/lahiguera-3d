@@ -5,6 +5,7 @@ import { CAJA_RURAL } from './caja-rural';
 import { CARAPAPA } from './carapapa';
 import { coviran } from './coviran';
 import { farmacia } from './farmacia';
+import { PANADERIA } from './panaderia';
 import { TALLER } from './taller';
 import type { Town } from './town';
 import { UNICAJA } from './unicaja';
@@ -34,6 +35,7 @@ export const LOCALES: Fachada[] = [
   coviran,
   ...VECINAS,
   ...UNICAJA,
+  ...PANADERIA,
   ...CAJA_RURAL,
   ...TALLER,
   ...CARAPAPA,
