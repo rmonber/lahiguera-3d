@@ -53,6 +53,14 @@ export const NEGOCIOS: Negocio[] = [
     detalles: ['Cajero automático', 'Acceso para sillas de ruedas'],
     antes: 'Caja Rural de Jaén', revisado: '2026-12-29',
   },
+  {
+    id: 'taller', nombre: 'Taller Electromecánico', tipo: 'Servicios', que: 'Taller mecánico', icono: '🔧', color: '#b5212d',
+    calle: 'Calle Cruz del Pozuelo', num: '15', at: [402.38, -179.12], hacia: [-0.351, -0.937],
+    horario: [...Array(5).fill([['09:00', '14:00'], ['16:30', '19:30']]), [], []],
+    telefono: '953 10 53 43',
+    detalles: ['Mecánica general, electricidad y pre-ITV', 'Neumáticos, frenos, embragues y baterías', 'Mecánica agrícola y venta de maquinaria', 'Compraventa', 'Acceso para sillas de ruedas'],
+    revisado: '2026-12-30',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];

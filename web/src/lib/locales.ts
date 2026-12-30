@@ -4,6 +4,7 @@ import { enAmargura, FACHADAS } from './amargura';
 import { CAJA_RURAL } from './caja-rural';
 import { coviran } from './coviran';
 import { farmacia } from './farmacia';
+import { TALLER } from './taller';
 import type { Town } from './town';
 import { UNICAJA } from './unicaja';
 import { VECINAS } from './vecinas';
@@ -18,6 +19,8 @@ export interface Fachada {
   tono?: string; // color de las demás paredes de esa casa
   obstaculo?: number[]; // anillo e, n, e, n… de lo que sale de la pared y no se puede atravesar
   despejado?: number; // sin árboles a menos de esos metros de `at`: en las fotos no hay
+  libre?: number; // metros alrededor de `at` sin farolas ni coches, si hacen falta más de los normales
+  farolas?: [e: number, n: number, x: number, y: number][]; // las que se ven en las fotos, y hacia dónde alumbran
   arboles?: number[]; // e, n de los que se ven en las fotos y faltan en los datos
   night?(k: number): void; // sus luces, de 0 (día) a 1
 }
@@ -29,6 +32,7 @@ export const LOCALES: Fachada[] = [
   ...VECINAS,
   ...UNICAJA,
   ...CAJA_RURAL,
+  ...TALLER,
   ...FACHADAS,
 ];
 /** Antes de levantar el pueblo: sus obstáculos y los árboles que ya no están. */
@@ -42,4 +46,4 @@ export const localEn = (e: number, n: number, pisos: number) =>
   LOCALES.find((f) => (!f.pisos || f.pisos === pisos) && Math.hypot(f.at[0] - e, f.at[1] - n) < (f.radio ?? 1));
 /** ¿Delante de una fachada local? Ahí no se ponen farolas ni coches, para que se vea entera. */
 export const delante = (e: number, n: number, r = 8) =>
-  enAmargura(e, n) || LOCALES.some((f) => Math.hypot(f.at[0] - e, f.at[1] - n) < r);
+  enAmargura(e, n) || LOCALES.some((f) => Math.hypot(f.at[0] - e, f.at[1] - n) < Math.max(r, f.libre ?? 0));

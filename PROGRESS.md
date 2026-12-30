@@ -281,4 +281,10 @@
   fachada con `luz(x, y, z, color, fuerza)` (`marco`, en `fachada.ts`); `lamplight.ts` lo pinta en un mapa aparte, en color, que solo
   cubre la zona con carteles y que tapan las casas. Sin focos: una lectura de textura más por píxel, solo de noche y en esa zona.
   Las placas de los edificios públicos no lucen. Sin medir: fps de noche en un móvil real.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|luces|movil]`.
+- Quinto (30-12, solo en desarrollo): Taller Electromecánico, Cruz del Pozuelo, 15. `web/src/lib/taller.ts`: la nave con su remate
+  escalonado, los dos carteles y el portón rojo, la casa de los arcos con su verja y la tapia del solar. Con capturas del mantenedor
+  (octubre de 2026); el ala del garaje y el largo de la tapia, de las fotos y los lindes del Catastro. Supuesto: el muro del fondo
+  de la tapia. Teléfono y horario, pasados por el mantenedor. Los carteles son lonas impresas: no lucen de noche.
+- `locales.ts` admite `libre` (más metros sin farolas ni coches) y `farolas` (las que se ven en las fotos). Las dos del taller: la del
+  final de la tapia, por la captura; la de enfrente, por la ortofoto, con sitio aproximado.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|taller|taller2|luces|movil]`.

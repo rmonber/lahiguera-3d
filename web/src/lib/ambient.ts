@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { byTile } from './tiles';
 import { isDirt, type Road, type Town } from './town';
 import { enAmargura } from './amargura';
-import { delante } from './locales';
+import { delante, LOCALES } from './locales';
 import { MASK, TEX, skinned } from './textures';
 import { pulir } from './realismo';
 
@@ -93,7 +93,7 @@ function open(t: Town, e: number, n: number, x: number, y: number) {
 }
 
 function lamps(t: Town) {
-  const spots: [number, number, number, number][] = []; // este, norte, y hacia la calle
+  const spots: [number, number, number, number][] = LOCALES.flatMap((f) => f.farolas ?? []); // este, norte, y hacia la calle
   for (const r of t.roads) {
     if (!r.name || !r.width || isDirt(r)) continue;
     let side = 1;
