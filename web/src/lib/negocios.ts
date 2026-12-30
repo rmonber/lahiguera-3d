@@ -15,6 +15,10 @@ export interface Negocio {
   texto?: string; telefono?: string; whatsapp?: string; web?: string; instagram?: string;
   detalles?: string[];
   aviso?: string;
+  /** Cómo lo llama la gente: sale en la ficha y sirve para buscarlo. */
+  apodo?: string;
+  /** Google Maps no lo conoce: «Cómo llegar» usa solo la dirección. */
+  soloDireccion?: true;
   /** Nombre antiguo en OpenStreetMap, para no enseñar los dos. */
   antes?: string;
   revisado: string; // AAAA-MM-DD
@@ -61,6 +65,12 @@ export const NEGOCIOS: Negocio[] = [
     detalles: ['Mecánica general, electricidad y pre-ITV', 'Neumáticos, frenos, embragues y baterías', 'Mecánica agrícola y venta de maquinaria', 'Compraventa', 'Acceso para sillas de ruedas'],
     revisado: '2026-12-30',
   },
+  {
+    id: 'carapapa', nombre: 'Bar Los Cazadores', apodo: 'Bar Carapapa', tipo: 'Comer y beber', que: 'Bar', icono: '🍺', color: '#c9252b',
+    calle: 'Calle Cruz del Pozuelo', num: '31', at: [473.93, -203.45], hacia: [-0.193, -0.981],
+    detalles: ['Porche y mesas en la calle'],
+    soloDireccion: true, revisado: '2026-12-30',
+  },
 ];
 
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -101,7 +111,7 @@ export function resumen(horario: Tramo[][]) {
 function puerta(t: Town, g: Negocio) {
   const [e, n] = g.at, [x, y] = g.hacia;
   const d = [6, 5, 7, 4, 3, 2].find((k) => !t.blocked(e + x * k, n + y * k, 0.4)) ?? 2;
-  return { name: g.nombre, e: e + x * d, n: n + y * d, yaw: Math.atan2(x, -y) };
+  return { name: g.apodo ? `${g.nombre} («${g.apodo}»)` : g.nombre, e: e + x * d, n: n + y * d, yaw: Math.atan2(x, -y) };
 }
 
 /** Antes de levantar el pueblo: se quitan los sitios de OpenStreetMap que ya salen aquí con sus datos al día. */
@@ -139,6 +149,7 @@ export function setupNegocios(town: Town, walker: Walker) {
     const titulo = el('h2', g.nombre);
     titulo.id = 'fichatitulo';
     const cuerpo: HTMLElement[] = [titulo, el('p', `${g.icono} ${g.que} · ${g.calle}, ${g.num}`, 'donde')];
+    if (g.apodo) cuerpo.push(el('p', `En el pueblo, «${g.apodo}».`));
     if (g.telefono) cuerpo.push(el('p', `Teléfono: ${g.telefono}`));
     if (g.texto) cuerpo.push(el('p', g.texto));
     if (g.horario) {
@@ -163,7 +174,7 @@ export function setupNegocios(town: Town, walker: Walker) {
     }
     if (g.telefono) botones.append(enlace('Llamar', `tel:+34${g.telefono.replace(/\s/g, '')}`, false));
     if (g.whatsapp) botones.append(enlace('WhatsApp', `https://wa.me/${g.whatsapp.replace(/\D/g, '')}`));
-    botones.append(enlace('Cómo llegar', `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${g.nombre}, ${g.calle} ${g.num}, 23746 Lahiguera, Jaén`)}`));
+    botones.append(enlace('Cómo llegar', `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${g.soloDireccion ? '' : `${g.nombre}, `}${g.calle} ${g.num}, 23746 Lahiguera, Jaén`)}`));
     if (g.instagram) botones.append(enlace('Instagram', `https://www.instagram.com/${g.instagram}/`));
     if (g.web) botones.append(enlace('Web', g.web));
     const [a, m, d] = g.revisado.split('-');
@@ -185,7 +196,7 @@ export function setupNegocios(town: Town, walker: Walker) {
         icono.style.background = g.color;
         icono.ariaHidden = 'true';
         const textos = el('span');
-        textos.append(el('b', g.nombre), el('small', `${g.calle}, ${g.num}`), ...(e ? [el('small', e.texto, e.abierto ? 'abierto' : 'cerrado')] : []));
+        textos.append(el('b', g.nombre), el('small', `${g.apodo ? `«${g.apodo}» · ` : ''}${g.calle}, ${g.num}`), ...(e ? [el('small', e.texto, e.abierto ? 'abierto' : 'cerrado')] : []));
         b.append(icono, textos);
         b.onclick = () => verFicha(g);
         return b;
@@ -215,7 +226,7 @@ export function setupNegocios(town: Town, walker: Walker) {
       if (g === delante) return;
       delante = g;
       cerca.hidden = !g;
-      if (g) cerca.textContent = `${g.icono} ${g.nombre} · Ver ficha`;
+      if (g) { cerca.textContent = `${g.icono} ${g.nombre} ›`; cerca.ariaLabel = `Ver ficha: ${g.nombre}`; cerca.title = 'Ver ficha (F)'; }
     },
   };
 }

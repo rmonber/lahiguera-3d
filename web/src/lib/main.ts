@@ -88,7 +88,7 @@ export async function start() {
   scene.add(body.group);
   const vehicles = buildVehicles();
   scene.add(vehicles.group);
-  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads, ...amargura.heads], LUCES);
+  const lamps = lampLight(town, [...ambient.heads, ...plaza.heads, ...amargura.heads, ...LOCALES.flatMap((f) => f.bombillas ?? [])], LUCES);
   lamps.apply(scene);
   const dir = new THREE.Vector3();
   const ui = setupUI(town, walker, touch, [...places.spots, ...paradas(town)].sort((a, b) => a.name.localeCompare(b.name, 'es')), (g) => negocios.ver(g));

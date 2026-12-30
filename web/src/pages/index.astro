@@ -257,12 +257,9 @@ const title = 'Lahiguera en 3D';
   #intro h2 { font-size: 13px; margin: 14px 0 4px; color: #ffd28a; text-transform: uppercase; letter-spacing: 0.05em; }
   #intro a { color: #ffd28a; }
   #introgo { background: #ffd28a; color: #1f2933; font-weight: 700; }
-  #cerca { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 118px); transform: translateX(-50%); max-width: min(62vw, 420px); min-height: 48px; padding: 6px 18px; border: 2px solid #ffd28a; border-radius: 24px; font-weight: 600; }
-  body:has(#cerca:not([hidden])) #toast { bottom: calc(env(safe-area-inset-bottom) + 180px); }
-  @media (pointer: coarse) and (orientation: portrait) { /* por encima del botón de saltar */
-    #cerca { bottom: calc(env(safe-area-inset-bottom) + 190px); }
-    body:has(#cerca:not([hidden])) #toast { bottom: calc(env(safe-area-inset-bottom) + 250px); }
-  }
+  /* Debajo del minimapa, para no tapar las fachadas. */
+  #cerca { --mapa: 120px; position: fixed; left: 16px; top: calc(max(14px, env(safe-area-inset-top)) + 62px + var(--mapa)); max-width: min(100vw - 134px, 240px); min-height: 38px; padding: 0 12px; border: 1px solid #ffd28a99; border-radius: 19px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 700px) and (min-height: 600px) { #cerca { --mapa: 170px; } }
   #negociosdlg[open], #ficha[open] { width: min(94vw, 420px); grid-template-rows: minmax(0, 1fr) auto; }
   #negociosdlg h3 { margin: 4px 0 6px; font-size: 13px; color: #ffd28a; text-transform: uppercase; letter-spacing: 0.05em; }
   .negocio { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin-bottom: 6px; text-align: left; background: #2b3642; }
@@ -300,6 +297,7 @@ const title = 'Lahiguera en 3D';
     nav { grid-template-columns: repeat(2, auto); gap: 6px; right: max(8px, env(safe-area-inset-right)); }
     #jump { right: max(16px, env(safe-area-inset-right)); bottom: calc(env(safe-area-inset-bottom) + 52px); width: 68px; height: 68px; }
     #mapbtn { width: 104px; height: 104px; }
+    #cerca { --mapa: 104px; }
     #help { display: none; }
     footer small { font-size: 11px; }
     #menu[open] { width: min(94vw, 720px); }

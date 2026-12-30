@@ -15,12 +15,12 @@ const BLANCO = '#efeeea', GRIS = '#5a616a', ROJO = '#b5212d', VERJA = '#29323a',
 const V0: P = [386.72, -173.33], V1: P = [397.46, -177.28], T0: P = [407.25, -180.95], T1: P = [419.29, -185.71], T2: P = [420.53, -178.05];
 
 /** Obstáculo de una tapia o verja recta. */
-const tira = ([e, n]: P, [f, m]: P, g = 0.15) => {
+export const tira = ([e, n]: P, [f, m]: P, g = 0.15) => {
   const L = Math.hypot(f - e, m - n), x = (-(m - n) / L) * g, y = ((f - e) / L) * g;
   return [e + x, n + y, f + x, m + y, f - x, m - y, e - x, n - y];
 };
 const ladrillo = unico(() => material(aparejo([176, 108, 80], '#a89684', 12)));
-const ladrilloVivo = unico(() => material(aparejo([178, 74, 52], '#9f8f82', 14)));
+export const ladrilloVivo = unico(() => material(aparejo([178, 74, 52], '#9f8f82', 14)));
 const laja = unico(() => material(lienzo(256, 256, (c) => {
   c.fillStyle = '#857a69'; c.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 16; y++)
@@ -33,7 +33,7 @@ const china = unico(() => material(lienzo(256, 256, (c) => {
   c.fillStyle = '#a8927a'; c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 3600; i++) { c.fillStyle = ['#c7b496', '#8b765f', '#bba588', '#77655a'][i % 4]; c.fillRect(azar(i) * 256, azar(i + 5000) * 256, 4, 3); }
 })));
-const chapa = (color: string, raya: string) => (c: CanvasRenderingContext2D, x0: number, x1: number, y0: number, y1: number, paso: number) => {
+export const chapa = (color: string, raya: string) => (c: CanvasRenderingContext2D, x0: number, x1: number, y0: number, y1: number, paso: number) => {
   c.fillStyle = color; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   for (let x = x0; x < x1; x += paso) { c.fillStyle = raya; c.fillRect(x, y0, 3, y1 - y0); c.fillStyle = 'rgba(255,255,255,.13)'; c.fillRect(x + 3, y0, 3, y1 - y0); }
 };
@@ -265,12 +265,12 @@ function tapia(w: Parameters<Fachada['build']>[0]) {
 }
 
 /** Los costados de la nave: enlucido hacia la casa y ladrillo visto hacia el solar. */
-const costado = (at: P, visto: boolean): Fachada => ({
+export const costado = (at: P, visto: boolean, color = '#e4e2dc', obra = ladrillo): Fachada => ({
   at,
   build(w) {
     const { L, B, T, group, put } = marco(w, 1), m = merge();
-    pared(m, visto ? '#ffffff' : '#e4e2dc', L, B, T, []);
-    visto ? put(enMetros(m.done()), ladrillo()) : cerrar(put, m, null);
+    pared(m, visto ? '#ffffff' : color, L, B, T, []);
+    visto ? put(enMetros(m.done()), obra()) : cerrar(put, m, null);
     return group;
   },
 });
@@ -343,7 +343,7 @@ const casa: Fachada = {
 };
 
 /** Barandilla de balaustres con un adorno cada poco. */
-function balcon(m: Piezas, a: V, b: V) {
+export function balcon(m: Piezas, a: V, b: V) {
   baranda(m, a, b, 0.92);
   const L = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(L / 1.15)), giro = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
   for (let i = 0; i < n; i++) for (const [y, k] of [[0.32, 0.11], [0.47, 0.15], [0.63, 0.1]]) {

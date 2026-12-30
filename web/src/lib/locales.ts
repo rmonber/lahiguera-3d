@@ -2,6 +2,7 @@
 import type * as THREE from 'three';
 import { enAmargura, FACHADAS } from './amargura';
 import { CAJA_RURAL } from './caja-rural';
+import { CARAPAPA } from './carapapa';
 import { coviran } from './coviran';
 import { farmacia } from './farmacia';
 import { TALLER } from './taller';
@@ -18,9 +19,11 @@ export interface Fachada {
   terraza?: true; // sin tejado: el suelo de la terraza lo pone la fachada
   tono?: string; // color de las demás paredes de esa casa
   obstaculo?: number[]; // anillo e, n, e, n… de lo que sale de la pared y no se puede atravesar
+  obstaculos?: number[][]; // lo mismo, si son varios
   despejado?: number; // sin árboles a menos de esos metros de `at`: en las fotos no hay
   libre?: number; // metros alrededor de `at` sin farolas ni coches, si hacen falta más de los normales
   farolas?: [e: number, n: number, x: number, y: number][]; // las que se ven en las fotos, y hacia dónde alumbran
+  bombillas?: [e: number, n: number][]; // farolas que dibuja la propia fachada: solo su luz
   arboles?: number[]; // e, n de los que se ven en las fotos y faltan en los datos
   night?(k: number): void; // sus luces, de 0 (día) a 1
 }
@@ -33,11 +36,12 @@ export const LOCALES: Fachada[] = [
   ...UNICAJA,
   ...CAJA_RURAL,
   ...TALLER,
+  ...CARAPAPA,
   ...FACHADAS,
 ];
 /** Antes de levantar el pueblo: sus obstáculos y los árboles que ya no están. */
 export function prepararLocales(t: Town) {
-  for (const f of LOCALES) if (f.obstaculo) t.addSolid(new Float32Array(f.obstaculo));
+  for (const f of LOCALES) for (const o of [...(f.obstaculo ? [f.obstaculo] : []), ...(f.obstaculos ?? [])]) t.addSolid(new Float32Array(o));
   const lejos = (i: number) => !LOCALES.some((f) => f.despejado && Math.hypot(f.at[0] - t.trees[i], f.at[1] - t.trees[i + 1]) < f.despejado);
   t.trees = new Float32Array([...t.trees.filter((_, k) => lejos(k - (k % 2))), ...LOCALES.flatMap((f) => f.arboles ?? [])]);
 }

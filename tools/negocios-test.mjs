@@ -1,4 +1,4 @@
-// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|taller|taller2|luces|movil]
+// Negocios: ficha, lista, botón al pasar por delante, mapa, tecla y horario. Uso: node negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|taller|taller2|bar|bar2|luces|movil]
 import { chromium } from 'playwright';
 const [url, part = 'logica'] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -38,6 +38,16 @@ if (part === 'luces') {
   await sitio(396.6, -183, 392.6, -173.5, 0.2); await foto('tal-verja');
   await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
   await sitio(399.2, -187.6, 402, -179.2, 0.16); await foto('tal-noche');
+} else if (part === 'bar') {
+  ok('se entra al porche y los muros frenan', await p.evaluate(() => !window.town.blocked(471, -204.6, 0.3) && window.town.blocked(477.2, -208.3, 0.3) && window.town.blocked(468.8, -204.9, 0.2)));
+  await sitio(480.6, -214.4, 474.2, -205.6, 0.2); await foto('bar-derecha');
+  await sitio(469.6, -212.6, 471.2, -203.2, 0.18); await foto('bar-frente');
+  await sitio(465.2, -207.8, 473.4, -207, 0.18); await foto('bar-izquierda');
+} else if (part === 'bar2') {
+  await sitio(462, -212.6, 465, -203.5, 0.12); await foto('bar-nave');
+  await sitio(476, -214.5, 473.4, -204, 0.16); await foto('bar-entero');
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) document.getElementById('time').click(); });
+  await sitio(476, -214.5, 473.4, -204, 0.16); await foto('bar-noche');
 } else if (part === 'rural') {
   await sitio(146.8, -21.6, 147.6, -29.6, 0.2); await foto('rur-frente');
   await sitio(142.6, -23.6, 148.4, -29.4, 0.26); await foto('rur-derecha');
@@ -72,7 +82,7 @@ if (part === 'luces') {
   await p.click('#negociosbtn');
   ok('la lista se abre', await p.$eval('#negociosdlg', (d) => d.open));
   const nombres = await p.textContent('#negocioslista');
-  ok('salen los cinco negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja') && nombres.includes('Caja Rural') && nombres.includes('Taller Electromecánico'));
+  ok('salen los seis negocios', nombres.includes('Farmacia Pilar Lanagrán') && nombres.includes('Covirán') && nombres.includes('Unicaja') && nombres.includes('Caja Rural') && nombres.includes('Taller Electromecánico') && nombres.includes('Bar Los Cazadores') && nombres.includes('Bar Carapapa'));
   if (movil) await foto('lista-movil');
   await p.click('.negocio');
   const texto = await p.textContent('#fichacuerpo');
@@ -91,6 +101,7 @@ if (part === 'luces') {
     return [...document.querySelectorAll('nav button, #jump, #mapbtn')].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; }).map((x) => x.id);
   });
   ok('el botón no tapa otros', !solape.length, solape);
+  ok('el botón va a un lado, en una línea', await p.$eval('#cerca', (x) => { const r = x.getBoundingClientRect(); return r.left < 20 && r.bottom < innerHeight / 2 && r.height < 44; }));
   const nav = await p.$eval('nav', (x) => x.getBoundingClientRect().bottom <= innerHeight);
   ok('los botones caben en pantalla', nav);
   if (movil) await p.click('#cerca'); else await p.keyboard.press('KeyF');
@@ -117,6 +128,13 @@ if (part === 'luces') {
   const tal = await p.textContent('#fichacuerpo');
   ok('ficha del taller', tal.includes('Cruz del Pozuelo, 15') && tal.includes('16:30–19:30') && tal.includes('sábado a domingoCerrado') &&
     (await p.$eval('.acciones a[href^="tel:"]', (x) => x.getAttribute('href'))) === 'tel:+34953105343');
+  await p.keyboard.press('Escape');
+  await sitio(472.6, -211, 473.9, -203.5); await p.waitForTimeout(500);
+  await p.$eval('#cerca', (x) => x.click());
+  const bar = await p.textContent('#fichacuerpo');
+  ok('ficha del bar', bar.includes('Cruz del Pozuelo, 31') && bar.includes('«Bar Carapapa»') && bar.includes('Horario pendiente') && !bar.includes('Teléfono') &&
+    (await p.$$eval('.acciones a', (l) => l.some((a) => a.href.includes('destination=Calle%20Cruz%20del%20Pozuelo%2031')))));
+  if (movil) await foto('bar-ficha');
   ok('ficha de la Caja Rural', rur.includes('Avenida de Andalucía, 53') && rur.includes('lunes a viernes08:30–14:00'));
   ok('ficha de Unicaja', uni.includes('Ramón y Cajal, 4') && uni.includes('lunes a viernes08:30–14:00') && uni.includes('sábado a domingoCerrado'));
   await p.keyboard.press('Escape');
@@ -139,6 +157,8 @@ if (part === 'luces') {
   await p.waitForTimeout(200);
   const sitios = await p.$$eval('#list button', (l) => l.map((x) => x.textContent).filter((x) => x.includes('Farmacia')));
   ok('el buscador solo tiene el nombre bueno', sitios.length === 1 && sitios[0].includes('Lanagrán'), sitios);
+  await p.$eval('#streets', (x) => x.click()); await p.waitForTimeout(200);
+  ok('se encuentra buscando «carapapa»', await p.evaluate(() => [...document.querySelectorAll('#list button')].some((x) => x.textContent.includes('Carapapa'))));
   await p.keyboard.press('Escape');
   if (!movil) {
     await p.evaluate(() => { let i = 0; const g = { id: 'PlayStation', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; window.gp = g; navigator.getGamepads = () => [{ ...g, timestamp: i++ }]; dispatchEvent(Object.assign(new Event('gamepadconnected'), { gamepad: g })); });

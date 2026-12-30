@@ -285,6 +285,13 @@
   escalonado, los dos carteles y el portón rojo, la casa de los arcos con su verja y la tapia del solar. Con capturas del mantenedor
   (octubre de 2026); el ala del garaje y el largo de la tapia, de las fotos y los lindes del Catastro. Supuesto: el muro del fondo
   de la tapia. Teléfono y horario, pasados por el mantenedor. Los carteles son lonas impresas: no lucen de noche.
+- Sexto (30-12, solo en desarrollo): Bar Los Cazadores, «Bar Carapapa», Cruz del Pozuelo, 31. `web/src/lib/carapapa.ts`: la casa de
+  los tres arcos, el porche de teja (se puede entrar), la escalera, el toldo, las mesas y sillas, la farola y la nave blanca del 29.
+  Con capturas del mantenedor (octubre de 2026) y la foto de fachada del Catastro de la nave (2022). Sin horario ni teléfono: faltan.
+  No tiene rótulo en las fotos y no se le pone. Supuesto: la luz de dentro por la noche y el largo de la tela verde del solar.
+- La ficha admite `apodo` (sale en la ficha, en la lista y en el buscador) y `soloDireccion` (Google Maps no conoce el negocio).
+- El botón de la ficha va debajo del minimapa, pequeño y en una línea: en el centro tapaba las fachadas.
+- `locales.ts` admite `obstaculos` (varios) y `bombillas` (luz de las farolas que dibuja la propia fachada).
 - `locales.ts` admite `libre` (más metros sin farolas ni coches) y `farolas` (las que se ven en las fotos). Las dos del taller: la del
   final de la tapia, por la captura; la de enfrente, por la ortofoto, con sitio aproximado.
-- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|taller|taller2|luces|movil]`.
+- Prueba: `tools/negocios-test.mjs URL [logica|fotos|coviran|vecinas|unicaja|rural|taller|taller2|bar|bar2|luces|movil]`.
