@@ -295,7 +295,7 @@
   y la web tampoco (el 30-12 daba error 500). Falta el horario. Supuesto: la luz del zaguán de noche.
 - Octavo (30-12, publicado): Bar La Cueva, Ramón y Cajal, 8, en los bajos de la casa alta de la esquina de la plaza.
   `web/src/lib/cueva.ts`: el bar, el rótulo de dos caras, las máquinas de aire, el farol, los balcones, y la señal
-  de carga y descarga. Con capturas del mantenedor (octubre de 2026). Horario de Google. El móvil, publicado en Google Maps, ya está en la ficha (31-12, solo en desarrollo).
+  de carga y descarga. Con capturas del mantenedor (octubre de 2026). Horario de Google. El móvil, publicado en Google Maps, ya está en la ficha (31-12, publicado).
   Supuesto: que el rótulo luzca. **Falta la segunda entrada**, las escaleras que bajan desde la plaza:
   no hay fotos y en la ortofoto no se ven.
 - El Olivo (30-12, publicado), el bar que está encima de La Cueva: `web/src/lib/olivo.ts` rehace el costado de la casa que da a
@@ -309,7 +309,7 @@
   La calle queda 1 m por encima de la plaza (LiDAR): `plaza-floor.ts` baja un poco dentro del túnel y el resto en una rampa de 8 m; y
   el nivel alto llega ahora hasta las casas al oeste de la jardinera (ortofoto). Supuesto: la fachada a la plaza salvo el arco, el
   rótulo encendido y la cochera a la derecha del portón. Faltan número, horario y teléfono.
-- Décimo (31-12, solo en desarrollo): Panadería Hermanos Lijarcio, Blas de Otero, 12. `web/src/lib/lijarcio.ts`: la fachada con
+- Décimo (31-12, publicado): Panadería Hermanos Lijarcio, Blas de Otero, 12. `web/src/lib/lijarcio.ts`: la fachada con
   el rótulo de azulejos, la franja azul, el remate curvo, la portada con pilastras y tejadillo, y las casas de los dos lados.
   Con capturas del mantenedor (octubre de 2026). Horario y teléfono de Google Maps. El rótulo es un dibujo aproximado. Supuesto:
   los huecos de la casa larga más allá del primer balcón.
