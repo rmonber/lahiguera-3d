@@ -10,6 +10,7 @@ import { farmacia } from './farmacia';
 import { OLIVO } from './olivo';
 import { PANADERIA } from './panaderia';
 import { TALLER } from './taller';
+import { LIJARCIO } from './lijarcio';
 import type { Town } from './town';
 import { UNICAJA } from './unicaja';
 import { VECINAS } from './vecinas';
@@ -41,6 +42,7 @@ export const LOCALES: Fachada[] = [
   ...VECINAS,
   ...UNICAJA,
   ...PANADERIA,
+  ...LIJARCIO,
   ...CUEVA,
   ...OLIVO,
   ...ESTANCO,

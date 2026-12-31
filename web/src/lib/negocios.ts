@@ -80,8 +80,17 @@ export const NEGOCIOS: Negocio[] = [
     revisado: '2026-12-30',
   },
   {
+    id: 'lijarcio', nombre: 'Panadería Hermanos Lijarcio', tipo: 'Compras', que: 'Panadería', icono: '🥖', color: '#2c4a94',
+    calle: 'Calle Blas de Otero', num: '12', at: [-292.98, -31.88], hacia: [0.576, -0.817],
+    horario: [...Array(6).fill([['06:00', '14:30']]), []],
+    telefono: '953 53 01 31',
+    detalles: ['Desde 1930'],
+    revisado: '2026-12-31',
+  },
+  {
     id: 'cueva', nombre: 'Bar La Cueva', tipo: 'Comer y beber', que: 'Bar', icono: '🍻', color: '#b23a45',
     calle: 'Calle Ramón y Cajal', num: '8', at: [103.94, -32.5], hacia: [0.271, -0.963],
+    telefono: '658 83 85 14',
     horario: [[], [], [], [], [['19:00', '02:00']], [['12:30', '02:00']], [['12:30', '21:00']]],
     texto: 'Tiene dos entradas: esta y otra por la plaza, bajando unas escaleras. Está debajo del bar El Olivo, y de ahí su nombre.',
     detalles: ['Terraza', 'Deportes, juegos de mesa y música en directo', 'Se admiten perros', 'Solo efectivo', 'No admite reservas'],

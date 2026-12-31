@@ -135,7 +135,7 @@ fotos. Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Añadir un negocio
 En `web/src/lib/negocios.ts`, una entrada en `NEGOCIOS`: nombre, tipo, calle y número, punto medio de la fachada (`at`), hacia
-dónde mira (`hacia`) y, si se saben, horario, teléfono, redes y cómo lo llama la gente (`apodo`). Solo datos confirmados y con permiso del dueño. La fachada
+dónde mira (`hacia`) y, si se saben, horario, teléfono, redes y cómo lo llama la gente (`apodo`). Solo datos confirmados; los teléfonos publicados en Google Maps se ponen sin pedir permiso. La fachada
 modelada es opcional: ver `farmacia.ts` y añadirla a `LOCALES` en `locales.ts`.
 
 ## Notas de corrección (solo en desarrollo)
